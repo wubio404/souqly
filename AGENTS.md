@@ -2,22 +2,25 @@
 
 SOUQLY: a marketplace for workshop owners, business owners and buyers. It is a DB course project on a PERN stack.
 
-## Read first, in order
-1. `spec/00-overview.md`: goal, graded requirements, scope
-2. `spec/01-data-model.md`: tables and rules (DDL: `database/schema/`)
-3. `spec/02-auth-and-users.md`
-4. `spec/03-features.md`: per-role features (IDs such as B4 and W6)
-5. `spec/04-procedures-and-reports.md`
-6. `spec/05-architecture.md`: layout and conventions
-7. `spec/06-milestones.md`: **do the next unchecked milestone**
+## Read only what the task needs
+Do not read every spec. Pick by task:
 
-Original PDFs live in `project documents/` (`er_only_t16.pdf` is the zoomable ER). Check them only when a spec is unclear.
+| Task | Read |
+|---|---|
+| A feature (ID like B4, O5, W6, A3) | its row in `spec/03-features.md` (grep the ID), the tables it touches in `spec/01-data-model.md` |
+| Schema or SQL change | `spec/01-data-model.md`, `database/schema/001_schema.sql` |
+| Stored procedure or report | `spec/04-procedures-and-reports.md` |
+| Auth, users, admin | `spec/02-auth-and-users.md` |
+| New file or folder | `spec/05-architecture.md` |
+| "What's next?" | `spec/06-milestones.md` |
+| Grading or scope questions | `spec/00-overview.md` |
+
+Folder rules load automatically from `database/`, `app/server/` and `app/client/` (`AGENTS.md` / `CLAUDE.md` there). Open the PDFs in `project documents/` only when a spec is unclear (`er_only_t16.pdf` is the ER).
 
 ## Workflow
-1. Pick the next unchecked item in `06-milestones.md`.
-2. Write SQL first (schema change, procedure), then the route, then the screen.
-3. Run `npm run db:reset` and exercise the feature through the UI or API.
-4. Tick the milestone. Update the spec if the design changed.
+1. SQL first (schema, procedure), then the route, then the screen.
+2. Run `npm run db:reset` and exercise the feature through the API or UI.
+3. Tick the item in `spec/06-milestones.md`. Update the spec if the design changed.
 
 ## Rules
 - **Be concise**: in code, comments, commits and docs. No filler, no speculative abstractions.
