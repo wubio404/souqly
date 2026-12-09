@@ -1,0 +1,9 @@
+SEM - Team 16
+Project: SOUQLY
+Course: Introduction to Database Systems, Fall 2026
+
+Name                         Sec  B.N       Email
+Hassan Ehab Abd El Samea     1    91250964  hassan.ruby07@eng-st.cu.edu.eg
+Hosny Ehab Ahmed             1    91250227  hosni.mohamed07@eng-st.cu.edu.eg
+Rodina El Hassan Kilany      1    91250269  rodaina.ismail06@eng-st.cu.edu.eg
+Mohamed Ahmed Abdelhamid     2    91250602  mohamed.ahmed.17520061@gmail.com
