@@ -1,0 +1,26 @@
+import { useState } from 'react';
+import { api } from '../api.js';
+import { Field, Form } from '../components/Form.jsx';
+
+export default function ChangePassword() {
+  const [done, setDone] = useState(false);
+
+  const submit = async (v, form) => {
+    if (v.new_password !== v.confirm) throw new Error('Passwords do not match');
+    await api.post('/auth/change-password', { current_password: v.current_password, new_password: v.new_password });
+    form.reset();
+    setDone(true);
+  };
+
+  return (
+    <section className="narrow">
+      <h1>Change password</h1>
+      {done && <p className="success">Password updated.</p>}
+      <Form submitLabel="Update password" onSubmit={submit}>
+        <Field label="Current password" name="current_password" type="password" required />
+        <Field label="New password" name="new_password" type="password" required minLength={8} />
+        <Field label="Confirm new password" name="confirm" type="password" required minLength={8} />
+      </Form>
+    </section>
+  );
+}

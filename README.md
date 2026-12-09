@@ -17,10 +17,25 @@ Cairo University, Faculty of Engineering, Computer Engineering Department. Intro
 
 ```
 project documents/   Course requirements (DB_Project.pdf) and our ER report (phase2_t16.pdf)
+spec/                Implementation specs (start with spec/00-overview.md)
 database/            SQL: schema, stored procedures, seed data, report queries
-app/                 The GUI application
+app/server/          Express API
+app/client/          React (Vite) web app
 deliverables/        Final submission files (ID.txt, workload document, schema report)
 ```
+
+## Running locally
+
+Requires Node 20+ and PostgreSQL 16.
+
+```
+npm install
+cp app/server/.env.example app/server/.env   # set DATABASE_URL
+npm run db:reset                              # creates tables, procedures, seed data
+npm run dev                                   # API :4000, web :5173
+```
+
+First admin: `admin@souqly.local` / `Admin@123` (change it after logging in).
 
 ## Project phases
 

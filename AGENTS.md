@@ -1,26 +1,38 @@
-# Notes for anyone (human or AI) implementing SOUQLY
+# AGENTS.md
 
-Read both PDFs in `project documents/` first:
-- `DB_Project.pdf`: the course requirements and grading.
-- `phase2_t16.pdf`: our ER report (users, functionalities, entities, relationships, assumptions). It is the source of truth for the design.
+SOUQLY: a marketplace for workshop owners, business owners and buyers. It is a DB course project on a PERN stack.
 
-## Hard requirements from the grading criteria
-- Relational database engine (SQL Server or MySQL, for example) plus a GUI application (desktop, web or mobile).
-- Users: buyer, business owner, workshop owner, admin. Every user has a username and password stored in a DB table, with no hardcoded passwords. Sign up, log in, log out and change password are required. Only the first admin is inserted manually, and admins create other admins from the app. Store hashed passwords.
-- At least 5 stored procedures used by the app: 3 simple and 2 complex (joining many tables).
-- Reports drawn in the GUI (not in files): at least 8 managerial reports (min, max, avg and similar statistics) and at least 3 detailed reports (tables with group-by and sorting).
-- After delivery, all database access goes through the app, so the functionalities must cover every operation.
-- GUI is operation-oriented, not table-oriented. Show names, never IDs.
-- Seed data: at least 20 meaningful rows in each major table.
+## Read first, in order
+1. `spec/00-overview.md`: goal, graded requirements, scope
+2. `spec/01-data-model.md`: tables and rules (DDL: `database/schema/`)
+3. `spec/02-auth-and-users.md`
+4. `spec/03-features.md`: per-role features (IDs such as B4 and W6)
+5. `spec/04-procedures-and-reports.md`
+6. `spec/05-architecture.md`: layout and conventions
+7. `spec/06-milestones.md`: **do the next unchecked milestone**
 
-## Where things go
-- `database/schema/`: CREATE TABLE scripts, in dependency order.
-- `database/procedures/`: stored procedures.
-- `database/seed/`: sample data.
-- `database/reports/`: report queries and views.
-- `app/`: application source.
-- `deliverables/`: `ID.txt`, the workload document (which member did what) and the schema report (corrected ER, then relational schema with PKs, FKs and constraints).
+Original PDFs live in `project documents/` (`er_only_t16.pdf` is the zoomable ER). Check them only when a spec is unclear.
 
-## Conventions
-- Never commit secrets. Keep connection strings in a local, git-ignored config (for example `.env` or `appsettings.Development.json`) and commit an `.example` copy.
-- Keep SQL scripts re-runnable (drop and create, or `IF NOT EXISTS`).
+## Workflow
+1. Pick the next unchecked item in `06-milestones.md`.
+2. Write SQL first (schema change, procedure), then the route, then the screen.
+3. Run `npm run db:reset` and exercise the feature through the UI or API.
+4. Tick the milestone. Update the spec if the design changed.
+
+## Rules
+- **Be concise**: in code, comments, commits and docs. No filler, no speculative abstractions.
+- The ER (`project documents/er_only_t16.pdf`) and our ER report (`phase2_t16.pdf`) are the source of truth for schema and behaviour. Do not deviate; if something seems missing, ask.
+- Raw parameterised SQL only. No ORM.
+- Multi-table writes go in a stored procedure or a transaction.
+- The UI is organised around operations: show names, never IDs. Users know nothing about databases.
+- No hardcoded credentials. Secrets go in `app/server/.env`, never committed.
+- SQL scripts must be re-runnable (`db:reset` drops and recreates the schema).
+- Do not add AI tools or agents as contributors or co-authors in commits, docs or deliverables.
+
+## Commands
+```
+npm install            # from the repo root (workspaces)
+npm run db:reset       # rebuild the schema, procedures, reports and seed
+npm run dev            # server :4000 and client :5173
+```
+First admin: `admin@souqly.local` / `Admin@123`. Change the password after the first login.
