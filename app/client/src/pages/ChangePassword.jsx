@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { Field, Form } from '../components/Form.jsx';
+import { PageHead } from '../components/Page.jsx';
 
 export default function ChangePassword() {
   const [done, setDone] = useState(false);
@@ -13,14 +14,16 @@ export default function ChangePassword() {
   };
 
   return (
-    <section className="narrow">
-      <h1>Change password</h1>
+    <section>
+      <PageHead title="Change password" sub="Use at least 8 characters." />
       {done && <p className="success">Password updated.</p>}
-      <Form submitLabel="Update password" onSubmit={submit}>
-        <Field label="Current password" name="current_password" type="password" required />
-        <Field label="New password" name="new_password" type="password" required minLength={8} />
-        <Field label="Confirm new password" name="confirm" type="password" required minLength={8} />
-      </Form>
+      <div className="card narrow">
+        <Form submitLabel="Update password" onSubmit={submit}>
+          <Field label="Current password" name="current_password" type="password" required />
+          <Field label="New password" name="new_password" type="password" required minLength={8} />
+          <Field label="Confirm new password" name="confirm" type="password" required minLength={8} />
+        </Form>
+      </div>
     </section>
   );
 }

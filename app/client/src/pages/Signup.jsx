@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import { Field, Form } from '../components/Form.jsx';
+import { AuthPage } from '../components/Page.jsx';
 
 const userTypes = [
   ['buyer', 'Buyer: shop from local brands'],
@@ -21,7 +22,6 @@ function Address() {
   );
 }
 
-// Turns flat form values into the API shape for the chosen user type.
 function toPayload(v) {
   const base = {
     user_type: v.user_type, email: v.email, password: v.password,
@@ -51,45 +51,48 @@ export default function Signup() {
   };
 
   return (
-    <div className="auth-card wide">
-      <h1>Create your account</h1>
-      <Form submitLabel="Sign up" onSubmit={submit}>
-        <Field label="I am a" name="user_type" value={userType} onChange={(e) => setUserType(e.target.value)} options={userTypes} />
-        <div className="row">
-          <Field label="First name" name="fname" required />
-          <Field label="Last name" name="lname" required />
-        </div>
-        <div className="row">
-          <Field label="Email" name="email" type="email" required />
-          <Field label="Phone number" name="phone_number" type="tel" />
-        </div>
-        <div className="row">
-          <Field label="Password" name="password" type="password" required minLength={8} />
-          <Field label="Confirm password" name="confirm" type="password" required minLength={8} />
-        </div>
+    <AuthPage>
+      <div className="auth-card wide">
+        <h1>Create your account</h1>
+        <p className="muted">Join SOUQLY in under a minute.</p>
+        <Form submitLabel="Sign up" onSubmit={submit}>
+          <Field label="I am a" name="user_type" value={userType} onChange={(e) => setUserType(e.target.value)} options={userTypes} />
+          <div className="row">
+            <Field label="First name" name="fname" required />
+            <Field label="Last name" name="lname" required />
+          </div>
+          <div className="row">
+            <Field label="Email" name="email" type="email" required />
+            <Field label="Phone number" name="phone_number" type="tel" />
+          </div>
+          <div className="row">
+            <Field label="Password" name="password" type="password" required minLength={8} />
+            <Field label="Confirm password" name="confirm" type="password" required minLength={8} />
+          </div>
 
-        {userType === 'buyer' && (<><h3>Delivery address</h3><Address /></>)}
-        {userType === 'business_owner' && (
-          <>
-            <h3>Your first brand</h3>
-            <Field label="Brand name" name="brand_name" required />
-            <Field label="Description" name="description" />
-          </>
-        )}
-        {userType === 'workshop_owner' && (
-          <>
-            <h3>Your first workshop</h3>
-            <Field label="Workshop name" name="wname" required />
-            <Address />
-            <div className="row">
-              <Field label="Opens at" name="open_time" type="time" defaultValue="09:00" />
-              <Field label="Closes at" name="close_time" type="time" defaultValue="17:00" />
-            </div>
-            <Field label="Working days" name="working_days" defaultValue="Sun-Thu" />
-          </>
-        )}
-      </Form>
-      <p>Already have an account? <Link to="/login">Log in</Link></p>
-    </div>
+          {userType === 'buyer' && (<><h3>Delivery address</h3><Address /></>)}
+          {userType === 'business_owner' && (
+            <>
+              <h3>Your first brand</h3>
+              <Field label="Brand name" name="brand_name" required />
+              <Field label="Description" name="description" />
+            </>
+          )}
+          {userType === 'workshop_owner' && (
+            <>
+              <h3>Your first workshop</h3>
+              <Field label="Workshop name" name="wname" required />
+              <Address />
+              <div className="row">
+                <Field label="Opens at" name="open_time" type="time" defaultValue="09:00" />
+                <Field label="Closes at" name="close_time" type="time" defaultValue="17:00" />
+              </div>
+              <Field label="Working days" name="working_days" defaultValue="Sun-Thu" />
+            </>
+          )}
+        </Form>
+        <p>Already have an account? <Link to="/login">Log in</Link></p>
+      </div>
+    </AuthPage>
   );
 }
