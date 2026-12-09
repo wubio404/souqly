@@ -1,21 +1,23 @@
 import { useState } from 'react';
 
-export function Field({ label, options, ...props }) {
+export function Field({ label, options, textarea, ...props }) {
+  let input = <input {...props} />;
+  if (options) {
+    input = (
+      <select {...props}>
+        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select>
+    );
+  }
+  if (textarea) input = <textarea rows={3} {...props} />;
   return (
     <label className="field">
       <span>{label}</span>
-      {options ? (
-        <select {...props}>
-          {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-        </select>
-      ) : (
-        <input {...props} />
-      )}
+      {input}
     </label>
   );
 }
 
-// Wraps a submit handler with busy/error state. onSubmit receives the form values as an object.
 export function Form({ onSubmit, submitLabel, children }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

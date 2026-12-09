@@ -15,7 +15,7 @@ export default function Login() {
         <Field label="Email" name="email" type="email" required autoFocus />
         <Field label="Password" name="password" type="password" required />
       </Form>
-      <p>New here? <Link to="/signup">Create an account</Link></p>
+      <p>New here? <Link to="/signup">Create an account</Link> or <Link to="/brands">browse brands</Link></p>
     </div>
   );
 }

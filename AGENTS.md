@@ -12,6 +12,7 @@ Do not read every spec. Pick by task:
 | Stored procedure or report | `spec/04-procedures-and-reports.md` |
 | Auth, users, admin | `spec/02-auth-and-users.md` |
 | New file or folder | `spec/05-architecture.md` |
+| API endpoints, request and response shapes | `spec/07-api-contract.md` |
 | "What's next?" | `spec/06-milestones.md` |
 | Grading or scope questions | `spec/00-overview.md` |
 

@@ -74,3 +74,34 @@ th { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); }
   .row { grid-template-columns: 1fr; }
   .toolbar { flex-wrap: wrap; }
 }
+
+textarea {
+  font: inherit; width: 100%; padding: 0.5rem 0.6rem; resize: vertical;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+section > button, section > a { display: inline-block; margin-bottom: 1rem; }
+h1 + .toolbar, section > table { margin-bottom: 1.5rem; }
+button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.card {
+  display: block; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem;
+}
+.card h3 { margin-top: 0; }
+.card.plain { color: var(--text); text-decoration: none; margin: 0; }
+.card.plain:hover { border-color: var(--accent); }
+details > summary { cursor: pointer; }
+details[open] > summary { margin-bottom: 0.75rem; }
+.detail { display: grid; gap: 0.75rem; }
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.filter { margin-bottom: 0.5rem; max-width: 320px; }
+th.sortable { cursor: pointer; user-select: none; }
+.stats { display: flex; flex-wrap: wrap; gap: 1rem; }
+.stat { display: grid; min-width: 110px; }
+.stat strong { font-size: 1.4rem; }
+.stat span { font-size: 0.8rem; color: var(--muted); text-transform: capitalize; }
+
+.badge.paid, .badge.accepted, .badge.delivered, .badge.completed, .badge.listed, .badge.resolved, .badge.fulfilled, .badge.available { background: #dcfae6; color: var(--success); }
+.badge.pending, .badge.open, .badge.shipped, .badge.booked { background: #fef0c7; color: #93370d; }
+.badge.cancelled, .badge.rejected, .badge.removed, .badge.withdrawn, .badge.dismissed, .badge.closed { background: #fee4e2; color: var(--danger); }
