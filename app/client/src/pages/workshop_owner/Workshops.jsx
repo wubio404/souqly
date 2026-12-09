@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
+import { Modal, PageHead } from '../../components/Page.jsx';
 import { act, hm, useLoad } from '../../util.js';
 
 export default function Workshops() {
@@ -20,12 +21,12 @@ export default function Workshops() {
 
   return (
     <section>
-      <h1>My workshops</h1>
+      <PageHead title="My workshops" sub="Where your machines are and when you are open.">
+        <button onClick={() => setEditing({})}>+ Add a workshop</button>
+      </PageHead>
       {error && <p className="error">{error}</p>}
-      <button onClick={() => setEditing({})}>Add a workshop</button>
       {editing && (
-        <div className="card narrow" key={editing.workshop_id ?? 'new'}>
-          <h3>{editing.workshop_id ? `Edit ${editing.wname}` : 'New workshop'}</h3>
+        <Modal title={editing.workshop_id ? `Edit ${editing.wname}` : 'New workshop'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" onSubmit={save}>
             <Field label="Workshop name" name="wname" required defaultValue={editing.wname} />
             <Field label="Street" name="street" required defaultValue={editing.street} />
@@ -39,30 +40,30 @@ export default function Workshops() {
             </div>
             <Field label="Working days" name="working_days" required defaultValue={editing.working_days ?? 'Sun-Thu'} />
           </Form>
-          <button className="link" onClick={() => setEditing(null)}>Cancel</button>
-        </div>
+        </Modal>
       )}
-      <table>
-        <thead><tr><th>Workshop</th><th>Hours</th><th>Machines</th><th>Available</th><th>Rented now</th><th>In maintenance</th><th>Completed</th><th>Waiting</th><th /></tr></thead>
-        <tbody>
-          {workshops?.map((w) => (
-            <tr key={w.workshop_id}>
-              <td><strong>{w.wname}</strong><br /><small className="muted">{w.street}, {w.city}, {w.governorate}</small></td>
-              <td>{w.working_days}<br /><small className="muted">{hm(w.open_time)}–{hm(w.close_time)}</small></td>
-              <td>{w.total_equipment}</td>
-              <td>{w.available_equipment}</td>
-              <td>{w.rented_equipment}</td>
-              <td>{w.in_maintenance_equipment}</td>
-              <td>{w.completed_bookings}</td>
-              <td>{w.pending_requests}</td>
-              <td className="actions">
-                <button className="link" onClick={() => setEditing(w)}>Edit</button>
-                <button className="link danger" onClick={() => remove(w)}>Delete</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {workshops?.map((w) => (
+        <div key={w.workshop_id} className="card">
+          <div className="page-head">
+            <div>
+              <h3>{w.wname}</h3>
+              <p className="muted">{w.street}, {w.city}, {w.governorate} · {w.working_days} {hm(w.open_time)}–{hm(w.close_time)}</p>
+            </div>
+            <div className="actions">
+              <button className="ghost small" onClick={() => setEditing(w)}>Edit</button>
+              <button className="link danger" onClick={() => remove(w)}>Delete</button>
+            </div>
+          </div>
+          <div className="stats">
+            <div className="stat"><strong>{w.total_equipment}</strong><span>machines</span></div>
+            <div className="stat"><strong>{w.available_equipment}</strong><span>working</span></div>
+            <div className="stat"><strong>{w.rented_equipment}</strong><span>rented now</span></div>
+            <div className="stat"><strong>{w.in_maintenance_equipment}</strong><span>in maintenance</span></div>
+            <div className="stat"><strong>{w.completed_bookings}</strong><span>completed bookings</span></div>
+            <div className="stat"><strong>{w.pending_requests}</strong><span>waiting for you</span></div>
+          </div>
+        </div>
+      ))}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
+import { Empty, PageHead } from '../../components/Page.jsx';
 import { day, useLoad, when } from '../../util.js';
 
 const statuses = [['open', 'Open'], ['resolved', 'Resolved'], ['dismissed', 'Dismissed'], ['', 'All']];
@@ -18,14 +19,17 @@ function Decide({ c, onDone }) {
   };
 
   return (
-    <Form submitLabel="Save decision" onSubmit={submit}>
-      <div className="row">
-        <Field label="Decision" name="status" options={[['resolved', 'Uphold complaint'], ['dismissed', 'Dismiss']]} />
-        <Field label={`Suspend ${c.business_owner_name} for (days)`} name="suspend_days" type="number" min="0" defaultValue="0" />
-      </div>
-      <Field label="Action taken" name="action_taken" />
-      <Field label="Note" name="resolution_note" textarea />
-    </Form>
+    <details className="pop">
+      <summary>Decide</summary>
+      <Form submitLabel="Save decision" onSubmit={submit}>
+        <div className="row">
+          <Field label="Decision" name="status" options={[['resolved', 'Uphold complaint'], ['dismissed', 'Dismiss']]} />
+          <Field label={`Suspend ${c.business_owner_name} (days)`} name="suspend_days" type="number" min="0" defaultValue="0" />
+        </div>
+        <Field label="Action taken" name="action_taken" />
+        <Field label="Note" name="resolution_note" textarea />
+      </Form>
+    </details>
   );
 }
 
@@ -35,28 +39,29 @@ export default function Complaints() {
 
   return (
     <section>
-      <h1>Complaints</h1>
-      <div className="toolbar">
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {statuses.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-        </select>
+      <PageHead title="Complaints" sub="Filed by workshop owners about completed bookings." />
+      <div className="tabs">
+        {statuses.map(([v, t]) => <button key={v} className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>{t}</button>)}
       </div>
       {error && <p className="error">{error}</p>}
       {list?.map((c) => (
         <div key={c.complaint_id} className="card">
-          <h3>{c.type.replaceAll('_', ' ')} · <span className={`badge ${c.status}`}>{c.status}</span></h3>
-          <p className="muted">
-            Filed {day(c.filed_at)} by {c.filed_by} against {c.business_owner_name} ({c.business_owner_status}) · {c.model}, {when(c.start_time)} – {when(c.end_time)}
-          </p>
+          <div className="page-head" style={{ marginBottom: '0.5rem' }}>
+            <div>
+              <h3>{c.type.replaceAll('_', ' ')}: {c.filed_by} against {c.business_owner_name}</h3>
+              <small className="muted">Filed {day(c.filed_at)} · {c.model}, {when(c.start_time)} – {when(c.end_time)} · account {c.business_owner_status}</small>
+            </div>
+            <span className={`badge ${c.status}`}>{c.status}</span>
+          </div>
           <p>{c.description}</p>
           {c.status === 'open' ? (
             <Decide c={c} onDone={load} />
           ) : (
-            <p>Handled by {c.handled_by}: {c.action_taken ?? '—'}. {c.resolution_note}</p>
+            <p className="muted">Handled by {c.handled_by}: {c.action_taken ?? 'no action'}. {c.resolution_note}</p>
           )}
         </div>
       ))}
-      {list && !list.length && <p className="muted">No complaints.</p>}
+      {list && !list.length && <Empty>No complaints here.</Empty>}
     </section>
   );
 }

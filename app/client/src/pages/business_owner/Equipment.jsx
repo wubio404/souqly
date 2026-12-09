@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { Empty, PageHead, Thumb } from '../../components/Page.jsx';
 import { money, stars, useLoad } from '../../util.js';
 
 export default function Equipment() {
@@ -15,14 +16,14 @@ export default function Equipment() {
 
   return (
     <section>
-      <h1>Find machines</h1>
-      <form className="toolbar" onSubmit={search}>
+      <PageHead title="Find machines" sub="Rent machines from workshops by the hour." />
+      <form className="toolbar card" onSubmit={search}>
         <select name="type_id">
           <option value="">Any machine type</option>
           {types?.map((t) => <option key={t.type_id} value={t.type_id}>{t.type_name}</option>)}
         </select>
         <select name="capability_id">
-          <option value="">Any capability</option>
+          <option value="">Any job</option>
           {caps?.map((c) => <option key={c.capability_id} value={c.capability_id}>{c.operation} · {c.material}</option>)}
         </select>
         <input name="city" placeholder="City" />
@@ -30,22 +31,21 @@ export default function Equipment() {
         <button>Search</button>
       </form>
       {error && <p className="error">{error}</p>}
-      <table>
-        <thead><tr><th>Machine</th><th>Workshop</th><th>Can do</th><th>Rate</th><th>Rating</th><th /></tr></thead>
-        <tbody>
-          {list?.map((e) => (
-            <tr key={e.eid}>
-              <td><strong>{e.model}</strong><br /><small className="muted">{e.type_name} · {e.condition}</small></td>
-              <td>{e.wname}, {e.city}<br /><small className="muted">{e.workshop_owner_name}</small></td>
-              <td><small>{e.capabilities}</small></td>
-              <td>{money(e.renting_price_per_hour)} / h<br /><small className="muted">min {e.minimum_time_slot} min</small></td>
-              <td>{stars(e.avg_rating)}</td>
-              <td className="actions"><Link to={`/equipment/${e.eid}`}>Book</Link></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {list && !list.length && <p className="muted">No machines match.</p>}
+      <div className="grid">
+        {list?.map((e) => (
+          <Link key={e.eid} to={`/equipment/${e.eid}`} className="tile">
+            <Thumb name={e.type_name} />
+            <div className="body">
+              <h3>{e.model}</h3>
+              <small>{e.type_name} · {e.condition} condition</small>
+              <p className="muted">{e.wname}, {e.city} · {e.workshop_owner_name}</p>
+              <small>{e.capabilities}</small>
+              <p><span className="price">{money(e.renting_price_per_hour)}</span> <small>/ hour · {stars(e.avg_rating)}</small></p>
+            </div>
+          </Link>
+        ))}
+      </div>
+      {list && !list.length && <Empty>No machines match your search.</Empty>}
     </section>
   );
 }

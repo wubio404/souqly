@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { userTypeLabel } from '../../components/Layout.jsx';
+import { PageHead } from '../../components/Page.jsx';
 
 const typeOptions = [['', 'All user types'], ...Object.entries(userTypeLabel)];
 
@@ -31,7 +32,7 @@ export default function Users() {
 
   return (
     <section>
-      <h1>Manage users</h1>
+      <PageHead title="Users" sub="Search accounts, suspend or ban them." />
       <form className="toolbar" onSubmit={(e) => { e.preventDefault(); load(); }}>
         <input placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={userType} onChange={(e) => setUserType(e.target.value)}>

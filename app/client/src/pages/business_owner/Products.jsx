@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
+import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import { act, money, num, useLoad } from '../../util.js';
 
 export default function Products() {
@@ -31,12 +32,12 @@ export default function Products() {
 
   return (
     <section>
-      <Link to="/bo/brands">← My brands</Link>
-      <h1>{data.brand_name} · products</h1>
-      <button onClick={() => setEditing({})}>Add a product</button>
+      <Link to="/bo/brands" className="back">← My brands</Link>
+      <PageHead title={data.brand_name} sub="Products, prices and stock.">
+        <button onClick={() => setEditing({})}>+ Add a product</button>
+      </PageHead>
       {editing && (
-        <div className="card narrow" key={editing.pid ?? 'new'}>
-          <h3>{editing.pid ? `Edit ${editing.pname}` : 'New product'}</h3>
+        <Modal title={editing.pid ? `Edit ${editing.pname}` : 'New product'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" onSubmit={save}>
             <Field label="Name" name="pname" required defaultValue={editing.pname} />
             <div className="row">
@@ -49,30 +50,31 @@ export default function Products() {
             </div>
             <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
           </Form>
-          <button className="link" onClick={() => setEditing(null)}>Cancel</button>
-        </div>
+        </Modal>
       )}
-      <table>
-        <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th /></tr></thead>
-        <tbody>
-          {data.products.map((p) => (
-            <tr key={p.pid}>
-              <td>{p.pname}</td>
-              <td>{p.type}</td>
-              <td>{money(p.price)}</td>
-              <td>{p.stock_qty}</td>
-              <td><span className={`badge ${p.is_listed ? 'active' : 'banned'}`}>{p.is_listed ? 'listed' : 'unlisted'}</span></td>
-              <td className="actions">
-                <button className="link" onClick={() => setEditing(p)}>Edit</button>
-                {p.is_listed
-                  ? <button className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
-                  : <button className="link" onClick={() => setListed(p, true)}>List again</button>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!data.products.length && <p className="muted">No products yet.</p>}
+      {data.products.length > 0 && (
+        <table>
+          <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th /></tr></thead>
+          <tbody>
+            {data.products.map((p) => (
+              <tr key={p.pid}>
+                <td><strong>{p.pname}</strong><br /><small>{p.description}</small></td>
+                <td>{p.type}</td>
+                <td>{money(p.price)}</td>
+                <td>{p.stock_qty}</td>
+                <td><span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>{p.is_listed ? 'listed' : 'unlisted'}</span></td>
+                <td className="actions">
+                  <button className="link" onClick={() => setEditing(p)}>Edit</button>
+                  {p.is_listed
+                    ? <button className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
+                    : <button className="link" onClick={() => setListed(p, true)}>List again</button>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!data.products.length && <Empty>No products yet. Add your first one.</Empty>}
     </section>
   );
 }

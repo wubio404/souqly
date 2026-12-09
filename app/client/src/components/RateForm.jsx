@@ -10,7 +10,7 @@ export default function RateForm({ path, label = 'Rate', onDone }) {
   };
 
   return (
-    <details>
+    <details className="pop">
       <summary>{label}</summary>
       <Form submitLabel="Submit rating" onSubmit={submit}>
         <Field label="Rating" name="rating" options={scores} />

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
+import { Modal, PageHead, Thumb } from '../../components/Page.jsx';
 import { act, useLoad } from '../../util.js';
 
 export default function Storefronts() {
@@ -21,38 +22,39 @@ export default function Storefronts() {
 
   return (
     <section>
-      <h1>My brands</h1>
+      <PageHead title="My brands" sub="Each brand is a storefront buyers can shop from.">
+        <button onClick={() => setEditing({})}>+ Add a brand</button>
+      </PageHead>
       {error && <p className="error">{error}</p>}
-      <button onClick={() => setEditing({})}>Add a brand</button>
       {editing && (
-        <div className="card narrow" key={editing.store_id ?? 'new'}>
-          <h3>{editing.store_id ? `Edit ${editing.brand_name}` : 'New brand'}</h3>
+        <Modal title={editing.store_id ? `Edit ${editing.brand_name}` : 'New brand'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" onSubmit={save}>
             <Field label="Brand name" name="brand_name" required defaultValue={editing.brand_name} />
             <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
           </Form>
-          <button className="link" onClick={() => setEditing(null)}>Cancel</button>
-        </div>
+        </Modal>
       )}
-      <table>
-        <thead><tr><th>Brand</th><th>Listed</th><th>In stock</th><th>Out of stock</th><th>Orders</th><th /></tr></thead>
-        <tbody>
-          {stores?.map((s) => (
-            <tr key={s.store_id}>
-              <td><strong>{s.brand_name}</strong><br /><small className="muted">{s.description}</small></td>
-              <td>{s.listed_products}</td>
-              <td>{s.available_products}</td>
-              <td>{s.out_of_stock_products}</td>
-              <td>{s.total_orders}</td>
-              <td className="actions">
-                <Link to={`/bo/brands/${s.store_id}`}>Products</Link>
-                <button className="link" onClick={() => setEditing(s)}>Edit</button>
-                <button className="link danger" onClick={() => remove(s)}>Delete</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="grid">
+        {stores?.map((s) => (
+          <div key={s.store_id} className="tile">
+            <Thumb name={s.brand_name} />
+            <div className="body">
+              <h3>{s.brand_name}</h3>
+              <p className="muted">{s.description}</p>
+              <div className="stats">
+                <div className="stat"><strong>{s.available_products}</strong><span>in stock</span></div>
+                <div className="stat"><strong>{s.out_of_stock_products}</strong><span>sold out</span></div>
+                <div className="stat"><strong>{s.total_orders}</strong><span>orders</span></div>
+              </div>
+            </div>
+            <div className="foot actions">
+              <Link to={`/bo/brands/${s.store_id}`} className="button small">Products</Link>
+              <button className="ghost small" onClick={() => setEditing(s)}>Edit</button>
+              <button className="link danger" onClick={() => remove(s)}>Delete</button>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

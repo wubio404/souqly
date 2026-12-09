@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
+import { Empty, PageHead } from '../../components/Page.jsx';
 import { iso, money, num, stars, useLoad } from '../../util.js';
 
 const purposes = [['production', 'I need something made'], ['equipment', 'I need a specific machine']];
@@ -43,8 +44,8 @@ export default function NewRequest() {
 
   return (
     <section>
-      <h1>New request</h1>
-      <div className="narrow">
+      <PageHead title="New request" sub="Describe what you need. We suggest machines, or workshops send you offers." />
+      <div className="card narrow">
         <Form submitLabel={purpose === 'production' ? 'Find machines' : 'Post request'} onSubmit={submit}>
           <Field label="What do you need?" value={purpose} onChange={(e) => { setPurpose(e.target.value); setRecs(null); }} options={purposes} />
           {purpose === 'equipment' && (
@@ -73,27 +74,31 @@ export default function NewRequest() {
 
       {recs && (
         <>
-          <h3>Machines that can do it</h3>
-          <table>
-            <thead><tr><th>Machine</th><th>Workshop</th><th>Rate</th><th>Est. time</th><th>Est. cost</th><th>Free hours</th><th>Rating</th><th /></tr></thead>
-            <tbody>
-              {recs.map((r) => (
-                <tr key={r.eid}>
-                  <td>{r.model}<br /><small className="muted">{r.type_name}</small></td>
-                  <td>{r.wname}, {r.city}</td>
-                  <td>{money(r.renting_price_per_hour)} / h</td>
-                  <td>{r.est_hours} h</td>
-                  <td>{money(r.est_cost)}</td>
-                  <td>{r.free_hours} h</td>
-                  <td>{stars(r.avg_rating)}</td>
-                  <td className="actions"><Link to={`/equipment/${r.eid}`}>Book</Link></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!recs.length && <p className="muted">No machine matches right now.</p>}
-          <p>Nothing fits? Post your request and workshops will send you offers.</p>
-          <button onClick={() => post(draft).catch((e) => alert(e.message))}>Post request</button>
+          <h2>Machines that can do it</h2>
+          {recs.length > 0 && (
+            <table>
+              <thead><tr><th>Machine</th><th>Workshop</th><th>Rate</th><th>Est. time</th><th>Est. cost</th><th>Free hours</th><th>Rating</th><th /></tr></thead>
+              <tbody>
+                {recs.map((r) => (
+                  <tr key={r.eid}>
+                    <td><strong>{r.model}</strong><br /><small>{r.type_name}</small></td>
+                    <td>{r.wname}<br /><small>{r.city}</small></td>
+                    <td>{money(r.renting_price_per_hour)} / h</td>
+                    <td>{r.est_hours} h</td>
+                    <td><strong>{money(r.est_cost)}</strong></td>
+                    <td>{r.free_hours} h</td>
+                    <td>{stars(r.avg_rating)}</td>
+                    <td className="actions"><Link to={`/equipment/${r.eid}`} className="button small">Book</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {!recs.length && <Empty>No machine matches right now.</Empty>}
+          <div className="card">
+            <p>Nothing fits? Post your request and workshops will send you offers.</p>
+            <button onClick={() => post(draft).catch((e) => alert(e.message))}>Post request</button>
+          </div>
         </>
       )}
     </section>

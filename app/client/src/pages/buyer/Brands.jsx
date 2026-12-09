@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { Empty, PageHead, Thumb } from '../../components/Page.jsx';
 import { stars, useLoad } from '../../util.js';
 
 export default function Brands() {
@@ -16,7 +17,7 @@ export default function Brands() {
 
   return (
     <section>
-      <h1>Shop local brands</h1>
+      <PageHead title="Shop local brands" sub="Handmade and small-batch products from Egyptian makers." />
       <form className="toolbar" onSubmit={search}>
         <input placeholder="Search brands" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={type} onChange={(e) => setType(e.target.value)}>
@@ -28,14 +29,17 @@ export default function Brands() {
       {error && <p className="error">{error}</p>}
       <div className="grid">
         {brands?.map((b) => (
-          <Link key={b.store_id} to={`/brands/${b.store_id}`} className="card plain">
-            <h3>{b.brand_name}</h3>
-            <p className="muted">{b.description}</p>
-            <small>{stars(b.avg_rating)} · {b.available_products} products · by {b.owner_name}</small>
+          <Link key={b.store_id} to={`/brands/${b.store_id}`} className="tile">
+            <Thumb name={b.brand_name} />
+            <div className="body">
+              <h3>{b.brand_name}</h3>
+              <p className="muted">{b.description}</p>
+              <small>{stars(b.avg_rating)} · {b.available_products} products · by {b.owner_name}</small>
+            </div>
           </Link>
         ))}
       </div>
-      {brands && !brands.length && <p className="muted">No brands found.</p>}
+      {brands && !brands.length && <Empty>No brands found. Try another search.</Empty>}
     </section>
   );
 }

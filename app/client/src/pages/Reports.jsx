@@ -1,5 +1,6 @@
 import { useAuth } from '../auth.jsx';
 import Report from '../components/Report.jsx';
+import { PageHead } from '../components/Page.jsx';
 
 const managerial = [
   ['users-by-role', 'Users by role'],
@@ -34,12 +35,13 @@ export default function Reports() {
 
   return (
     <section>
-      <h1>Reports</h1>
+      <PageHead title="Reports" sub="Click a column header to sort a table." />
       {stats.length > 0 && (
-        <div className="grid">
+        <div className="grid wide">
           {stats.map(([name, title]) => <Report key={name} name={name} title={title} />)}
         </div>
       )}
+      <h2>Detailed reports</h2>
       {detailed[user.user_type].map(([name, title]) => <Report key={name} name={name} title={title} detailed />)}
     </section>
   );
