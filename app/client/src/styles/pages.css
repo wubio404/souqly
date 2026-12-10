@@ -1,0 +1,614 @@
+/* Landing page */
+.landing-hero {
+  padding: 3.5rem 1.5rem 4rem;
+}
+
+.landing-container {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.hero-split {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 1.15rem;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.6vw, 4.1rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin: 0 0 1.1rem;
+}
+
+.hero-sub {
+  font-size: 1.08rem;
+  color: var(--muted);
+  max-width: 48ch;
+  margin: 0 0 1.75rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.hero-showcase {
+  position: relative;
+  padding: 1.75rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background-color: var(--surface-2);
+  display: grid;
+  gap: 1.1rem;
+}
+
+.showcase-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 1.15rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.showcase-card.offset {
+  margin-left: 2.25rem;
+}
+
+.showcase-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.showcase-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.showcase-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.slot-pill-demo {
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+.slot-pill-demo.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* Capabilities marquee band */
+.cap-band {
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 0;
+  overflow: hidden;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.cap-track {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.cap-band:hover .cap-track {
+  animation-play-state: paused;
+}
+
+.cap-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.42rem 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Landing sections */
+.landing-section {
+  padding: 4rem 1.5rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  flex-wrap: wrap;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+}
+
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.35rem;
+}
+
+.role-entry-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--role-buyer);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.role-entry-card.brand {
+  border-top-color: var(--role-brand);
+}
+
+.role-entry-card.workshop {
+  border-top-color: var(--role-workshop);
+}
+
+.role-badge-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+}
+
+.role-badge-icon.buyer {
+  background: var(--role-buyer-soft);
+  color: var(--role-buyer);
+}
+
+.role-badge-icon.business_owner {
+  background: var(--role-brand-soft);
+  color: var(--role-brand);
+}
+
+.role-badge-icon.workshop_owner {
+  background: var(--role-workshop-soft);
+  color: var(--role-workshop);
+}
+
+.role-badge-icon.admin {
+  background: var(--role-admin-soft);
+  color: var(--role-admin);
+}
+
+.role-bullets {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--muted);
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.role-entry-card .button {
+  margin-top: auto;
+}
+
+/* How it works */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.35rem;
+}
+
+.how-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.how-num {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--border-strong);
+  line-height: 1;
+  margin-bottom: 0.75rem;
+}
+
+/* Dark closing CTA */
+.closing-cta-wrap {
+  padding: 1.5rem 1.5rem 4.5rem;
+}
+
+.closing-cta {
+  max-width: 1240px;
+  margin: 0 auto;
+  background: var(--dark);
+  color: var(--dark-ink);
+  border-radius: var(--radius-xl);
+  padding: 3rem 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.closing-cta h2 {
+  color: var(--dark-ink);
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.55rem, 2.6vw, 2.2rem);
+  max-width: 24ch;
+}
+
+.closing-cta p {
+  color: var(--dark-muted);
+  margin: 0;
+}
+
+/* Auth pages */
+.auth-title {
+  font-size: 1.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.auth-sub {
+  color: var(--muted);
+  margin: 0 0 1.4rem;
+}
+
+.full-width {
+  width: 100%;
+  justify-self: stretch !important;
+}
+
+.auth-divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.35rem 0 1rem;
+}
+
+.auth-links {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.92rem;
+}
+
+/* Signup wizard */
+.wizard-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.65rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.wizard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.wizard-step.current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.wizard-step.done {
+  color: var(--ok);
+}
+
+.wizard-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.wizard-step.current .wizard-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.wizard-step.done .wizard-num {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+
+.wizard-sep {
+  flex: 1;
+  min-width: 16px;
+  height: 1px;
+  background: var(--border);
+}
+
+.role-select-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  margin-bottom: 1.35rem;
+}
+
+.role-select-card {
+  position: relative;
+  text-align: left;
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.15rem;
+  min-height: 150px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.role-select-card:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--ink);
+}
+
+.role-select-card.selected.buyer {
+  border: 2px solid var(--role-buyer);
+  background: var(--role-buyer-soft);
+  box-shadow: var(--shadow-md);
+}
+
+.role-select-card.selected.business_owner {
+  border: 2px solid var(--role-brand);
+  background: var(--role-brand-soft);
+  box-shadow: var(--shadow-md);
+}
+
+.role-select-card.selected.workshop_owner {
+  border: 2px solid var(--role-workshop);
+  background: var(--role-workshop-soft);
+  box-shadow: var(--shadow-md);
+}
+
+.role-select-card.admin-invite {
+  background: var(--surface-2);
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.role-check-badge {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.role-select-card.selected.business_owner .role-check-badge {
+  background: var(--role-brand);
+}
+
+.role-select-card.selected.workshop_owner .role-check-badge {
+  background: var(--role-workshop);
+}
+
+.wizard-subhead {
+  margin: 0.75rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.days-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.day-pill {
+  min-height: 36px;
+  padding: 0.35rem 0.78rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.day-pill:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.day-pill.on {
+  background: var(--role-workshop);
+  color: var(--on-accent);
+  border-color: var(--role-workshop);
+}
+
+.wizard-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* Home dashboard */
+.home-welcome {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.home-welcome-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 1.1rem;
+}
+
+.dash-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  color: var(--ink);
+}
+
+.dash-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dash-card-arrow {
+  color: var(--muted);
+  transition: transform 160ms var(--ease), color 160ms var(--ease);
+}
+
+.dash-card:hover .dash-card-arrow {
+  transform: translateX(3px);
+  color: var(--ink);
+}
+
+.dash-card h3 {
+  margin: 0.15rem 0 0;
+  font-size: 1.04rem;
+}
+
+@media (max-width: 960px) {
+  .hero-split {
+    grid-template-columns: 1fr;
+  }
+
+  .roles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .steps-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-hero {
+    padding: 2rem 1rem 2.5rem;
+  }
+
+  .landing-section {
+    padding: 2.75rem 1rem;
+  }
+
+  .showcase-card.offset {
+    margin-left: 0;
+  }
+
+  .steps-grid,
+  .role-select-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .closing-cta {
+    padding: 2rem 1.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-track {
+    animation: none !important;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 1rem;
+  }
+
+  .cap-track-dup {
+    display: none;
+  }
+}

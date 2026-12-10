@@ -4,9 +4,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
-import { AuthProvider, RequireRole } from './auth.jsx';
+import { AuthProvider, RequireRole, useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import Toaster from './components/Toaster.jsx';
+import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import Home from './pages/Home.jsx';
@@ -42,6 +43,12 @@ const bo = ['business_owner'];
 const wo = ['workshop_owner'];
 const admin = ['admin'];
 
+function IndexRoute() {
+  const { user } = useAuth();
+  if (user === undefined) return null;
+  return user ? <Home /> : <Landing />;
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>
@@ -50,7 +57,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route element={<Layout />}>
-            <Route index element={only(null, <Home />)} />
+            <Route index element={<IndexRoute />} />
             <Route path="account/password" element={only(null, <ChangePassword />)} />
             <Route path="reports" element={only([...admin, ...bo, ...wo], <Reports />)} />
 
