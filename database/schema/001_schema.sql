@@ -1,254 +1,373 @@
--- SOUQLY schema (PostgreSQL 16), mapped from project documents/er_only_t16.pdf.
--- Column names are the ER attribute names in snake_case. Run via `npm run db:reset`.
+-- SOUQLY Database Schema (Standard SQL for PostgreSQL 16)
+-- Mapped from ER diagram (project documents/er_only_t16.pdf)
 
--- User (disjoint, total specialisation) ---------------------------------------
+-- ============================================================================
+-- 1. Users & Role Subtypes
+-- ============================================================================
 
 CREATE TABLE users (
-  user_id         SERIAL PRIMARY KEY,
-  email           VARCHAR(120) NOT NULL UNIQUE,
-  password_hash   TEXT         NOT NULL,
-  fname           VARCHAR(50)  NOT NULL,
-  lname           VARCHAR(50)  NOT NULL,
-  phone_number    VARCHAR(20),
-  user_type       VARCHAR(20)  NOT NULL CHECK (user_type IN ('buyer','business_owner','workshop_owner','admin')),
-  account_status  VARCHAR(10)  NOT NULL DEFAULT 'active' CHECK (account_status IN ('active','suspended','banned')),
-  suspended_until TIMESTAMPTZ,
-  created_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
-  CHECK (account_status <> 'suspended' OR suspended_until IS NOT NULL)
+    user_id         SERIAL,
+    email           VARCHAR(120) NOT NULL,
+    password_hash   TEXT         NOT NULL,
+    fname           VARCHAR(50)  NOT NULL,
+    lname           VARCHAR(50)  NOT NULL,
+    phone_number    VARCHAR(20),
+    user_type       VARCHAR(20)  NOT NULL,
+    account_status  VARCHAR(10)  NOT NULL DEFAULT 'active',
+    suspended_until TIMESTAMP,
+    created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (user_id),
+    UNIQUE (email),
+    CHECK (user_type IN ('buyer', 'business_owner', 'workshop_owner', 'admin')),
+    CHECK (account_status IN ('active', 'suspended', 'banned')),
+    CHECK (account_status <> 'suspended' OR suspended_until IS NOT NULL)
 );
 
 CREATE TABLE buyers (
-  user_id     INT PRIMARY KEY REFERENCES users ON DELETE CASCADE,
-  street      VARCHAR(150) NOT NULL,
-  city        VARCHAR(60)  NOT NULL,
-  governorate VARCHAR(60)  NOT NULL
+    user_id     INT          NOT NULL,
+    street      VARCHAR(150) NOT NULL,
+    city        VARCHAR(60)  NOT NULL,
+    governorate VARCHAR(60)  NOT NULL,
+
+    PRIMARY KEY (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE business_owners (
-  user_id INT PRIMARY KEY REFERENCES users ON DELETE CASCADE
+    user_id INT NOT NULL,
+
+    PRIMARY KEY (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE workshop_owners (
-  user_id INT PRIMARY KEY REFERENCES users ON DELETE CASCADE
+    user_id INT NOT NULL,
+
+    PRIMARY KEY (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE admins (
-  user_id    INT PRIMARY KEY REFERENCES users ON DELETE CASCADE,
-  created_by INT REFERENCES admins ON DELETE SET NULL  -- Creates (1 creator : N created); NULL only for the first admin
+    user_id    INT NOT NULL,
+    created_by INT,
+
+    PRIMARY KEY (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES admins(user_id)
+        ON DELETE SET NULL
 );
 
--- Storefront & Product --------------------------------------------------------
+-- ============================================================================
+-- 2. Storefronts, Products & Buyer Orders
+-- ============================================================================
 
 CREATE TABLE storefronts (
-  store_id    SERIAL PRIMARY KEY,
-  owner_id    INT NOT NULL REFERENCES business_owners,  -- Owns
-  brand_name  VARCHAR(80) NOT NULL UNIQUE,
-  description TEXT,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    store_id    SERIAL,
+    owner_id    INT         NOT NULL,
+    brand_name  VARCHAR(80) NOT NULL,
+    description TEXT,
+    created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (store_id),
+    UNIQUE (brand_name),
+    FOREIGN KEY (owner_id) REFERENCES business_owners(user_id)
 );
 
 CREATE TABLE products (
-  pid         SERIAL PRIMARY KEY,
-  store_id    INT NOT NULL REFERENCES storefronts ON DELETE CASCADE,  -- Lists
-  pname       VARCHAR(100) NOT NULL,
-  type        VARCHAR(50),
-  weight      NUMERIC(8,3) CHECK (weight > 0),  -- kg
-  description TEXT,
-  price       NUMERIC(10,2) NOT NULL CHECK (price > 0),
-  stock_qty   INT NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
-  is_listed   BOOLEAN NOT NULL DEFAULT true,  -- admin/owner removal keeps history
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (store_id, pname)
+    pid         SERIAL,
+    store_id    INT           NOT NULL,
+    pname       VARCHAR(100)  NOT NULL,
+    type        VARCHAR(50),
+    weight      DECIMAL(8,3),
+    description TEXT,
+    price       DECIMAL(10,2) NOT NULL,
+    stock_qty   INT           NOT NULL DEFAULT 0,
+    is_listed   BOOLEAN       NOT NULL DEFAULT true,
+    created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (pid),
+    UNIQUE (store_id, pname),
+    CHECK (weight > 0),
+    CHECK (price > 0),
+    CHECK (stock_qty >= 0),
+    FOREIGN KEY (store_id) REFERENCES storefronts(store_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE product_orders (
-  order_id     SERIAL PRIMARY KEY,
-  buyer_id     INT NOT NULL REFERENCES buyers,  -- Places
-  order_date   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  status       VARCHAR(10) NOT NULL DEFAULT 'pending'
-               CHECK (status IN ('pending','paid','shipped','delivered','cancelled')),
-  delivered_at TIMESTAMPTZ,
-  CHECK (status <> 'delivered' OR delivered_at IS NOT NULL)
+    order_id     SERIAL,
+    buyer_id     INT         NOT NULL,
+    order_date   TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status       VARCHAR(10) NOT NULL DEFAULT 'pending',
+    delivered_at TIMESTAMP,
+
+    PRIMARY KEY (order_id),
+    CHECK (status IN ('pending', 'paid', 'shipped', 'delivered', 'cancelled')),
+    CHECK (status <> 'delivered' OR delivered_at IS NOT NULL),
+    FOREIGN KEY (buyer_id) REFERENCES buyers(user_id)
 );
 
-CREATE TABLE order_items (  -- Contains (M:N) with Qty, UnitPrice
-  order_id   INT REFERENCES product_orders ON DELETE CASCADE,
-  pid        INT REFERENCES products,
-  qty        INT NOT NULL CHECK (qty > 0),
-  unit_price NUMERIC(10,2) NOT NULL CHECK (unit_price > 0),
-  PRIMARY KEY (order_id, pid)
+CREATE TABLE order_items (
+    order_id   INT           NOT NULL,
+    pid        INT           NOT NULL,
+    qty        INT           NOT NULL,
+    unit_price DECIMAL(10,2) NOT NULL,
+
+    PRIMARY KEY (order_id, pid),
+    CHECK (qty > 0),
+    CHECK (unit_price > 0),
+    FOREIGN KEY (order_id) REFERENCES product_orders(order_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (pid) REFERENCES products(pid)
 );
 
--- Workshop, Equipment, Capability ---------------------------------------------
+-- ============================================================================
+-- 3. Workshops, Equipment & Capabilities
+-- ============================================================================
 
 CREATE TABLE workshops (
-  workshop_id  SERIAL PRIMARY KEY,
-  owner_id     INT NOT NULL REFERENCES workshop_owners,  -- Owns
-  wname        VARCHAR(100) NOT NULL,
-  street       VARCHAR(150) NOT NULL,
-  city         VARCHAR(60)  NOT NULL,
-  governorate  VARCHAR(60)  NOT NULL,
-  open_time    TIME NOT NULL DEFAULT '09:00',
-  close_time   TIME NOT NULL DEFAULT '17:00',
-  working_days VARCHAR(60) NOT NULL DEFAULT 'Sun-Thu',
-  CHECK (close_time > open_time)
+    workshop_id  SERIAL,
+    owner_id     INT          NOT NULL,
+    wname        VARCHAR(100) NOT NULL,
+    street       VARCHAR(150) NOT NULL,
+    city         VARCHAR(60)  NOT NULL,
+    governorate  VARCHAR(60)  NOT NULL,
+    open_time    TIME         NOT NULL DEFAULT '09:00:00',
+    close_time   TIME         NOT NULL DEFAULT '17:00:00',
+    working_days VARCHAR(60)  NOT NULL DEFAULT 'Sun-Thu',
+
+    PRIMARY KEY (workshop_id),
+    CHECK (close_time > open_time),
+    FOREIGN KEY (owner_id) REFERENCES workshop_owners(user_id)
 );
 
 CREATE TABLE equipment_types (
-  type_id   SERIAL PRIMARY KEY,
-  type_name VARCHAR(60) NOT NULL UNIQUE
+    type_id   SERIAL,
+    type_name VARCHAR(60) NOT NULL,
+
+    PRIMARY KEY (type_id),
+    UNIQUE (type_name)
 );
 
 CREATE TABLE capabilities (
-  capability_id SERIAL PRIMARY KEY,
-  operation     VARCHAR(60) NOT NULL,
-  material      VARCHAR(60) NOT NULL,
-  UNIQUE (operation, material)
+    capability_id SERIAL,
+    operation     VARCHAR(60) NOT NULL,
+    material      VARCHAR(60) NOT NULL,
+
+    PRIMARY KEY (capability_id),
+    UNIQUE (operation, material)
 );
 
 CREATE TABLE equipment (
-  eid                     SERIAL PRIMARY KEY,
-  workshop_id             INT NOT NULL REFERENCES workshops ON DELETE CASCADE,  -- Houses
-  type_id                 INT NOT NULL REFERENCES equipment_types,              -- BelongsTo
-  model                   VARCHAR(100) NOT NULL,
-  description             TEXT,
-  condition               VARCHAR(10) NOT NULL DEFAULT 'good' CHECK (condition IN ('new','good','fair')),
-  renting_price_per_hour  NUMERIC(10,2) NOT NULL CHECK (renting_price_per_hour > 0),
-  minimum_time_slot       INT NOT NULL DEFAULT 60 CHECK (minimum_time_slot > 0),  -- minutes
-  operational_status      VARCHAR(15) NOT NULL DEFAULT 'operational'
-                          CHECK (operational_status IN ('operational','maintenance','out_of_service')),
-  status                  VARCHAR(10) NOT NULL DEFAULT 'listed' CHECK (status IN ('listed','removed')),
-  created_at              TIMESTAMPTZ NOT NULL DEFAULT now()
+    eid                     SERIAL,
+    workshop_id             INT           NOT NULL,
+    type_id                 INT           NOT NULL,
+    model                   VARCHAR(100)  NOT NULL,
+    description             TEXT,
+    condition               VARCHAR(10)   NOT NULL DEFAULT 'good',
+    renting_price_per_hour  DECIMAL(10,2) NOT NULL,
+    minimum_time_slot       INT           NOT NULL DEFAULT 60,
+    operational_status      VARCHAR(15)   NOT NULL DEFAULT 'operational',
+    status                  VARCHAR(10)   NOT NULL DEFAULT 'listed',
+    created_at              TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (eid),
+    CHECK (condition IN ('new', 'good', 'fair')),
+    CHECK (renting_price_per_hour > 0),
+    CHECK (minimum_time_slot > 0),
+    CHECK (operational_status IN ('operational', 'maintenance', 'out_of_service')),
+    CHECK (status IN ('listed', 'removed')),
+    FOREIGN KEY (workshop_id) REFERENCES workshops(workshop_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (type_id) REFERENCES equipment_types(type_id)
 );
 
-CREATE TABLE equipment_capabilities (  -- Supports (M:N) with UnitsPerHour
-  eid            INT REFERENCES equipment ON DELETE CASCADE,
-  capability_id  INT REFERENCES capabilities,
-  units_per_hour NUMERIC(10,2) NOT NULL CHECK (units_per_hour > 0),
-  PRIMARY KEY (eid, capability_id)
+CREATE TABLE equipment_capabilities (
+    eid            INT           NOT NULL,
+    capability_id  INT           NOT NULL,
+    units_per_hour DECIMAL(10,2) NOT NULL,
+
+    PRIMARY KEY (eid, capability_id),
+    CHECK (units_per_hour > 0),
+    FOREIGN KEY (eid) REFERENCES equipment(eid)
+        ON DELETE CASCADE,
+    FOREIGN KEY (capability_id) REFERENCES capabilities(capability_id)
 );
 
--- Request, Offer, Booking_Info, Availability ----------------------------------
+-- ============================================================================
+-- 4. Requests, Offers, Bookings & Availability Slots
+-- ============================================================================
 
 CREATE TABLE requests (
-  request_id           SERIAL PRIMARY KEY,
-  business_owner_id    INT NOT NULL REFERENCES business_owners,  -- Creates
-  type_id              INT REFERENCES equipment_types,           -- Classifies
-  capability_id        INT REFERENCES capabilities,              -- Requires
-  request_purpose      VARCHAR(10) NOT NULL CHECK (request_purpose IN ('equipment','production')),
-  equipment_name       VARCHAR(100),
-  description          TEXT,
-  quantity             INT CHECK (quantity > 0),
-  unit                 VARCHAR(20),
-  max_budget_per_hour  NUMERIC(10,2) CHECK (max_budget_per_hour > 0),
-  desired_start        TIMESTAMPTZ NOT NULL,
-  desired_end          TIMESTAMPTZ NOT NULL,
-  status               VARCHAR(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open','fulfilled','closed')),
-  created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (desired_end > desired_start),
-  CHECK (request_purpose <> 'equipment'  OR type_id IS NOT NULL),
-  CHECK (request_purpose <> 'production' OR (capability_id IS NOT NULL AND quantity IS NOT NULL))
+    request_id          SERIAL,
+    business_owner_id   INT           NOT NULL,
+    type_id             INT,
+    capability_id       INT,
+    request_purpose     VARCHAR(10)   NOT NULL,
+    equipment_name      VARCHAR(100),
+    description         TEXT,
+    quantity            INT,
+    unit                VARCHAR(20),
+    max_budget_per_hour DECIMAL(10,2),
+    desired_start       TIMESTAMP     NOT NULL,
+    desired_end         TIMESTAMP     NOT NULL,
+    status              VARCHAR(10)   NOT NULL DEFAULT 'open',
+    created_at          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (request_id),
+    CHECK (request_purpose IN ('equipment', 'production')),
+    CHECK (quantity > 0),
+    CHECK (max_budget_per_hour > 0),
+    CHECK (status IN ('open', 'fulfilled', 'closed')),
+    CHECK (desired_end > desired_start),
+    CHECK (request_purpose <> 'equipment' OR type_id IS NOT NULL),
+    CHECK (request_purpose <> 'production' OR (capability_id IS NOT NULL AND quantity IS NOT NULL)),
+    FOREIGN KEY (business_owner_id) REFERENCES business_owners(user_id),
+    FOREIGN KEY (type_id) REFERENCES equipment_types(type_id),
+    FOREIGN KEY (capability_id) REFERENCES capabilities(capability_id)
 );
 
 CREATE TABLE offers (
-  offer_id                 SERIAL PRIMARY KEY,
-  request_id               INT NOT NULL REFERENCES requests ON DELETE CASCADE,  -- Receives
-  eid                      INT NOT NULL REFERENCES equipment,                   -- Proposed_In
-  proposed_start           TIMESTAMPTZ NOT NULL,
-  proposed_end             TIMESTAMPTZ NOT NULL,
-  proposed_price_per_hour  NUMERIC(10,2) NOT NULL CHECK (proposed_price_per_hour > 0),
-  message                  TEXT,
-  status                   VARCHAR(10) NOT NULL DEFAULT 'pending'
-                           CHECK (status IN ('pending','accepted','rejected','withdrawn')),
-  created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (proposed_end > proposed_start)
+    offer_id                SERIAL,
+    request_id              INT           NOT NULL,
+    eid                     INT           NOT NULL,
+    proposed_start          TIMESTAMP     NOT NULL,
+    proposed_end            TIMESTAMP     NOT NULL,
+    proposed_price_per_hour DECIMAL(10,2) NOT NULL,
+    message                 TEXT,
+    status                  VARCHAR(10)   NOT NULL DEFAULT 'pending',
+    created_at              TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (offer_id),
+    CHECK (proposed_price_per_hour > 0),
+    CHECK (status IN ('pending', 'accepted', 'rejected', 'withdrawn')),
+    CHECK (proposed_end > proposed_start),
+    FOREIGN KEY (request_id) REFERENCES requests(request_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (eid) REFERENCES equipment(eid)
 );
 
-CREATE TABLE bookings (  -- Booking_Info
-  booking_id        SERIAL PRIMARY KEY,
-  business_owner_id INT NOT NULL REFERENCES business_owners,  -- Makes
-  eid               INT NOT NULL REFERENCES equipment,        -- Reserves
-  offer_id          INT UNIQUE REFERENCES offers,             -- Results_In (NULL for direct bookings)
-  start_time        TIMESTAMPTZ NOT NULL,
-  end_time          TIMESTAMPTZ NOT NULL,
-  price_per_hour    NUMERIC(10,2) NOT NULL CHECK (price_per_hour > 0),
-  status            VARCHAR(10) NOT NULL DEFAULT 'pending'
-                    CHECK (status IN ('pending','accepted','rejected','completed','cancelled')),
-  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (end_time > start_time)
+CREATE TABLE bookings (
+    booking_id        SERIAL,
+    business_owner_id INT           NOT NULL,
+    eid               INT           NOT NULL,
+    offer_id          INT,
+    start_time        TIMESTAMP     NOT NULL,
+    end_time          TIMESTAMP     NOT NULL,
+    price_per_hour    DECIMAL(10,2) NOT NULL,
+    status            VARCHAR(10)   NOT NULL DEFAULT 'pending',
+    created_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (booking_id),
+    UNIQUE (offer_id),
+    CHECK (price_per_hour > 0),
+    CHECK (status IN ('pending', 'accepted', 'rejected', 'completed', 'cancelled')),
+    CHECK (end_time > start_time),
+    FOREIGN KEY (business_owner_id) REFERENCES business_owners(user_id),
+    FOREIGN KEY (eid) REFERENCES equipment(eid),
+    FOREIGN KEY (offer_id) REFERENCES offers(offer_id)
 );
 
-CREATE TABLE availability_slots (  -- Availability
-  slot_id    SERIAL PRIMARY KEY,
-  eid        INT NOT NULL REFERENCES equipment ON DELETE CASCADE,  -- Has
-  booking_id INT REFERENCES bookings ON DELETE SET NULL,           -- Occupies (NULL = free)
-  start_time TIMESTAMPTZ NOT NULL,
-  end_time   TIMESTAMPTZ NOT NULL,
-  status     VARCHAR(10) NOT NULL DEFAULT 'available' CHECK (status IN ('available','booked','blocked')),
-  UNIQUE (eid, start_time),
-  CHECK (end_time > start_time),
-  CHECK ((status = 'booked') = (booking_id IS NOT NULL))
+CREATE TABLE availability_slots (
+    slot_id    SERIAL,
+    eid        INT         NOT NULL,
+    booking_id INT,
+    start_time TIMESTAMP   NOT NULL,
+    end_time   TIMESTAMP   NOT NULL,
+    status     VARCHAR(10) NOT NULL DEFAULT 'available',
+
+    PRIMARY KEY (slot_id),
+    UNIQUE (eid, start_time),
+    CHECK (status IN ('available', 'booked', 'blocked')),
+    CHECK (end_time > start_time),
+    CHECK (
+        (status = 'booked' AND booking_id IS NOT NULL)
+        OR (status <> 'booked' AND booking_id IS NULL)
+    ),
+    FOREIGN KEY (eid) REFERENCES equipment(eid)
+        ON DELETE CASCADE,
+    FOREIGN KEY (booking_id) REFERENCES bookings(booking_id)
+        ON DELETE SET NULL
 );
 
--- Payment (Order_Payment | Booking_Payment), single table with discriminator ----
+-- ============================================================================
+-- 5. Payments, Complaints & Reviews
+-- ============================================================================
 
 CREATE TABLE payments (
-  payment_id   SERIAL PRIMARY KEY,
-  kind         VARCHAR(10) NOT NULL CHECK (kind IN ('order','booking')),
-  order_id     INT UNIQUE REFERENCES product_orders ON DELETE CASCADE,  -- Has (1:1)
-  booking_id   INT UNIQUE REFERENCES bookings ON DELETE CASCADE,        -- Has (1:1)
-  amount       NUMERIC(12,2) NOT NULL CHECK (amount >= 0),
-  method       VARCHAR(10) NOT NULL CHECK (method IN ('card','cash','wallet')),
-  status       VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','refunded')),
-  payment_date TIMESTAMPTZ,
-  CHECK ((kind = 'order'   AND order_id IS NOT NULL AND booking_id IS NULL) OR
-         (kind = 'booking' AND booking_id IS NOT NULL AND order_id IS NULL))
-);
+    payment_id   SERIAL,
+    kind         VARCHAR(10)   NOT NULL,
+    order_id     INT,
+    booking_id   INT,
+    amount       DECIMAL(12,2) NOT NULL,
+    method       VARCHAR(10)   NOT NULL,
+    status       VARCHAR(10)   NOT NULL DEFAULT 'pending',
+    payment_date TIMESTAMP,
 
--- Complaint, Review -----------------------------------------------------------
+    PRIMARY KEY (payment_id),
+    UNIQUE (order_id),
+    UNIQUE (booking_id),
+    CHECK (kind IN ('order', 'booking')),
+    CHECK (amount >= 0),
+    CHECK (method IN ('card', 'cash', 'wallet')),
+    CHECK (status IN ('pending', 'paid', 'refunded')),
+    CHECK (
+        (kind = 'order' AND order_id IS NOT NULL AND booking_id IS NULL)
+        OR (kind = 'booking' AND booking_id IS NOT NULL AND order_id IS NULL)
+    ),
+    FOREIGN KEY (order_id) REFERENCES product_orders(order_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (booking_id) REFERENCES bookings(booking_id)
+        ON DELETE CASCADE
+);
 
 CREATE TABLE complaints (
-  complaint_id    SERIAL PRIMARY KEY,
-  booking_id      INT NOT NULL UNIQUE REFERENCES bookings,  -- Concerns
-  admin_id        INT REFERENCES admins ON DELETE SET NULL, -- Handles (NULL until an admin picks it up)
-  type            VARCHAR(30) NOT NULL,
-  description     TEXT NOT NULL,
-  filed_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-  status          VARCHAR(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','dismissed')),
-  action_taken    TEXT,
-  resolution_note TEXT,
-  CHECK (status = 'open' OR admin_id IS NOT NULL)
+    complaint_id    SERIAL,
+    booking_id      INT         NOT NULL,
+    admin_id        INT,
+    type            VARCHAR(30) NOT NULL,
+    description     TEXT        NOT NULL,
+    filed_at        TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status          VARCHAR(10) NOT NULL DEFAULT 'open',
+    action_taken    TEXT,
+    resolution_note TEXT,
+
+    PRIMARY KEY (complaint_id),
+    UNIQUE (booking_id),
+    CHECK (status IN ('open', 'resolved', 'dismissed')),
+    CHECK (status = 'open' OR admin_id IS NOT NULL),
+    FOREIGN KEY (booking_id) REFERENCES bookings(booking_id),
+    FOREIGN KEY (admin_id) REFERENCES admins(user_id)
+        ON DELETE SET NULL
 );
 
--- Review (Product_Review | Equipment_Review | BusinessOwner_Review), single table with discriminator.
--- reviewer_id maps Writes; order_id/booking_id map Rated_By.
 CREATE TABLE reviews (
-  review_id   SERIAL PRIMARY KEY,
-  kind        VARCHAR(15) NOT NULL CHECK (kind IN ('product','equipment','business_owner')),
-  reviewer_id INT NOT NULL REFERENCES users,
-  order_id    INT REFERENCES product_orders ON DELETE CASCADE,
-  booking_id  INT REFERENCES bookings ON DELETE CASCADE,
-  rating      SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
-  comment     TEXT,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (kind, order_id),
-  UNIQUE (kind, booking_id),
-  CHECK ((kind = 'product' AND order_id IS NOT NULL AND booking_id IS NULL) OR
-         (kind <> 'product' AND booking_id IS NOT NULL AND order_id IS NULL))
+    review_id   SERIAL,
+    kind        VARCHAR(15) NOT NULL,
+    reviewer_id INT         NOT NULL,
+    order_id    INT,
+    booking_id  INT,
+    rating      INT         NOT NULL,
+    comment     TEXT,
+    created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (review_id),
+    UNIQUE (kind, order_id),
+    UNIQUE (kind, booking_id),
+    CHECK (kind IN ('product', 'equipment', 'business_owner')),
+    CHECK (rating >= 1 AND rating <= 5),
+    CHECK (
+        (kind = 'product' AND order_id IS NOT NULL AND booking_id IS NULL)
+        OR (kind <> 'product' AND booking_id IS NOT NULL AND order_id IS NULL)
+    ),
+    FOREIGN KEY (reviewer_id) REFERENCES users(user_id),
+    FOREIGN KEY (order_id) REFERENCES product_orders(order_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (booking_id) REFERENCES bookings(booking_id)
+        ON DELETE CASCADE
 );
-
--- Indexes on FKs used in joins/filters ----------------------------------------
-
-CREATE INDEX ON storefronts (owner_id);
-CREATE INDEX ON products (store_id);
-CREATE INDEX ON product_orders (buyer_id);
-CREATE INDEX ON order_items (pid);
-CREATE INDEX ON workshops (owner_id);
-CREATE INDEX ON equipment (workshop_id);
-CREATE INDEX ON equipment (type_id);
-CREATE INDEX ON requests (business_owner_id);
-CREATE INDEX ON offers (request_id);
-CREATE INDEX ON bookings (business_owner_id);
-CREATE INDEX ON bookings (eid);
-CREATE INDEX ON availability_slots (booking_id);
-CREATE INDEX ON reviews (reviewer_id);

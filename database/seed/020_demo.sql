@@ -1,531 +1,779 @@
--- Demo data: Egyptian users, brands, workshops and machines, with orders, bookings, requests, offers,
--- complaints and reviews. Every demo account uses the password Demo@123 (emails end in @souqly.demo).
--- Dates are relative to the day the seed runs. Needs schema, procedures and 010_reference.sql first.
+-- SOUQLY Demo Seed Data (Standard SQL for PostgreSQL 16)
+-- All demo accounts (@souqly.demo) use password: Demo@123
+-- Run via `npm run db:reset` after 001_schema.sql, 000_bootstrap_admin.sql, and 010_reference.sql.
 
--- Users ------------------------------------------------------------------------------------------
+-- ============================================================================
+-- 1. Users (42 demo users: IDs 2 to 43; bootstrap admin is ID 1)
+-- ============================================================================
 
-INSERT INTO users (email, password_hash, fname, lname, phone_number, user_type, account_status, suspended_until)
-SELECT v.p || '@souqly.demo', '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', v.f, v.l,
-       '010' || lpad(((v.n * 7919317) % 100000000)::text, 8, '0'), v.t,
-       CASE WHEN v.p = 'bishoy.emad' THEN 'suspended' ELSE 'active' END,
-       CASE WHEN v.p = 'bishoy.emad' THEN now() + interval '7 days' END
-FROM (SELECT x.*, row_number() OVER () AS n FROM (VALUES
-  ('mahmoud.fathy','Mahmoud','Fathy','workshop_owner'), ('hoda.mansour','Hoda','Mansour','workshop_owner'),
-  ('tarek.elsayed','Tarek','El-Sayed','workshop_owner'), ('nadia.farouk','Nadia','Farouk','workshop_owner'),
-  ('karim.abdelrahman','Karim','Abdelrahman','workshop_owner'), ('mona.helmy','Mona','Helmy','workshop_owner'),
-  ('ayman.shawky','Ayman','Shawky','workshop_owner'), ('salma.gaber','Salma','Gaber','workshop_owner'),
-  ('omar.hassan','Omar','Hassan','business_owner'), ('yasmin.adel','Yasmin','Adel','business_owner'),
-  ('mostafa.ibrahim','Mostafa','Ibrahim','business_owner'), ('dina.samir','Dina','Samir','business_owner'),
-  ('khaled.nabil','Khaled','Nabil','business_owner'), ('rania.zaki','Rania','Zaki','business_owner'),
-  ('hazem.ashraf','Hazem','Ashraf','business_owner'), ('laila.mostafa','Laila','Mostafa','business_owner'),
-  ('sherif.naguib','Sherif','Naguib','business_owner'), ('heba.ramadan','Heba','Ramadan','business_owner'),
-  ('ahmed.mohamed','Ahmed','Mohamed','buyer'), ('mariam.khaled','Mariam','Khaled','buyer'),
-  ('youssef.ali','Youssef','Ali','buyer'), ('nour.hossam','Nour','Hossam','buyer'),
-  ('ali.tamer','Ali','Tamer','buyer'), ('fatma.ezzat','Fatma','Ezzat','buyer'),
-  ('mina.george','Mina','George','buyer'), ('salma.ahmed','Salma','Ahmed','buyer'),
-  ('mohamed.essam','Mohamed','Essam','buyer'), ('aya.mahmoud','Aya','Mahmoud','buyer'),
-  ('kareem.wael','Kareem','Wael','buyer'), ('jana.sherif','Jana','Sherif','buyer'),
-  ('hana.mostafa','Hana','Mostafa','buyer'), ('omar.tarek','Omar','Tarek','buyer'),
-  ('rawan.adel','Rawan','Adel','buyer'), ('ziad.hany','Ziad','Hany','buyer'),
-  ('farida.samy','Farida','Samy','buyer'), ('adham.reda','Adham','Reda','buyer'),
-  ('malak.yasser','Malak','Yasser','buyer'), ('seif.magdy','Seif','Magdy','buyer'),
-  ('layla.nasser','Layla','Nasser','buyer'), ('bishoy.emad','Bishoy','Emad','buyer'),
-  ('sara.anwar','Sara','Anwar','admin'), ('waleed.fouad','Waleed','Fouad','admin')
-) AS x(p, f, l, t)) AS v
-ORDER BY v.n;
+INSERT INTO users (email, password_hash, fname, lname, phone_number, user_type, account_status, suspended_until, created_at)
+VALUES
+  -- Workshop Owners (user_id 2 to 9)
+  ('mahmoud.fathy@souqly.demo',     '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Mahmoud', 'Fathy',       '01011223301', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '65 days'),
+  ('hoda.mansour@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Hoda',    'Mansour',     '01011223302', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '62 days'),
+  ('tarek.elsayed@souqly.demo',     '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Tarek',   'El-Sayed',    '01011223303', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '60 days'),
+  ('nadia.farouk@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Nadia',   'Farouk',      '01011223304', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '58 days'),
+  ('karim.abdelrahman@souqly.demo', '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Karim',   'Abdelrahman', '01011223305', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '55 days'),
+  ('mona.helmy@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Mona',    'Helmy',       '01011223306', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '52 days'),
+  ('ayman.shawky@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Ayman',   'Shawky',      '01011223307', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '50 days'),
+  ('salma.gaber@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Salma',   'Gaber',       '01011223308', 'workshop_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '48 days'),
 
-INSERT INTO workshop_owners SELECT user_id FROM users WHERE user_type = 'workshop_owner';
-INSERT INTO business_owners SELECT user_id FROM users WHERE user_type = 'business_owner';
+  -- Business Owners (user_id 10 to 19)
+  ('omar.hassan@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Omar',    'Hassan',      '01022334401', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '64 days'),
+  ('yasmin.adel@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Yasmin',  'Adel',        '01022334402', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '61 days'),
+  ('mostafa.ibrahim@souqly.demo',   '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Mostafa', 'Ibrahim',     '01022334403', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '59 days'),
+  ('dina.samir@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Dina',    'Samir',       '01022334404', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '56 days'),
+  ('khaled.nabil@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Khaled',  'Nabil',       '01022334405', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '54 days'),
+  ('rania.zaki@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Rania',   'Zaki',        '01022334406', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '51 days'),
+  ('hazem.ashraf@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Hazem',   'Ashraf',      '01022334407', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '49 days'),
+  ('laila.mostafa@souqly.demo',     '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Laila',   'Mostafa',     '01022334408', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '47 days'),
+  ('sherif.naguib@souqly.demo',     '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Sherif',  'Naguib',      '01022334409', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '46 days'),
+  ('heba.ramadan@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Heba',    'Ramadan',     '01022334410', 'business_owner', 'active', NULL, CURRENT_TIMESTAMP - INTERVAL '45 days'),
+
+  -- Buyers (user_id 20 to 41)
+  ('ahmed.mohamed@souqly.demo',     '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Ahmed',   'Mohamed',     '01033445501', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '60 days'),
+  ('mariam.khaled@souqly.demo',     '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Mariam',  'Khaled',      '01033445502', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '58 days'),
+  ('youssef.ali@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Youssef', 'Ali',         '01033445503', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '56 days'),
+  ('nour.hossam@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Nour',    'Hossam',      '01033445504', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '55 days'),
+  ('ali.tamer@souqly.demo',         '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Ali',     'Tamer',       '01033445505', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '53 days'),
+  ('fatma.ezzat@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Fatma',   'Ezzat',       '01033445506', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '52 days'),
+  ('mina.george@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Mina',    'George',      '01033445507', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '50 days'),
+  ('salma.ahmed@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Salma',   'Ahmed',       '01033445508', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '49 days'),
+  ('mohamed.essam@souqly.demo',     '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Mohamed', 'Essam',       '01033445509', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '48 days'),
+  ('aya.mahmoud@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Aya',     'Mahmoud',     '01033445510', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '46 days'),
+  ('kareem.wael@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Kareem',  'Wael',        '01033445511', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '45 days'),
+  ('jana.sherif@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Jana',    'Sherif',      '01033445512', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '44 days'),
+  ('hana.mostafa@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Hana',    'Mostafa',     '01033445513', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '42 days'),
+  ('omar.tarek@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Omar',    'Tarek',       '01033445514', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '40 days'),
+  ('rawan.adel@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Rawan',   'Adel',        '01033445515', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '25 days'),
+  ('ziad.hany@souqly.demo',         '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Ziad',    'Hany',        '01033445516', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '20 days'),
+  ('farida.samy@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Farida',  'Samy',        '01033445517', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  ('adham.reda@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Adham',   'Reda',        '01033445518', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '15 days'),
+  ('malak.yasser@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Malak',   'Yasser',      '01033445519', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '10 days'),
+  ('seif.magdy@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Seif',    'Magdy',       '01033445520', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '38 days'),
+  ('layla.nasser@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Layla',   'Nasser',      '01033445521', 'buyer', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '36 days'),
+  ('bishoy.emad@souqly.demo',       '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Bishoy',  'Emad',        '01033445522', 'buyer', 'suspended', CURRENT_TIMESTAMP + INTERVAL '7 days', CURRENT_TIMESTAMP - INTERVAL '35 days'),
+
+  -- Additional Admins (user_id 42 and 43)
+  ('sara.anwar@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Sara',    'Anwar',       '01044556601', 'admin', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '55 days'),
+  ('waleed.fouad@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Waleed',  'Fouad',       '01044556602', 'admin', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '50 days');
+
+-- Role Subtypes --------------------------------------------------------------
+
+INSERT INTO workshop_owners (user_id)
+VALUES (2), (3), (4), (5), (6), (7), (8), (9);
+
+INSERT INTO business_owners (user_id)
+VALUES (10), (11), (12), (13), (14), (15), (16), (17), (18), (19);
+
 INSERT INTO admins (user_id, created_by)
-SELECT u.user_id, (SELECT user_id FROM users WHERE email = 'admin@souqly.local')
-FROM users u WHERE u.user_type = 'admin' AND u.email <> 'admin@souqly.local';
+VALUES (42, 1), (43, 1);
 
 INSERT INTO buyers (user_id, street, city, governorate)
-SELECT u.user_id, v.street, v.city, v.gov
-FROM (VALUES
-  ('ahmed.mohamed','14 Abbas El Akkad St','Nasr City','Cairo'), ('mariam.khaled','7 Road 9','Maadi','Cairo'),
-  ('youssef.ali','22 El Tahrir St','Dokki','Giza'), ('nour.hossam','5 Syria St','Mohandessin','Giza'),
-  ('ali.tamer','31 Smouha Axis','Smouha','Alexandria'), ('fatma.ezzat','18 El Gomhoreya St','Mansoura','Dakahlia'),
-  ('mina.george','3 El Nozha St','Heliopolis','Cairo'), ('salma.ahmed','9 Hassan Sabry St','Zamalek','Cairo'),
-  ('mohamed.essam','60 El Geish St','Tanta','Gharbia'), ('aya.mahmoud','12 Sidi Gaber St','Sidi Gaber','Alexandria'),
-  ('kareem.wael','25 90th Street','New Cairo','Cairo'), ('jana.sherif','8 El Haram St','Haram','Giza'),
-  ('hana.mostafa','41 El Horreya St','Assiut','Assiut'), ('omar.tarek','2 Corniche El Nile','Luxor','Luxor'),
-  ('rawan.adel','16 El Salam St','Port Said','Port Said'), ('ziad.hany','27 El Geish St','Suez','Suez'),
-  ('farida.samy','6 Mehwar El Mostakbal','6th of October','Giza'), ('adham.reda','11 El Shohada St','Zagazig','Sharqia'),
-  ('malak.yasser','19 El Nasr St','Shubra','Cairo'), ('seif.magdy','4 Gamal Abdel Nasser St','Damanhour','Beheira'),
-  ('layla.nasser','33 El Merghany St','Heliopolis','Cairo'), ('bishoy.emad','10 El Bahr St','Fayoum','Fayoum')
-) AS v(p, street, city, gov)
-JOIN users u ON u.email = v.p || '@souqly.demo';
+VALUES
+  (20, '14 Abbas El Akkad St',    'Nasr City',      'Cairo'),
+  (21, '7 Road 9',                'Maadi',          'Cairo'),
+  (22, '22 El Tahrir St',         'Dokki',          'Giza'),
+  (23, '5 Syria St',              'Mohandessin',    'Giza'),
+  (24, '31 Smouha Axis',          'Smouha',         'Alexandria'),
+  (25, '18 El Gomhoreya St',      'Mansoura',       'Dakahlia'),
+  (26, '3 El Nozha St',           'Heliopolis',     'Cairo'),
+  (27, '9 Hassan Sabry St',       'Zamalek',        'Cairo'),
+  (28, '60 El Geish St',          'Tanta',          'Gharbia'),
+  (29, '12 Sidi Gaber St',        'Sidi Gaber',     'Alexandria'),
+  (30, '25 90th Street',          'New Cairo',      'Cairo'),
+  (31, '8 El Haram St',           'Haram',          'Giza'),
+  (32, '41 El Horreya St',        'Assiut',         'Assiut'),
+  (33, '2 Corniche El Nile',      'Luxor',          'Luxor'),
+  (34, '16 El Salam St',          'Port Said',      'Port Said'),
+  (35, '27 El Geish St',          'Suez',           'Suez'),
+  (36, '6 Mehwar El Mostakbal',   '6th of October', 'Giza'),
+  (37, '11 El Shohada St',        'Zagazig',        'Sharqia'),
+  (38, '19 El Nasr St',           'Shubra',         'Cairo'),
+  (39, '4 Gamal Abdel Nasser St', 'Damanhour',      'Beheira'),
+  (40, '33 El Merghany St',       'Heliopolis',     'Cairo'),
+  (41, '10 El Bahr St',           'Fayoum',         'Fayoum');
 
--- Storefronts and products -----------------------------------------------------------------------
+-- ============================================================================
+-- 2. Storefronts (store_id 1 to 12) & Products (pid 1 to 48)
+-- ============================================================================
 
-INSERT INTO storefronts (owner_id, brand_name, description)
-SELECT u.user_id, v.brand, v.descr
-FROM (VALUES
-  ('omar.hassan','Khan Crafts','Brass and leather souvenirs inspired by Khan El Khalili.'),
-  ('yasmin.adel','Nile Threads','Everyday clothing in Egyptian cotton and linen.'),
-  ('mostafa.ibrahim','Delta Woodworks','Handmade wooden kitchenware, games and shelves.'),
-  ('dina.samir','Pharaoh Prints','Screen-printed home goods and posters with Egyptian designs.'),
-  ('khaled.nabil','Alex Ceramics','Hand-fired ceramics from Alexandria.'),
-  ('rania.zaki','Siwa Home Decor','Home decor made with Siwa palm, salt and olive wood.'),
-  ('hazem.ashraf','Cairo 3D Lab','3D printed gadgets, figurines and custom keychains.'),
-  ('laila.mostafa','Sinai Leatherworks','Leather accessories, stitched by hand.'),
-  ('sherif.naguib','Giza Embroidery House','Machine and hand embroidered fashion and home textiles.'),
-  ('heba.ramadan','Mansoura Gifts','Engraved and laser-cut personalised gifts.'),
-  ('omar.hassan','Souq El Hadaya','Gift ideas and seasonal decorations for every occasion.'),
-  ('yasmin.adel','Zamalek Tees','Cairo streetwear and Arabic calligraphy prints.')
-) AS v(p, brand, descr)
-JOIN users u ON u.email = v.p || '@souqly.demo';
+INSERT INTO storefronts (owner_id, brand_name, description, created_at)
+VALUES
+  (10, 'Khan Crafts',           'Brass and leather souvenirs inspired by Khan El Khalili.',          CURRENT_TIMESTAMP - INTERVAL '63 days'),
+  (11, 'Nile Threads',          'Everyday clothing in Egyptian cotton and linen.',                   CURRENT_TIMESTAMP - INTERVAL '60 days'),
+  (12, 'Delta Woodworks',       'Handmade wooden kitchenware, games and shelves.',                   CURRENT_TIMESTAMP - INTERVAL '58 days'),
+  (13, 'Pharaoh Prints',        'Screen-printed home goods and posters with Egyptian designs.',      CURRENT_TIMESTAMP - INTERVAL '55 days'),
+  (14, 'Alex Ceramics',         'Hand-fired ceramics from Alexandria.',                              CURRENT_TIMESTAMP - INTERVAL '53 days'),
+  (15, 'Siwa Home Decor',       'Home decor made with Siwa palm, salt and olive wood.',              CURRENT_TIMESTAMP - INTERVAL '50 days'),
+  (16, 'Cairo 3D Lab',          '3D printed gadgets, figurines and custom keychains.',               CURRENT_TIMESTAMP - INTERVAL '48 days'),
+  (17, 'Sinai Leatherworks',    'Leather accessories, stitched by hand.',                            CURRENT_TIMESTAMP - INTERVAL '46 days'),
+  (18, 'Giza Embroidery House', 'Machine and hand embroidered fashion and home textiles.',           CURRENT_TIMESTAMP - INTERVAL '45 days'),
+  (19, 'Mansoura Gifts',        'Engraved and laser-cut personalised gifts.',                        CURRENT_TIMESTAMP - INTERVAL '44 days'),
+  (10, 'Souq El Hadaya',        'Gift ideas and seasonal decorations for every occasion.',           CURRENT_TIMESTAMP - INTERVAL '43 days'),
+  (11, 'Zamalek Tees',          'Cairo streetwear and Arabic calligraphy prints.',                   CURRENT_TIMESTAMP - INTERVAL '42 days');
 
 INSERT INTO products (store_id, pname, type, weight, description, price, stock_qty, is_listed)
-SELECT s.store_id, v.pname, v.type, v.weight, v.descr, v.price, v.stock, v.listed
-FROM (VALUES
-  ('Khan Crafts','Brass Pharaoh Keychain','Souvenirs',0.05,'Cast brass keychain with a pharaoh mask.',35,120,true),
-  ('Khan Crafts','Engraved Brass Tray','Home',0.6,'Round brass tray with a hand-engraved pattern.',240,40,true),
-  ('Khan Crafts','Hand-Stitched Leather Wallet','Accessories',0.12,'Bifold wallet in vegetable-tanned leather.',310,55,true),
-  ('Khan Crafts','Khan El Khalili Lantern','Home',0.8,'Coloured glass and metal lantern.',420,25,true),
-  ('Nile Threads','Cotton Galabeya Shirt','Clothing',0.35,'Light Egyptian cotton shirt with a galabeya collar.',380,60,true),
-  ('Nile Threads','Embroidered Polo Shirt','Clothing',0.3,'Pique polo with a small embroidered logo.',290,80,true),
-  ('Nile Threads','Denim Jacket Delta','Clothing',0.9,'Medium-weight denim jacket.',780,30,true),
-  ('Nile Threads','Linen Summer Scarf','Accessories',0.1,'Thin linen scarf in three colours.',160,0,true),
-  ('Delta Woodworks','Oak Serving Board','Kitchen',1.2,'Solid oak board with a juice groove.',260,45,true),
-  ('Delta Woodworks','Walnut Phone Stand','Accessories',0.25,'CNC-cut walnut stand for phones and tablets.',120,100,true),
-  ('Delta Woodworks','Wooden Chess Set','Games',2.1,'Turned wooden pieces with a folding board.',650,20,true),
-  ('Delta Woodworks','MDF Wall Shelf','Home',3.5,'Floating shelf, painted white.',410,18,true),
-  ('Pharaoh Prints','Printed Cotton Tote Bag','Accessories',0.2,'Canvas tote with a screen-printed hieroglyph design.',95,150,true),
-  ('Pharaoh Prints','Custom Mug (Hieroglyph)','Kitchen',0.4,'Ceramic mug printed with your name in hieroglyphs.',85,200,true),
-  ('Pharaoh Prints','Screen-Printed T-Shirt','Clothing',0.25,'Cotton T-shirt with a four-colour print.',210,90,true),
-  ('Pharaoh Prints','A3 Cairo Skyline Poster','Decor',0.1,'A3 art poster on thick paper.',70,120,true),
-  ('Alex Ceramics','Hand-Fired Coffee Mug','Kitchen',0.35,'Stoneware mug with a blue glaze.',110,75,true),
-  ('Alex Ceramics','Ceramic Dinner Bowl Set','Kitchen',2.4,'Set of four dinner bowls.',520,22,true),
-  ('Alex Ceramics','Glazed Planter Pot','Garden',1.8,'Frost-resistant planter with a drainage hole.',190,40,true),
-  ('Alex Ceramics','Alexandria Tile Coaster Set','Home',0.6,'Six ceramic coasters with a cork back.',150,60,true),
-  ('Siwa Home Decor','Siwa Salt Lamp','Home',2.0,'Natural salt lamp with a wooden base.',340,35,true),
-  ('Siwa Home Decor','Palm Fibre Basket','Home',0.7,'Basket woven from Siwa palm fibre.',180,50,true),
-  ('Siwa Home Decor','Handwoven Kilim Cushion','Home',0.9,'Kilim cushion cover with a filled insert.',275,28,true),
-  ('Siwa Home Decor','Olive Wood Candle Holder','Home',0.5,'Turned olive wood holder for pillar candles.',130,65,true),
-  ('Cairo 3D Lab','3D Printed Phone Stand','Accessories',0.08,'Foldable desk stand printed in PLA.',60,140,true),
-  ('Cairo 3D Lab','Resin Pharaoh Figurine','Collectibles',0.12,'Detailed 10 cm figurine, hand painted.',220,45,true),
-  ('Cairo 3D Lab','Custom Name Keychain','Souvenirs',0.03,'Keychain printed with any name.',40,200,true),
-  ('Cairo 3D Lab','Desk Cable Organizer','Office',0.06,'Holds up to six cables.',55,110,true),
-  ('Sinai Leatherworks','Leather Laptop Sleeve','Accessories',0.4,'Fits 13 and 14 inch laptops.',480,30,true),
-  ('Sinai Leatherworks','Bifold Leather Wallet','Accessories',0.1,'Slim wallet with six card slots.',350,50,true),
-  ('Sinai Leatherworks','Leather Passport Holder','Accessories',0.08,'Holds a passport and two cards.',230,70,true),
-  ('Sinai Leatherworks','Hand-Stitched Belt','Accessories',0.25,'Full-grain leather belt with a brass buckle.',290,12,true),
-  ('Giza Embroidery House','Embroidered Cap','Clothing',0.1,'Cotton cap with embroidered lettering.',140,85,true),
-  ('Giza Embroidery House','Monogram Bath Towel','Home',0.6,'Cotton towel with your initials.',320,40,true),
-  ('Giza Embroidery House','Embroidered Table Runner','Home',0.3,'Linen runner with a floral pattern.',260,33,true),
-  ('Giza Embroidery House','Tatreez Cross-Body Bag','Accessories',0.35,'Canvas bag with traditional tatreez stitching.',410,20,true),
-  ('Mansoura Gifts','Engraved Wooden Plaque','Gifts',0.5,'Wood plaque with a laser-engraved message.',190,60,true),
-  ('Mansoura Gifts','Laser-Cut Acrylic Sign','Gifts',0.3,'Custom acrylic sign for a desk or door.',230,45,true),
-  ('Mansoura Gifts','Personalised Photo Frame','Gifts',0.4,'Engraved wooden photo frame, 15x20 cm.',175,70,true),
-  ('Mansoura Gifts','Gift Box Set Deluxe','Gifts',1.5,'Gift box with a plaque, mug and notebook.',450,15,true),
-  ('Souq El Hadaya','Handmade Soap Trio','Gifts',0.35,'Three natural soaps in a paper box.',120,90,true),
-  ('Souq El Hadaya','Bamboo Desk Organizer','Office',0.8,'Four-compartment desk organizer.',210,38,true),
-  ('Souq El Hadaya','Ramadan Fanous Decoration','Decor',0.5,'Hanging fanous with warm LED lights.',160,55,true),
-  ('Souq El Hadaya','Stainless Steel Water Bottle','Kitchen',0.4,'Insulated 750 ml bottle. Discontinued.',250,0,false),
-  ('Zamalek Tees','Cairo Streetwear Hoodie','Clothing',0.65,'Heavy cotton hoodie with a Cairo print.',560,40,true),
-  ('Zamalek Tees','Vintage Print Tee','Clothing',0.22,'Washed cotton tee with a retro print.',240,95,true),
-  ('Zamalek Tees','Slogan Tee Arabic Calligraphy','Clothing',0.22,'Tee with Arabic calligraphy in black ink.',260,70,true),
-  ('Zamalek Tees','Graphic Tote Zamalek','Accessories',0.2,'Cotton tote with a Zamalek skyline.',120,80,true)
-) AS v(brand, pname, type, weight, descr, price, stock, listed)
-JOIN storefronts s ON s.brand_name = v.brand;
+VALUES
+  -- Store 1: Khan Crafts (pid 1 to 4)
+  (1, 'Brass Pharaoh Keychain',        'Souvenirs',    0.050, 'Cast brass keychain with a pharaoh mask.',                  35.00,  120, true),
+  (1, 'Engraved Brass Tray',           'Home',         0.600, 'Round brass tray with a hand-engraved pattern.',           240.00,   40, true),
+  (1, 'Hand-Stitched Leather Wallet',  'Accessories',  0.120, 'Bifold wallet in vegetable-tanned leather.',               310.00,   55, true),
+  (1, 'Khan El Khalili Lantern',       'Home',         0.800, 'Coloured glass and metal lantern.',                        420.00,   25, true),
 
--- Workshops, equipment and capabilities ----------------------------------------------------------
+  -- Store 2: Nile Threads (pid 5 to 8)
+  (2, 'Cotton Galabeya Shirt',         'Clothing',     0.350, 'Light Egyptian cotton shirt with a galabeya collar.',      380.00,   60, true),
+  (2, 'Embroidered Polo Shirt',        'Clothing',     0.300, 'Pique polo with a small embroidered logo.',                290.00,   80, true),
+  (2, 'Denim Jacket Delta',            'Clothing',     0.900, 'Medium-weight denim jacket.',                              780.00,   30, true),
+  (2, 'Linen Summer Scarf',            'Accessories',  0.100, 'Thin linen scarf in three colours.',                       160.00,    0, true),
+
+  -- Store 3: Delta Woodworks (pid 9 to 12)
+  (3, 'Oak Serving Board',             'Kitchen',      1.200, 'Solid oak board with a juice groove.',                     260.00,   45, true),
+  (3, 'Walnut Phone Stand',            'Accessories',  0.250, 'CNC-cut walnut stand for phones and tablets.',             120.00,  100, true),
+  (3, 'Wooden Chess Set',              'Games',        2.100, 'Turned wooden pieces with a folding board.',               650.00,   20, true),
+  (3, 'MDF Wall Shelf',                'Home',         3.500, 'Floating shelf, painted white.',                           410.00,   18, true),
+
+  -- Store 4: Pharaoh Prints (pid 13 to 16)
+  (4, 'Printed Cotton Tote Bag',       'Accessories',  0.200, 'Canvas tote with a screen-printed hieroglyph design.',      95.00,  150, true),
+  (4, 'Custom Mug (Hieroglyph)',       'Kitchen',      0.400, 'Ceramic mug printed with your name in hieroglyphs.',        85.00,  200, true),
+  (4, 'Screen-Printed T-Shirt',        'Clothing',     0.250, 'Cotton T-shirt with a four-colour print.',                 210.00,   90, true),
+  (4, 'A3 Cairo Skyline Poster',       'Decor',        0.100, 'A3 art poster on thick paper.',                             70.00,  120, true),
+
+  -- Store 5: Alex Ceramics (pid 17 to 20)
+  (5, 'Hand-Fired Coffee Mug',         'Kitchen',      0.350, 'Stoneware mug with a blue glaze.',                         110.00,   75, true),
+  (5, 'Ceramic Dinner Bowl Set',       'Kitchen',      2.400, 'Set of four dinner bowls.',                                520.00,   22, true),
+  (5, 'Glazed Planter Pot',            'Garden',       1.800, 'Frost-resistant planter with a drainage hole.',            190.00,   40, true),
+  (5, 'Alexandria Tile Coaster Set',   'Home',         0.600, 'Six ceramic coasters with a cork back.',                   150.00,   60, true),
+
+  -- Store 6: Siwa Home Decor (pid 21 to 24)
+  (6, 'Siwa Salt Lamp',                'Home',         2.000, 'Natural salt lamp with a wooden base.',                    340.00,   35, true),
+  (6, 'Palm Fibre Basket',             'Home',         0.700, 'Basket woven from Siwa palm fibre.',                       180.00,   50, true),
+  (6, 'Handwoven Kilim Cushion',       'Home',         0.900, 'Kilim cushion cover with a filled insert.',                275.00,   28, true),
+  (6, 'Olive Wood Candle Holder',      'Home',         0.500, 'Turned olive wood holder for pillar candles.',             130.00,   65, true),
+
+  -- Store 7: Cairo 3D Lab (pid 25 to 28)
+  (7, '3D Printed Phone Stand',        'Accessories',  0.080, 'Foldable desk stand printed in PLA.',                       60.00,  140, true),
+  (7, 'Resin Pharaoh Figurine',        'Collectibles', 0.120, 'Detailed 10 cm figurine, hand painted.',                   220.00,   45, true),
+  (7, 'Custom Name Keychain',          'Souvenirs',    0.030, 'Keychain printed with any name.',                           40.00,  200, true),
+  (7, 'Desk Cable Organizer',          'Office',       0.060, 'Holds up to six cables.',                                   55.00,  110, true),
+
+  -- Store 8: Sinai Leatherworks (pid 29 to 32)
+  (8, 'Leather Laptop Sleeve',         'Accessories',  0.400, 'Fits 13 and 14 inch laptops.',                             480.00,   30, true),
+  (8, 'Bifold Leather Wallet',         'Accessories',  0.100, 'Slim wallet with six card slots.',                         350.00,   50, true),
+  (8, 'Leather Passport Holder',       'Accessories',  0.080, 'Holds a passport and two cards.',                          230.00,   70, true),
+  (8, 'Hand-Stitched Belt',            'Accessories',  0.250, 'Full-grain leather belt with a brass buckle.',             290.00,   12, true),
+
+  -- Store 9: Giza Embroidery House (pid 33 to 36)
+  (9, 'Embroidered Cap',               'Clothing',     0.100, 'Cotton cap with embroidered lettering.',                   140.00,   85, true),
+  (9, 'Monogram Bath Towel',           'Home',         0.600, 'Cotton towel with your initials.',                         320.00,   40, true),
+  (9, 'Embroidered Table Runner',      'Home',         0.300, 'Linen runner with a floral pattern.',                      260.00,   33, true),
+  (9, 'Tatreez Cross-Body Bag',        'Accessories',  0.350, 'Canvas bag with traditional tatreez stitching.',           410.00,   20, true),
+
+  -- Store 10: Mansoura Gifts (pid 37 to 40)
+  (10, 'Engraved Wooden Plaque',       'Gifts',        0.500, 'Wood plaque with a laser-engraved message.',               190.00,   60, true),
+  (10, 'Laser-Cut Acrylic Sign',       'Gifts',        0.300, 'Custom acrylic sign for a desk or door.',                  230.00,   45, true),
+  (10, 'Personalised Photo Frame',     'Gifts',        0.400, 'Engraved wooden photo frame, 15x20 cm.',                   175.00,   70, true),
+  (10, 'Gift Box Set Deluxe',          'Gifts',        1.500, 'Gift box with a plaque, mug and notebook.',                450.00,   15, true),
+
+  -- Store 11: Souq El Hadaya (pid 41 to 44)
+  (11, 'Handmade Soap Trio',           'Gifts',        0.350, 'Three natural soaps in a paper box.',                      120.00,   90, true),
+  (11, 'Bamboo Desk Organizer',        'Office',       0.800, 'Four-compartment desk organizer.',                         210.00,   38, true),
+  (11, 'Ramadan Fanous Decoration',    'Decor',        0.500, 'Hanging fanous with warm LED lights.',                     160.00,   55, true),
+  (11, 'Stainless Steel Water Bottle', 'Kitchen',      0.400, 'Insulated 750 ml bottle. Discontinued.',                   250.00,    0, false),
+
+  -- Store 12: Zamalek Tees (pid 45 to 48)
+  (12, 'Cairo Streetwear Hoodie',      'Clothing',     0.650, 'Heavy cotton hoodie with a Cairo print.',                  560.00,   40, true),
+  (12, 'Vintage Print Tee',            'Clothing',     0.220, 'Washed cotton tee with a retro print.',                    240.00,   95, true),
+  (12, 'Slogan Tee Arabic Calligraphy','Clothing',     0.220, 'Tee with Arabic calligraphy in black ink.',                260.00,   70, true),
+  (12, 'Graphic Tote Zamalek',         'Accessories',  0.200, 'Cotton tote with a Zamalek skyline.',                      120.00,   80, true);
+
+-- ============================================================================
+-- 3. Workshops (workshop_id 1 to 10), Equipment (eid 1 to 28) & Capabilities
+-- ============================================================================
 
 INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days)
-SELECT u.user_id, v.wname, v.street, v.city, v.gov, v.o::time, v.c::time, v.days
-FROM (VALUES
-  ('mahmoud.fathy','Fathy Laser and CNC','18 El Sahel St','Shubra','Cairo','09:00','17:00','Sat-Thu'),
-  ('mahmoud.fathy','Fathy Textile Corner','5 Makram Ebeid St','Nasr City','Cairo','09:00','17:00','Sat-Thu'),
-  ('hoda.mansour','Mansour Makers Space','12 Road 233','Maadi','Cairo','09:00','17:00','Sun-Thu'),
-  ('tarek.elsayed','El-Sayed Wood and Metal','Industrial Zone 3','6th of October','Giza','09:00','17:00','Sat-Thu'),
-  ('nadia.farouk','Farouk Print House','40 Smouha Axis','Smouha','Alexandria','09:00','17:00','Sun-Thu'),
-  ('karim.abdelrahman','Abdelrahman Ceramics Studio','7 El Gomhoreya St','Mansoura','Dakahlia','09:00','17:00','Sat-Wed'),
-  ('mona.helmy','Helmy 3D and Prototyping','23 Tahrir St','Dokki','Giza','09:00','17:00','Sun-Thu'),
-  ('ayman.shawky','Shawky Industrial Workshop','Block 14, Industrial Area','10th of Ramadan','Sharqia','09:00','17:00','Sat-Thu'),
-  ('salma.gaber','Gaber Sewing Atelier','15 El Bahr St','Tanta','Gharbia','09:00','17:00','Sat-Thu'),
-  ('mona.helmy','Assiut Craft Hub','9 El Walideya St','Assiut','Assiut','09:00','17:00','Sat-Wed')
-) AS v(p, wname, street, city, gov, o, c, days)
-JOIN users u ON u.email = v.p || '@souqly.demo';
+VALUES
+  (2, 'Fathy Laser and CNC',         '18 El Sahel St',            'Shubra',          'Cairo',      '09:00:00', '17:00:00', 'Sat-Thu'),
+  (2, 'Fathy Textile Corner',        '5 Makram Ebeid St',         'Nasr City',       'Cairo',      '09:00:00', '17:00:00', 'Sat-Thu'),
+  (3, 'Mansour Makers Space',        '12 Road 233',               'Maadi',           'Cairo',      '09:00:00', '17:00:00', 'Sun-Thu'),
+  (4, 'El-Sayed Wood and Metal',     'Industrial Zone 3',         '6th of October',  'Giza',       '09:00:00', '17:00:00', 'Sat-Thu'),
+  (5, 'Farouk Print House',          '40 Smouha Axis',            'Smouha',          'Alexandria', '09:00:00', '17:00:00', 'Sun-Thu'),
+  (6, 'Abdelrahman Ceramics Studio', '7 El Gomhoreya St',         'Mansoura',        'Dakahlia',   '09:00:00', '17:00:00', 'Sat-Wed'),
+  (7, 'Helmy 3D and Prototyping',    '23 Tahrir St',              'Dokki',           'Giza',       '09:00:00', '17:00:00', 'Sun-Thu'),
+  (8, 'Shawky Industrial Workshop',  'Block 14, Industrial Area', '10th of Ramadan', 'Sharqia',    '09:00:00', '17:00:00', 'Sat-Thu'),
+  (9, 'Gaber Sewing Atelier',        '15 El Bahr St',             'Tanta',           'Gharbia',    '09:00:00', '17:00:00', 'Sat-Thu'),
+  (7, 'Assiut Craft Hub',            '9 El Walideya St',          'Assiut',          'Assiut',     '09:00:00', '17:00:00', 'Sat-Wed');
 
 INSERT INTO equipment (workshop_id, type_id, model, description, condition, renting_price_per_hour, minimum_time_slot, operational_status)
-SELECT w.workshop_id, t.type_id, v.model, v.descr, v.cond, v.price, v.slot, v.op
-FROM (VALUES
-  ('Fathy Laser and CNC','Laser Cutter','Thunder Laser Nova 51','80W CO2 laser, 1300x900 mm bed.','good',180,60,'operational'),
-  ('Fathy Laser and CNC','Laser Cutter','Omtech 60W CO2','60W CO2 laser with a rotary attachment.','good',150,60,'operational'),
-  ('Fathy Laser and CNC','CNC Router','Shapeoko Pro','1200x800 mm bed, 1.5 kW spindle.','new',220,120,'operational'),
-  ('Fathy Textile Corner','Sewing Machine','Juki DDL-8700','Industrial straight stitch machine.','good',60,60,'operational'),
-  ('Fathy Textile Corner','Embroidery Machine','Brother PR1055X','10-needle embroidery machine.','new',90,60,'operational'),
-  ('Mansour Makers Space','3D Printer','Prusa MK4','FDM printer, 250x210x220 mm.','new',70,60,'operational'),
-  ('Mansour Makers Space','3D Printer','Creality K1 Max','Fast FDM printer, enclosed.','good',55,60,'operational'),
-  ('Mansour Makers Space','Vinyl Cutter','Roland GS-24','24 inch vinyl cutter with contour cutting.','good',65,60,'operational'),
-  ('Mansour Makers Space','UV Printer','Mimaki UJF-3042','Flatbed UV printer, 300x420 mm.','fair',260,120,'operational'),
-  ('El-Sayed Wood and Metal','CNC Router','Tormach 440','CNC mill for aluminium and hardwood.','good',240,120,'operational'),
-  ('El-Sayed Wood and Metal','Lathe','Jet 1440VS','Variable speed lathe, 1 m bed.','good',110,60,'operational'),
-  ('El-Sayed Wood and Metal','Laser Cutter','Trotec Speedy 300','80W laser for leather and glass.','new',210,60,'operational'),
-  ('Farouk Print House','Screen Printer','Riley Hopkins 4-Color','Four-colour, one-station press.','good',95,60,'operational'),
-  ('Farouk Print House','Heat Press','Hotronix Fusion','40x50 cm clamshell heat press.','good',45,60,'operational'),
-  ('Farouk Print House','Heat Press','Cap and Mug Press','Combo press for caps and mugs.','fair',40,60,'operational'),
-  ('Farouk Print House','UV Printer','Roland LEF2-200','Flatbed UV printer with white ink.','good',280,120,'operational'),
-  ('Abdelrahman Ceramics Studio','Pottery Kiln','Skutt KM-1027','Electric kiln, 80 litres.','good',130,120,'operational'),
-  ('Abdelrahman Ceramics Studio','Pottery Kiln','Nabertherm L9','Electric kiln, 90 litres, programmable.','new',150,120,'operational'),
-  ('Helmy 3D and Prototyping','3D Printer','Formlabs Form 3','Resin printer for high detail parts.','new',120,60,'operational'),
-  ('Helmy 3D and Prototyping','3D Printer','Bambu X1 Carbon','Fast multi-material FDM printer.','new',85,60,'operational'),
-  ('Helmy 3D and Prototyping','Laser Cutter','xTool P2 55W','55W CO2 laser, enclosed.','fair',120,60,'operational'),
-  ('Shawky Industrial Workshop','Injection Moulder','Arburg Allrounder 270','Injection moulding press, 35 tonnes.','good',350,120,'operational'),
-  ('Shawky Industrial Workshop','Lathe','Pinacho S-90','Metal lathe. Under repair.','fair',95,60,'maintenance'),
-  ('Gaber Sewing Atelier','Sewing Machine','Brother S-7300A','Home and light industrial sewing machine.','good',50,60,'operational'),
-  ('Gaber Sewing Atelier','Sewing Machine','Pfaff 1245 Heavy Duty','Heavy-duty walking foot machine.','good',70,60,'operational'),
-  ('Gaber Sewing Atelier','Embroidery Machine','Tajima TEJT-C1501','Single-head embroidery machine. Out of service.','good',130,60,'out_of_service'),
-  ('Assiut Craft Hub','Laser Cutter','Epilog Zing 24','40W laser, 600x400 mm bed.','good',140,60,'operational'),
-  ('Assiut Craft Hub','Vinyl Cutter','Silhouette Cameo 4 Pro','Small-format vinyl and paper cutter.','good',35,60,'operational')
-) AS v(wname, type_name, model, descr, cond, price, slot, op)
-JOIN workshops w ON w.wname = v.wname
-JOIN equipment_types t ON t.type_name = v.type_name;
+VALUES
+  (1,  (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'),       'Thunder Laser Nova 51',    '80W CO2 laser, 1300x900 mm bed.',                  'good', 180.00,  60, 'operational'),
+  (1,  (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'),       'Omtech 60W CO2',           '60W CO2 laser with a rotary attachment.',          'good', 150.00,  60, 'operational'),
+  (1,  (SELECT type_id FROM equipment_types WHERE type_name = 'CNC Router'),         'Shapeoko Pro',             '1200x800 mm bed, 1.5 kW spindle.',                 'new',  220.00, 120, 'operational'),
+  (2,  (SELECT type_id FROM equipment_types WHERE type_name = 'Sewing Machine'),     'Juki DDL-8700',            'Industrial straight stitch machine.',              'good',  60.00,  60, 'operational'),
+  (2,  (SELECT type_id FROM equipment_types WHERE type_name = 'Embroidery Machine'), 'Brother PR1055X',          '10-needle embroidery machine.',                    'new',   90.00,  60, 'operational'),
+  (3,  (SELECT type_id FROM equipment_types WHERE type_name = '3D Printer'),         'Prusa MK4',                'FDM printer, 250x210x220 mm.',                     'new',   70.00,  60, 'operational'),
+  (3,  (SELECT type_id FROM equipment_types WHERE type_name = '3D Printer'),         'Creality K1 Max',          'Fast FDM printer, enclosed.',                      'good',  55.00,  60, 'operational'),
+  (3,  (SELECT type_id FROM equipment_types WHERE type_name = 'Vinyl Cutter'),       'Roland GS-24',             '24 inch vinyl cutter with contour cutting.',       'good',  65.00,  60, 'operational'),
+  (3,  (SELECT type_id FROM equipment_types WHERE type_name = 'UV Printer'),         'Mimaki UJF-3042',          'Flatbed UV printer, 300x420 mm.',                  'fair', 260.00, 120, 'operational'),
+  (4,  (SELECT type_id FROM equipment_types WHERE type_name = 'CNC Router'),         'Tormach 440',              'CNC mill for aluminium and hardwood.',             'good', 240.00, 120, 'operational'),
+  (4,  (SELECT type_id FROM equipment_types WHERE type_name = 'Lathe'),              'Jet 1440VS',               'Variable speed lathe, 1 m bed.',                   'good', 110.00,  60, 'operational'),
+  (4,  (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'),       'Trotec Speedy 300',        '80W laser for leather and glass.',                 'new',  210.00,  60, 'operational'),
+  (5,  (SELECT type_id FROM equipment_types WHERE type_name = 'Screen Printer'),     'Riley Hopkins 4-Color',    'Four-colour, one-station press.',                  'good',  95.00,  60, 'operational'),
+  (5,  (SELECT type_id FROM equipment_types WHERE type_name = 'Heat Press'),         'Hotronix Fusion',          '40x50 cm clamshell heat press.',                   'good',  45.00,  60, 'operational'),
+  (5,  (SELECT type_id FROM equipment_types WHERE type_name = 'Heat Press'),         'Cap and Mug Press',        'Combo press for caps and mugs.',                   'fair',  40.00,  60, 'operational'),
+  (5,  (SELECT type_id FROM equipment_types WHERE type_name = 'UV Printer'),         'Roland LEF2-200',          'Flatbed UV printer with white ink.',               'good', 280.00, 120, 'operational'),
+  (6,  (SELECT type_id FROM equipment_types WHERE type_name = 'Pottery Kiln'),       'Skutt KM-1027',            'Electric kiln, 80 litres.',                        'good', 130.00, 120, 'operational'),
+  (6,  (SELECT type_id FROM equipment_types WHERE type_name = 'Pottery Kiln'),       'Nabertherm L9',            'Electric kiln, 90 litres, programmable.',          'new',  150.00, 120, 'operational'),
+  (7,  (SELECT type_id FROM equipment_types WHERE type_name = '3D Printer'),         'Formlabs Form 3',          'Resin printer for high detail parts.',             'new',  120.00,  60, 'operational'),
+  (7,  (SELECT type_id FROM equipment_types WHERE type_name = '3D Printer'),         'Bambu X1 Carbon',          'Fast multi-material FDM printer.',                 'new',   85.00,  60, 'operational'),
+  (7,  (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'),       'xTool P2 55W',             '55W CO2 laser, enclosed.',                         'fair', 120.00,  60, 'operational'),
+  (8,  (SELECT type_id FROM equipment_types WHERE type_name = 'Injection Moulder'),  'Arburg Allrounder 270',    'Injection moulding press, 35 tonnes.',             'good', 350.00, 120, 'operational'),
+  (8,  (SELECT type_id FROM equipment_types WHERE type_name = 'Lathe'),              'Pinacho S-90',             'Metal lathe. Under repair.',                       'fair',  95.00,  60, 'maintenance'),
+  (9,  (SELECT type_id FROM equipment_types WHERE type_name = 'Sewing Machine'),     'Brother S-7300A',          'Home and light industrial sewing machine.',        'good',  50.00,  60, 'operational'),
+  (9,  (SELECT type_id FROM equipment_types WHERE type_name = 'Sewing Machine'),     'Pfaff 1245 Heavy Duty',    'Heavy-duty walking foot machine.',                 'good',  70.00,  60, 'operational'),
+  (9,  (SELECT type_id FROM equipment_types WHERE type_name = 'Embroidery Machine'), 'Tajima TEJT-C1501',        'Single-head embroidery machine. Out of service.',  'good', 130.00,  60, 'out_of_service'),
+  (10, (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'),       'Epilog Zing 24',           '40W laser, 600x400 mm bed.',                       'good', 140.00,  60, 'operational'),
+  (10, (SELECT type_id FROM equipment_types WHERE type_name = 'Vinyl Cutter'),       'Silhouette Cameo 4 Pro',   'Small-format vinyl and paper cutter.',             'good',  35.00,  60, 'operational');
 
 INSERT INTO equipment_capabilities (eid, capability_id, units_per_hour)
-SELECT e.eid, c.capability_id, v.uph
-FROM (VALUES
-  ('Thunder Laser Nova 51','Laser Cutting','Acrylic',30), ('Thunder Laser Nova 51','Laser Cutting','Plywood',40),
-  ('Omtech 60W CO2','Laser Cutting','Plywood',35), ('Omtech 60W CO2','Laser Engraving','Wood',50),
-  ('Shapeoko Pro','CNC Routing','MDF',12), ('Shapeoko Pro','CNC Routing','Hardwood',6),
-  ('Juki DDL-8700','Stitching','Cotton',25), ('Juki DDL-8700','Stitching','Denim',15),
-  ('Brother PR1055X','Embroidery','Cotton',20),
-  ('Prusa MK4','3D Printing','PLA',8), ('Creality K1 Max','3D Printing','PLA',10),
-  ('Roland GS-24','Vinyl Cutting','Vinyl',40), ('Mimaki UJF-3042','UV Printing','Acrylic',15),
-  ('Tormach 440','CNC Routing','Aluminium',5), ('Tormach 440','CNC Routing','Hardwood',7),
-  ('Jet 1440VS','Turning','Wood',6), ('Jet 1440VS','Turning','Steel',3),
-  ('Trotec Speedy 300','Laser Cutting','Leather',25), ('Trotec Speedy 300','Laser Engraving','Glass',20),
-  ('Riley Hopkins 4-Color','Screen Printing','Cotton',60), ('Riley Hopkins 4-Color','Screen Printing','Paper',120),
-  ('Hotronix Fusion','Heat Transfer','Cotton',40), ('Cap and Mug Press','Heat Transfer','Ceramic',30),
-  ('Roland LEF2-200','UV Printing','Acrylic',18),
-  ('Skutt KM-1027','Ceramic Firing','Clay',10), ('Nabertherm L9','Ceramic Firing','Clay',14),
-  ('Formlabs Form 3','3D Printing','Resin',5), ('Bambu X1 Carbon','3D Printing','PLA',12),
-  ('xTool P2 55W','Laser Cutting','Acrylic',22), ('xTool P2 55W','Laser Cutting','Plywood',28),
-  ('Arburg Allrounder 270','Injection Moulding','Polypropylene',400),
-  ('Pinacho S-90','Turning','Steel',2),
-  ('Brother S-7300A','Stitching','Cotton',22), ('Pfaff 1245 Heavy Duty','Stitching','Leather',10),
-  ('Pfaff 1245 Heavy Duty','Stitching','Denim',14), ('Tajima TEJT-C1501','Embroidery','Cotton',35),
-  ('Epilog Zing 24','Laser Engraving','Wood',45), ('Epilog Zing 24','Laser Cutting','Plywood',30),
-  ('Silhouette Cameo 4 Pro','Vinyl Cutting','Vinyl',25)
-) AS v(model, op, mat, uph)
-JOIN equipment e ON e.model = v.model
-JOIN capabilities c ON c.operation = v.op AND c.material = v.mat;
+VALUES
+  (1,  (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Acrylic'),       30),
+  (1,  (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Plywood'),       40),
+  (2,  (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Plywood'),       35),
+  (2,  (SELECT capability_id FROM capabilities WHERE operation = 'Laser Engraving'    AND material = 'Wood'),          50),
+  (3,  (SELECT capability_id FROM capabilities WHERE operation = 'CNC Routing'        AND material = 'MDF'),           12),
+  (3,  (SELECT capability_id FROM capabilities WHERE operation = 'CNC Routing'        AND material = 'Hardwood'),       6),
+  (4,  (SELECT capability_id FROM capabilities WHERE operation = 'Stitching'          AND material = 'Cotton'),        25),
+  (4,  (SELECT capability_id FROM capabilities WHERE operation = 'Stitching'          AND material = 'Denim'),         15),
+  (5,  (SELECT capability_id FROM capabilities WHERE operation = 'Embroidery'         AND material = 'Cotton'),        20),
+  (6,  (SELECT capability_id FROM capabilities WHERE operation = '3D Printing'        AND material = 'PLA'),            8),
+  (7,  (SELECT capability_id FROM capabilities WHERE operation = '3D Printing'        AND material = 'PLA'),           10),
+  (8,  (SELECT capability_id FROM capabilities WHERE operation = 'Vinyl Cutting'      AND material = 'Vinyl'),         40),
+  (9,  (SELECT capability_id FROM capabilities WHERE operation = 'UV Printing'        AND material = 'Acrylic'),       15),
+  (10, (SELECT capability_id FROM capabilities WHERE operation = 'CNC Routing'        AND material = 'Aluminium'),      5),
+  (10, (SELECT capability_id FROM capabilities WHERE operation = 'CNC Routing'        AND material = 'Hardwood'),       7),
+  (11, (SELECT capability_id FROM capabilities WHERE operation = 'Turning'            AND material = 'Wood'),           6),
+  (11, (SELECT capability_id FROM capabilities WHERE operation = 'Turning'            AND material = 'Steel'),          3),
+  (12, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Leather'),       25),
+  (12, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Engraving'    AND material = 'Glass'),         20),
+  (13, (SELECT capability_id FROM capabilities WHERE operation = 'Screen Printing'    AND material = 'Cotton'),        60),
+  (13, (SELECT capability_id FROM capabilities WHERE operation = 'Screen Printing'    AND material = 'Paper'),        120),
+  (14, (SELECT capability_id FROM capabilities WHERE operation = 'Heat Transfer'      AND material = 'Cotton'),        40),
+  (15, (SELECT capability_id FROM capabilities WHERE operation = 'Heat Transfer'      AND material = 'Ceramic'),       30),
+  (16, (SELECT capability_id FROM capabilities WHERE operation = 'UV Printing'        AND material = 'Acrylic'),       18),
+  (17, (SELECT capability_id FROM capabilities WHERE operation = 'Ceramic Firing'     AND material = 'Clay'),          10),
+  (18, (SELECT capability_id FROM capabilities WHERE operation = 'Ceramic Firing'     AND material = 'Clay'),          14),
+  (19, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing'        AND material = 'Resin'),          5),
+  (20, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing'        AND material = 'PLA'),           12),
+  (21, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Acrylic'),       22),
+  (21, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Plywood'),       28),
+  (22, (SELECT capability_id FROM capabilities WHERE operation = 'Injection Moulding' AND material = 'Polypropylene'),400),
+  (23, (SELECT capability_id FROM capabilities WHERE operation = 'Turning'            AND material = 'Steel'),          2),
+  (24, (SELECT capability_id FROM capabilities WHERE operation = 'Stitching'          AND material = 'Cotton'),        22),
+  (25, (SELECT capability_id FROM capabilities WHERE operation = 'Stitching'          AND material = 'Leather'),       10),
+  (25, (SELECT capability_id FROM capabilities WHERE operation = 'Stitching'          AND material = 'Denim'),         14),
+  (26, (SELECT capability_id FROM capabilities WHERE operation = 'Embroidery'         AND material = 'Cotton'),        35),
+  (27, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Engraving'    AND material = 'Wood'),          45),
+  (27, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Plywood'),       30),
+  (28, (SELECT capability_id FROM capabilities WHERE operation = 'Vinyl Cutting'      AND material = 'Vinyl'),         25);
 
--- Hourly slots for operational equipment, from 3 weeks ago to 3 weeks ahead (Africa/Cairo, 09:00-17:00).
-INSERT INTO availability_slots (eid, start_time, end_time)
-SELECT e.eid, g.ts AT TIME ZONE 'Africa/Cairo',
-       (g.ts + make_interval(mins => e.minimum_time_slot)) AT TIME ZONE 'Africa/Cairo'
-FROM equipment e
-CROSS JOIN generate_series(-21, 21) AS d(off)
-CROSS JOIN LATERAL generate_series(
-  (current_date + d.off)::timestamp + interval '9 hours',
-  (current_date + d.off)::timestamp + interval '17 hours' - make_interval(mins => e.minimum_time_slot),
-  make_interval(mins => e.minimum_time_slot)) AS g(ts)
-WHERE e.status = 'listed' AND e.operational_status = 'operational';
+-- ============================================================================
+-- 4. Requests (request_id 1 to 24) & Offers (offer_id 1 to 31)
+-- ============================================================================
 
--- Helper: set a freshly created booking to its final status (dropped automatically at the end of the session).
-CREATE FUNCTION pg_temp.demo_settle_booking(p_id INT, p_status TEXT) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE v_created TIMESTAMPTZ;
-BEGIN
-  UPDATE bookings SET created_at = LEAST(now() - interval '1 hour', start_time - interval '4 days')
-  WHERE booking_id = p_id RETURNING created_at INTO v_created;
-  IF p_status = 'pending' THEN RETURN; END IF;
-  UPDATE bookings SET status = p_status WHERE booking_id = p_id;
-  IF p_status IN ('rejected', 'cancelled') THEN
-    UPDATE availability_slots SET booking_id = NULL, status = 'available' WHERE booking_id = p_id;
-  END IF;
-  IF p_status = 'rejected' THEN RETURN; END IF;
-  UPDATE payments SET status = CASE WHEN p_status = 'cancelled' THEN 'refunded' ELSE 'paid' END,
-                      payment_date = v_created + interval '1 hour'
-  WHERE booking_id = p_id;
-END $$;
+INSERT INTO requests (business_owner_id, type_id, capability_id, request_purpose, equipment_name, description, quantity, unit, max_budget_per_hour, desired_start, desired_end, status, created_at)
+VALUES
+  -- Fulfilled requests (request_id 1 to 8)
+  (10, (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'), NULL, 'equipment', 'Laser cutter for acrylic shop signs', 'Need to cut 30 acrylic signs for a new cafe in Zamalek.', NULL, NULL, 160.00,
+       CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
+  (11, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Stitching' AND material = 'Denim'), 'production', NULL, 'Stitch pockets and hems for a run of 400 jeans.', 400, 'pieces', 70.00,
+       CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
+  (12, (SELECT type_id FROM equipment_types WHERE type_name = 'CNC Router'), NULL, 'equipment', 'CNC router for hardwood panels', 'Cutting oak panels for a custom shelving order.', NULL, NULL, 220.00,
+       CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '19 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (13, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Screen Printing' AND material = 'Cotton'), 'production', NULL, 'Print a four-colour design on 600 cotton T-shirts.', 600, 'T-shirts', 100.00,
+       CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
+  (14, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Ceramic Firing' AND material = 'Clay'), 'production', NULL, 'Fire 150 glazed mugs in one kiln session.', 150, 'mugs', 140.00,
+       CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
+  (16, NULL, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing' AND material = 'PLA'), 'production', NULL, 'Print 50 phone stands in PLA.', 50, 'pieces', 90.00,
+       CURRENT_DATE + INTERVAL '4 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '4 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '4 days'),
+  (17, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting' AND material = 'Leather'), 'production', NULL, 'Cut 200 leather wallet blanks.', 200, 'pieces', 200.00,
+       CURRENT_DATE + INTERVAL '8 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '8 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+  (19, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Engraving' AND material = 'Wood'), 'production', NULL, 'Engrave 120 wooden name plaques.', 120, 'plaques', 140.00,
+       CURRENT_DATE + INTERVAL '6 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '6 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '3 days'),
 
--- Bookings made directly by business owners -------------------------------------------------------
+  -- Closed requests (request_id 9 to 12)
+  (15, (SELECT type_id FROM equipment_types WHERE type_name = 'Injection Moulder'), NULL, 'equipment', 'Injection moulder for prototype parts', 'Small test run of 200 polypropylene parts.', NULL, NULL, 300.00,
+       CURRENT_DATE - INTERVAL '6 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '5 days' + INTERVAL '17 hours', 'closed', CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  (18, (SELECT type_id FROM equipment_types WHERE type_name = 'Embroidery Machine'), NULL, 'equipment', 'Embroidery machine for school logos', 'Logo embroidery on 80 uniforms.', NULL, NULL, 110.00,
+       CURRENT_DATE - INTERVAL '4 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '3 days' + INTERVAL '17 hours', 'closed', CURRENT_TIMESTAMP - INTERVAL '12 days'),
+  (11, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Heat Transfer' AND material = 'Cotton'), 'production', NULL, 'Heat-press logos on 300 shirts.', 300, 'shirts', 60.00,
+       CURRENT_DATE - INTERVAL '3 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '2 days' + INTERVAL '17 hours', 'closed', CURRENT_TIMESTAMP - INTERVAL '11 days'),
+  (12, (SELECT type_id FROM equipment_types WHERE type_name = 'Lathe'), NULL, 'equipment', 'Lathe for wooden table legs', 'Turn 40 table legs.', NULL, NULL, 120.00,
+       CURRENT_DATE - INTERVAL '2 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '1 day' + INTERVAL '17 hours', 'closed', CURRENT_TIMESTAMP - INTERVAL '10 days'),
 
-DO $$
-DECLARE r RECORD; v_start TIMESTAMPTZ; v_bo INT; v_eid INT; v_id INT;
-BEGIN
-  FOR r IN SELECT * FROM (VALUES
-    ('omar.hassan','Thunder Laser Nova 51',-18,10,3,'completed','card'),
-    ('omar.hassan','Omtech 60W CO2',-15,9,4,'completed','card'),
-    ('yasmin.adel','Juki DDL-8700',-17,9,6,'completed','wallet'),
-    ('yasmin.adel','Brother PR1055X',-12,10,3,'completed','card'),
-    ('mostafa.ibrahim','Shapeoko Pro',-16,9,4,'completed','card'),
-    ('mostafa.ibrahim','Tormach 440',-10,11,4,'completed','card'),
-    ('dina.samir','Riley Hopkins 4-Color',-14,9,5,'completed','cash'),
-    ('dina.samir','Hotronix Fusion',-9,13,3,'completed','card'),
-    ('khaled.nabil','Skutt KM-1027',-13,9,6,'completed','card'),
-    ('khaled.nabil','Nabertherm L9',-8,11,4,'completed','wallet'),
-    ('rania.zaki','Jet 1440VS',-11,9,4,'completed','card'),
-    ('rania.zaki','Shapeoko Pro',-7,13,2,'completed','card'),
-    ('hazem.ashraf','Prusa MK4',-19,9,8,'completed','card'),
-    ('hazem.ashraf','Creality K1 Max',-14,9,6,'completed','wallet'),
-    ('hazem.ashraf','Bambu X1 Carbon',-6,10,5,'completed','card'),
-    ('laila.mostafa','Trotec Speedy 300',-15,9,4,'completed','card'),
-    ('laila.mostafa','Pfaff 1245 Heavy Duty',-10,9,6,'completed','cash'),
-    ('sherif.naguib','Brother PR1055X',-5,9,4,'completed','card'),
-    ('sherif.naguib','Juki DDL-8700',-4,10,5,'completed','card'),
-    ('heba.ramadan','Epilog Zing 24',-13,9,4,'completed','wallet'),
-    ('heba.ramadan','Silhouette Cameo 4 Pro',-7,10,3,'completed','card'),
-    ('omar.hassan','Roland GS-24',-11,9,4,'completed','card'),
-    ('yasmin.adel','Formlabs Form 3',-9,9,6,'completed','card'),
-    ('mostafa.ibrahim','Roland LEF2-200',-12,11,4,'completed','card'),
-    ('khaled.nabil','Mimaki UJF-3042',-5,9,4,'completed','wallet'),
-    ('dina.samir','Arburg Allrounder 270',-8,9,8,'completed','card'),
-    ('omar.hassan','Thunder Laser Nova 51',3,9,4,'accepted','card'),
-    ('hazem.ashraf','Prusa MK4',2,9,6,'accepted','card'),
-    ('laila.mostafa','Trotec Speedy 300',5,10,3,'accepted','wallet'),
-    ('dina.samir','Riley Hopkins 4-Color',4,9,5,'accepted','card'),
-    ('sherif.naguib','Pfaff 1245 Heavy Duty',6,9,4,'accepted','card'),
-    ('yasmin.adel','Brother PR1055X',7,9,4,'pending','card'),
-    ('khaled.nabil','Skutt KM-1027',8,9,4,'pending','card'),
-    ('rania.zaki','Tormach 440',9,9,4,'pending','wallet'),
-    ('heba.ramadan','Epilog Zing 24',10,10,3,'pending','card'),
-    ('mostafa.ibrahim','Shapeoko Pro',4,9,4,'rejected','card'),
-    ('omar.hassan','xTool P2 55W',3,9,4,'rejected','card'),
-    ('hazem.ashraf','Formlabs Form 3',5,9,3,'rejected','card'),
-    ('dina.samir','Hotronix Fusion',6,9,3,'cancelled','card'),
-    ('laila.mostafa','Juki DDL-8700',3,9,4,'cancelled','wallet'),
-    ('sherif.naguib','Prusa MK4',-2,9,3,'cancelled','card'),
-    ('heba.ramadan','Roland GS-24',7,9,4,'cancelled','card')
-  ) AS t(bo, model, day_off, hour, hrs, status, method)
-  LOOP
-    SELECT user_id INTO v_bo FROM users WHERE email = r.bo || '@souqly.demo';
-    SELECT eid INTO v_eid FROM equipment WHERE model = r.model;
-    v_start := ((current_date + r.day_off)::timestamp + make_interval(hours => r.hour)) AT TIME ZONE 'Africa/Cairo';
-    v_id := sp_book_equipment(v_bo, v_eid, v_start, v_start + make_interval(hours => r.hrs), r.method);
-    PERFORM pg_temp.demo_settle_booking(v_id, r.status);
-  END LOOP;
-END $$;
+  -- Open requests (request_id 13 to 24)
+  (10, (SELECT type_id FROM equipment_types WHERE type_name = 'UV Printer'), NULL, 'equipment', 'UV printer for acrylic keychains', 'Print 300 keychains with a full-colour logo.', NULL, NULL, 300.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (11, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Embroidery' AND material = 'Cotton'), 'production', NULL, 'Embroider logos on 250 polo shirts.', 250, 'polo shirts', 120.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (12, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'CNC Routing' AND material = 'MDF'), 'production', NULL, 'Route 40 MDF wall panels.', 40, 'panels', 250.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (13, (SELECT type_id FROM equipment_types WHERE type_name = 'Vinyl Cutter'), NULL, 'equipment', 'Vinyl cutter for sticker sheets', 'Cut 500 custom stickers.', NULL, NULL, 70.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (14, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Ceramic Firing' AND material = 'Clay'), 'production', NULL, 'Fire 80 glazed bowls.', 80, 'bowls', 160.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (15, (SELECT type_id FROM equipment_types WHERE type_name = 'Lathe'), NULL, 'equipment', 'Lathe for wooden handles', 'Turn 60 wooden handles.', NULL, NULL, 130.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (16, NULL, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing' AND material = 'Resin'), 'production', NULL, 'Print 30 resin figurines.', 30, 'figurines', 130.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (17, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Stitching' AND material = 'Leather'), 'production', NULL, 'Stitch 100 leather bags.', 100, 'bags', 90.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (18, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Embroidery' AND material = 'Cotton'), 'production', NULL, 'Embroider 500 caps.', 500, 'caps', 140.00,
+       CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '15 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (19, (SELECT type_id FROM equipment_types WHERE type_name = 'Heat Press'), NULL, 'equipment', 'Heat press for mug printing', 'Press designs on 200 mugs.', NULL, NULL, 50.00,
+       CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (10, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting' AND material = 'Plywood'), 'production', NULL, 'Cut 300 plywood coasters.', 300, 'coasters', 160.00,
+       CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (11, (SELECT type_id FROM equipment_types WHERE type_name = 'Sewing Machine'), NULL, 'equipment', 'Sewing machine for sample garments', 'Two days to make sample garments.', NULL, NULL, 65.00,
+       CURRENT_DATE + INTERVAL '14 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '16 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day');
 
--- Requests and offers (accepted offers also create their booking) --------------------------------
+INSERT INTO offers (request_id, eid, proposed_start, proposed_end, proposed_price_per_hour, message, status, created_at)
+VALUES
+  -- Offers on fulfilled requests (offer_id 1 to 14)
+  (1,  21, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 110.00, 'Available that day, clean lens and fresh filters.',       'accepted',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (1,   2, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 140.00, 'Higher rate, operator included.',                         'rejected',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (2,  25, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  60.00, 'Heavy-duty machine, ideal for denim.',                    'accepted',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (2,   4, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  55.00, 'Lighter machine, slower on thick denim.',                 'rejected',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (3,  10, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '19 days' + INTERVAL '13 hours', 200.00, 'Handles oak up to 50 mm thick.',                          'accepted',  CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  (3,   3, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '19 days' + INTERVAL '13 hours', 190.00, 'Smaller bed, may need two passes.',                       'rejected',  CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  (4,  13, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  85.00, 'Four-colour press with fast drying.',                     'accepted',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (5,  18, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '13 hours', 135.00, 'A full kiln load fits 150 mugs.',                         'accepted',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (5,  17, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '13 hours', 125.00, 'Smaller kiln, would need two loads.',                     'rejected',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (6,  20, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours',  80.00, 'Fast printer, ready within one day.',                     'accepted',  CURRENT_TIMESTAMP - INTERVAL '3 days'),
+  (6,   6, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours',  65.00, 'Slower, but cheaper.',                                    'rejected',  CURRENT_TIMESTAMP - INTERVAL '3 days'),
+  (7,  12, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '11 hours', 195.00, 'Clean leather cuts with no scorching.',                   'accepted',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (8,   2, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '11 hours', 135.00, 'Fine detail on wood engraving.',                          'accepted',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (8,  27, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '11 hours', 130.00, 'Smaller bed, one plaque at a time.',                      'rejected',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
 
-CREATE TEMP TABLE _rq (key TEXT PRIMARY KEY, request_id INT, bo_id INT);
+  -- Withdrawn offers on closed requests (offer_id 15 to 16)
+  (10,  5, CURRENT_DATE - INTERVAL '3 days'  + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '3 days'  + INTERVAL '11 hours',  95.00, 'Withdrawn, the machine was needed for another job.',      'withdrawn', CURRENT_TIMESTAMP - INTERVAL '10 days'),
+  (11, 14, CURRENT_DATE - INTERVAL '2 days'  + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '2 days'  + INTERVAL '11 hours',  55.00, 'Withdrawn after the request was closed.',                 'withdrawn', CURRENT_TIMESTAMP - INTERVAL '9 days'),
 
-DO $$
-DECLARE r RECORD; v_start TIMESTAMPTZ; v_end TIMESTAMPTZ; v_bo INT; v_req INT; v_eid INT; v_off INT; v_book INT;
-BEGIN
-  FOR r IN SELECT * FROM (VALUES
-    ('F1','omar.hassan','equipment','Laser Cutter',NULL,NULL,'Laser cutter for acrylic shop signs','Need 4 hours to cut 30 acrylic signs for a new cafe in Zamalek.',NULL,NULL,160,-20,-20,'fulfilled'),
-    ('F2','yasmin.adel','production',NULL,'Stitching','Denim',NULL,'Stitch pockets and hems for a run of 400 jeans.',400,'pieces',70,-20,-20,'fulfilled'),
-    ('F3','mostafa.ibrahim','equipment','CNC Router',NULL,NULL,'CNC router for hardwood panels','Cutting oak panels for a custom shelving order.',NULL,NULL,220,-19,-19,'fulfilled'),
-    ('F4','dina.samir','production',NULL,'Screen Printing','Cotton',NULL,'Print a four-colour design on 600 cotton T-shirts.',600,'T-shirts',100,-20,-20,'fulfilled'),
-    ('F5','khaled.nabil','production',NULL,'Ceramic Firing','Clay',NULL,'Fire 150 glazed mugs in one kiln session.',150,'mugs',140,-20,-20,'fulfilled'),
-    ('F6','hazem.ashraf','production',NULL,'3D Printing','PLA',NULL,'Print 50 phone stands in PLA.',50,'pieces',90,4,4,'fulfilled'),
-    ('F7','laila.mostafa','production',NULL,'Laser Cutting','Leather',NULL,'Cut 200 leather wallet blanks.',200,'pieces',200,8,8,'fulfilled'),
-    ('F8','heba.ramadan','production',NULL,'Laser Engraving','Wood',NULL,'Engrave 120 wooden name plaques.',120,'plaques',140,6,6,'fulfilled'),
-    ('C1','rania.zaki','equipment','Injection Moulder',NULL,NULL,'Injection moulder for prototype parts','Small test run of 200 polypropylene parts.',NULL,NULL,300,-6,-5,'closed'),
-    ('C2','sherif.naguib','equipment','Embroidery Machine',NULL,NULL,'Embroidery machine for school logos','Logo embroidery on 80 uniforms.',NULL,NULL,110,-4,-3,'closed'),
-    ('C3','yasmin.adel','production',NULL,'Heat Transfer','Cotton',NULL,'Heat-press logos on 300 shirts.',300,'shirts',60,-3,-2,'closed'),
-    ('C4','mostafa.ibrahim','equipment','Lathe',NULL,NULL,'Lathe for wooden table legs','Turn 40 table legs.',NULL,NULL,120,-2,-1,'closed'),
-    ('O1','omar.hassan','equipment','UV Printer',NULL,NULL,'UV printer for acrylic keychains','Print 300 keychains with a full-colour logo.',NULL,NULL,300,12,14,'open'),
-    ('O2','yasmin.adel','production',NULL,'Embroidery','Cotton',NULL,'Embroider logos on 250 polo shirts.',250,'polo shirts',120,12,14,'open'),
-    ('O3','mostafa.ibrahim','production',NULL,'CNC Routing','MDF',NULL,'Route 40 MDF wall panels.',40,'panels',250,12,14,'open'),
-    ('O4','dina.samir','equipment','Vinyl Cutter',NULL,NULL,'Vinyl cutter for sticker sheets','Cut 500 custom stickers.',NULL,NULL,70,12,14,'open'),
-    ('O5','khaled.nabil','production',NULL,'Ceramic Firing','Clay',NULL,'Fire 80 glazed bowls.',80,'bowls',160,12,14,'open'),
-    ('O6','rania.zaki','equipment','Lathe',NULL,NULL,'Lathe for wooden handles','Turn 60 wooden handles.',NULL,NULL,130,12,14,'open'),
-    ('O7','hazem.ashraf','production',NULL,'3D Printing','Resin',NULL,'Print 30 resin figurines.',30,'figurines',130,12,14,'open'),
-    ('O8','laila.mostafa','production',NULL,'Stitching','Leather',NULL,'Stitch 100 leather bags.',100,'bags',90,12,14,'open'),
-    ('O9','sherif.naguib','production',NULL,'Embroidery','Cotton',NULL,'Embroider 500 caps.',500,'caps',140,13,15,'open'),
-    ('O10','heba.ramadan','equipment','Heat Press',NULL,NULL,'Heat press for mug printing','Press designs on 200 mugs.',NULL,NULL,50,12,14,'open'),
-    ('O11','omar.hassan','production',NULL,'Laser Cutting','Plywood',NULL,'Cut 300 plywood coasters.',300,'coasters',160,13,14,'open'),
-    ('O12','yasmin.adel','equipment','Sewing Machine',NULL,NULL,'Sewing machine for sample garments','Two days to make sample garments.',NULL,NULL,65,14,16,'open')
-  ) AS t(key, bo, purpose, type_name, op, mat, ename, descr, qty, unit, budget, d0, d1, status)
-  LOOP
-    SELECT user_id INTO v_bo FROM users WHERE email = r.bo || '@souqly.demo';
-    v_start := ((current_date + r.d0)::timestamp + interval '9 hours') AT TIME ZONE 'Africa/Cairo';
-    v_end   := ((current_date + r.d1)::timestamp + interval '17 hours') AT TIME ZONE 'Africa/Cairo';
-    INSERT INTO requests (business_owner_id, type_id, capability_id, request_purpose, equipment_name, description,
-                          quantity, unit, max_budget_per_hour, desired_start, desired_end, status, created_at)
-    VALUES (v_bo,
-            (SELECT type_id FROM equipment_types WHERE type_name = r.type_name),
-            (SELECT capability_id FROM capabilities WHERE operation = r.op AND material = r.mat),
-            r.purpose, r.ename, r.descr, r.qty, r.unit, r.budget, v_start, v_end, r.status,
-            LEAST(now() - interval '2 hours', v_start - interval '8 days'))
-    RETURNING request_id INTO v_req;
-    INSERT INTO _rq VALUES (r.key, v_req, v_bo);
-  END LOOP;
+  -- Pending offers on open requests (offer_id 17 to 31)
+  (13,  9, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 250.00, 'Flatbed UV printing in full colour.',                     'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (13, 16, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 270.00, 'Includes a white ink layer.',                             'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (14,  5, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours',  85.00, 'Ten-needle machine, fast embroidery.',                    'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (15,  3, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 210.00, 'Large bed, MDF cuts cleanly.',                            'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (16,  8, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  60.00, 'Precise contour cutting.',                                'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (16, 28, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  35.00, 'Budget option for smaller sheets.',                       'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (17, 17, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 120.00, 'Programmable firing schedule.',                           'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (18, 11, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 105.00, 'Variable speed lathe, 1 m bed.',                          'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (19, 19, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 115.00, 'High-detail resin printing.',                             'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (20, 25, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  65.00, 'Handles thick leather.',                                  'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (22, 14, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  42.00, 'Flat press with even pressure.',                          'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (22, 15, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  38.00, 'Made for mugs and caps.',                                 'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (23,  2, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 130.00, 'Rotary attachment available.',                            'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (23, 27, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 125.00, 'Fast cutting on 4 mm plywood.',                           'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (23, 21, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 115.00, 'Lowest rate, enclosed machine.',                          'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day');
 
-  FOR r IN SELECT * FROM (VALUES
-    ('F1','xTool P2 55W',-20,9,4,110,'accepted','Available that day, clean lens and fresh filters.','completed'),
-    ('F1','Omtech 60W CO2',-20,9,4,140,'rejected','Higher rate, operator included.',NULL),
-    ('F2','Pfaff 1245 Heavy Duty',-20,9,6,60,'accepted','Heavy-duty machine, ideal for denim.','completed'),
-    ('F2','Juki DDL-8700',-20,9,6,55,'rejected','Lighter machine, slower on thick denim.',NULL),
-    ('F3','Tormach 440',-19,9,4,200,'accepted','Handles oak up to 50 mm thick.','completed'),
-    ('F3','Shapeoko Pro',-19,9,4,190,'rejected','Smaller bed, may need two passes.',NULL),
-    ('F4','Riley Hopkins 4-Color',-20,9,6,85,'accepted','Four-colour press with fast drying.','completed'),
-    ('F5','Nabertherm L9',-20,9,6,135,'accepted','A full kiln load fits 150 mugs.','completed'),
-    ('F5','Skutt KM-1027',-20,9,6,125,'rejected','Smaller kiln, would need two loads.',NULL),
-    ('F6','Bambu X1 Carbon',4,9,6,80,'accepted','Fast printer, ready within one day.','accepted'),
-    ('F6','Prusa MK4',4,9,6,65,'rejected','Slower, but cheaper.',NULL),
-    ('F7','Trotec Speedy 300',8,9,4,195,'accepted','Clean leather cuts with no scorching.','accepted'),
-    ('F8','Omtech 60W CO2',6,9,4,135,'accepted','Fine detail on wood engraving.','accepted'),
-    ('F8','Epilog Zing 24',6,9,4,130,'rejected','Smaller bed, one plaque at a time.',NULL),
-    ('C2','Brother PR1055X',-3,9,4,95,'withdrawn','Withdrawn, the machine was needed for another job.',NULL),
-    ('C3','Hotronix Fusion',-2,9,4,55,'withdrawn','Withdrawn after the request was closed.',NULL),
-    ('O1','Mimaki UJF-3042',12,9,4,250,'pending','Flatbed UV printing in full colour.',NULL),
-    ('O1','Roland LEF2-200',12,9,4,270,'pending','Includes a white ink layer.',NULL),
-    ('O2','Brother PR1055X',13,9,6,85,'pending','Ten-needle machine, fast embroidery.',NULL),
-    ('O3','Shapeoko Pro',12,9,8,210,'pending','Large bed, MDF cuts cleanly.',NULL),
-    ('O4','Roland GS-24',12,9,4,60,'pending','Precise contour cutting.',NULL),
-    ('O4','Silhouette Cameo 4 Pro',12,9,4,35,'pending','Budget option for smaller sheets.',NULL),
-    ('O5','Skutt KM-1027',13,9,6,120,'pending','Programmable firing schedule.',NULL),
-    ('O6','Jet 1440VS',12,9,6,105,'pending','Variable speed lathe, 1 m bed.',NULL),
-    ('O7','Formlabs Form 3',12,9,6,115,'pending','High-detail resin printing.',NULL),
-    ('O8','Pfaff 1245 Heavy Duty',12,9,6,65,'pending','Handles thick leather.',NULL),
-    ('O10','Hotronix Fusion',12,9,4,42,'pending','Flat press with even pressure.',NULL),
-    ('O10','Cap and Mug Press',12,9,4,38,'pending','Made for mugs and caps.',NULL),
-    ('O11','Omtech 60W CO2',13,9,4,130,'pending','Rotary attachment available.',NULL),
-    ('O11','Epilog Zing 24',13,9,4,125,'pending','Fast cutting on 4 mm plywood.',NULL),
-    ('O11','xTool P2 55W',13,9,4,115,'pending','Lowest rate, enclosed machine.',NULL)
-  ) AS t(key, model, day_off, hour, hrs, price, status, msg, bstatus)
-  LOOP
-    SELECT request_id, bo_id INTO v_req, v_bo FROM _rq WHERE key = r.key;
-    SELECT eid INTO v_eid FROM equipment WHERE model = r.model;
-    v_start := ((current_date + r.day_off)::timestamp + make_interval(hours => r.hour)) AT TIME ZONE 'Africa/Cairo';
-    v_end   := v_start + make_interval(hours => r.hrs);
-    INSERT INTO offers (request_id, eid, proposed_start, proposed_end, proposed_price_per_hour, message, status, created_at)
-    VALUES (v_req, v_eid, v_start, v_end, r.price, r.msg, r.status,
-            LEAST(now() - interval '1 hour', (SELECT created_at FROM requests WHERE request_id = v_req) + interval '1 day'))
-    RETURNING offer_id INTO v_off;
-    IF r.bstatus IS NOT NULL THEN
-      v_book := sp_book_equipment(v_bo, v_eid, v_start, v_end, 'card', v_off, r.price);
-      PERFORM pg_temp.demo_settle_booking(v_book, r.bstatus);
-    END IF;
-  END LOOP;
-END $$;
+-- ============================================================================
+-- 5. Bookings (booking_id 1 to 35) & Availability Slots
+-- ============================================================================
 
-DROP TABLE _rq;
+INSERT INTO bookings (business_owner_id, eid, offer_id, start_time, end_time, price_per_hour, status, created_at)
+VALUES
+  -- Completed direct bookings (booking_id 1 to 19)
+  (10,  1, NULL, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '18 days' + INTERVAL '11 hours', 180.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '22 days'),
+  (10,  2, NULL, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours', 150.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '19 days'),
+  (11,  4, NULL, CURRENT_DATE - INTERVAL '17 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '17 days' + INTERVAL '11 hours',  60.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '21 days'),
+  (11,  5, NULL, CURRENT_DATE - INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '12 days' + INTERVAL '12 hours',  90.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '16 days'),
+  (12,  3, NULL, CURRENT_DATE - INTERVAL '16 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '16 days' + INTERVAL '13 hours', 220.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '20 days'),
+  (12, 10, NULL, CURRENT_DATE - INTERVAL '10 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '10 days' + INTERVAL '15 hours', 240.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  (13, 13, NULL, CURRENT_DATE - INTERVAL '14 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '14 days' + INTERVAL '11 hours',  95.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  (13, 14, NULL, CURRENT_DATE - INTERVAL '9 days'  + INTERVAL '13 hours', CURRENT_DATE - INTERVAL '9 days'  + INTERVAL '15 hours',  45.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '13 days'),
+  (14, 17, NULL, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '13 days' + INTERVAL '13 hours', 130.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '17 days'),
+  (14, 18, NULL, CURRENT_DATE - INTERVAL '8 days'  + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '8 days'  + INTERVAL '15 hours', 150.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '12 days'),
+  (15, 11, NULL, CURRENT_DATE - INTERVAL '11 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '11 days' + INTERVAL '11 hours', 110.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '15 days'),
+  (15,  3, NULL, CURRENT_DATE - INTERVAL '7 days'  + INTERVAL '13 hours', CURRENT_DATE - INTERVAL '7 days'  + INTERVAL '15 hours', 220.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '11 days'),
+  (16,  6, NULL, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '19 days' + INTERVAL '11 hours',  70.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '23 days'),
+  (16,  7, NULL, CURRENT_DATE - INTERVAL '14 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '14 days' + INTERVAL '11 hours',  55.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  (16, 20, NULL, CURRENT_DATE - INTERVAL '6 days'  + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '6 days'  + INTERVAL '12 hours',  85.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '10 days'),
+  (17, 12, NULL, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours', 210.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '19 days'),
+  (17, 25, NULL, CURRENT_DATE - INTERVAL '10 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '10 days' + INTERVAL '11 hours',  70.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  (18,  5, NULL, CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '11 hours',  90.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '9 days'),
+  (19, 27, NULL, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '13 days' + INTERVAL '11 hours', 140.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '17 days'),
 
--- Orders (placed through sp_place_order, then moved to their final status) ------------------------
+  -- Completed offer-based bookings (booking_id 20 to 24)
+  (10, 21,    1, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 110.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  (11, 25,    3, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  60.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  (12, 10,    5, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '19 days' + INTERVAL '13 hours', 200.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '25 days'),
+  (13, 13,    7, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  85.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  (14, 18,    8, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '13 hours', 135.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
 
-DO $$
-DECLARE r RECORD; v_buyer INT; v_items JSONB; v_id INT; v_date TIMESTAMPTZ;
-BEGIN
-  FOR r IN SELECT * FROM (VALUES
-    ('ahmed.mohamed',40,'delivered','card','Hand-Stitched Leather Wallet|1;Brass Pharaoh Keychain|2'),
-    ('mariam.khaled',38,'delivered','wallet','Embroidered Polo Shirt|2;Printed Cotton Tote Bag|1'),
-    ('youssef.ali',36,'delivered','cash','Oak Serving Board|1;Walnut Phone Stand|2'),
-    ('nour.hossam',35,'delivered','card','Hand-Fired Coffee Mug|4;Alexandria Tile Coaster Set|1'),
-    ('ali.tamer',33,'delivered','card','3D Printed Phone Stand|3;Desk Cable Organizer|2;Custom Name Keychain|5'),
-    ('fatma.ezzat',31,'delivered','wallet','Leather Laptop Sleeve|1;Leather Passport Holder|1'),
-    ('mina.george',30,'delivered','card','Siwa Salt Lamp|1;Olive Wood Candle Holder|2'),
-    ('salma.ahmed',28,'delivered','card','Screen-Printed T-Shirt|2;Custom Mug (Hieroglyph)|2'),
-    ('mohamed.essam',27,'delivered','cash','Cairo Streetwear Hoodie|1;Vintage Print Tee|2'),
-    ('aya.mahmoud',25,'delivered','card','Monogram Bath Towel|2;Embroidered Table Runner|1'),
-    ('kareem.wael',24,'delivered','wallet','Engraved Wooden Plaque|1;Personalised Photo Frame|2'),
-    ('jana.sherif',22,'delivered','card','Ceramic Dinner Bowl Set|1;Glazed Planter Pot|2'),
-    ('hana.mostafa',21,'delivered','card','Wooden Chess Set|1'),
-    ('omar.tarek',20,'delivered','card','Handwoven Kilim Cushion|2;Palm Fibre Basket|1'),
-    ('rawan.adel',14,'shipped','card','Tatreez Cross-Body Bag|1;Embroidered Cap|2'),
-    ('ziad.hany',12,'shipped','wallet','Bifold Leather Wallet|1;Hand-Stitched Belt|1'),
-    ('farida.samy',10,'shipped','card','Laser-Cut Acrylic Sign|1;Gift Box Set Deluxe|1'),
-    ('adham.reda',9,'shipped','cash','Denim Jacket Delta|1;Cotton Galabeya Shirt|1'),
-    ('malak.yasser',6,'paid','card','Khan El Khalili Lantern|1;Engraved Brass Tray|1'),
-    ('seif.magdy',5,'paid','wallet','Resin Pharaoh Figurine|2;Custom Name Keychain|3'),
-    ('layla.nasser',4,'paid','card','Slogan Tee Arabic Calligraphy|2;Graphic Tote Zamalek|1'),
-    ('bishoy.emad',3,'paid','card','Bamboo Desk Organizer|1;Handmade Soap Trio|3'),
-    ('ahmed.mohamed',2,'paid','card','Ramadan Fanous Decoration|2;MDF Wall Shelf|1'),
-    ('mariam.khaled',1,'pending','cash','A3 Cairo Skyline Poster|3'),
-    ('youssef.ali',1,'pending','cash','Oak Serving Board|2'),
-    ('nour.hossam',15,'cancelled','card','Hand-Fired Coffee Mug|2'),
-    ('ali.tamer',11,'cancelled','wallet','Cairo Streetwear Hoodie|2'),
-    ('fatma.ezzat',7,'cancelled','card','Bifold Leather Wallet|1;Leather Passport Holder|1')
-  ) AS t(buyer, days_ago, status, method, items)
-  LOOP
-    SELECT user_id INTO v_buyer FROM users WHERE email = r.buyer || '@souqly.demo';
-    SELECT jsonb_agg(jsonb_build_object('pid', p.pid, 'qty', split_part(i, '|', 2)::INT)) INTO v_items
-    FROM unnest(string_to_array(r.items, ';')) AS i
-    JOIN products p ON p.pname = split_part(i, '|', 1);
+  -- Accepted upcoming bookings (booking_id 25 to 28)
+  (10,  1, NULL, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours', 180.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (16, 20,   10, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours',  80.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (17, 12,   12, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '11 hours', 195.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (19,  2,   13, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '11 hours', 135.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
 
-    v_id := sp_place_order(v_buyer, v_items, r.method);
-    v_date := now() - r.days_ago * interval '1 day';
-    UPDATE product_orders SET order_date = v_date WHERE order_id = v_id;
-    UPDATE payments SET payment_date = v_date + interval '5 minutes' WHERE order_id = v_id AND status = 'paid';
+  -- Pending upcoming bookings (booking_id 29 to 31)
+  (11,  5, NULL, CURRENT_DATE + INTERVAL '7 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '7 days'  + INTERVAL '11 hours',  90.00, 'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (14, 17, NULL, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '11 hours', 130.00, 'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (15, 10, NULL, CURRENT_DATE + INTERVAL '9 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '9 days'  + INTERVAL '11 hours', 240.00, 'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
 
-    IF r.status = 'delivered' THEN
-      UPDATE product_orders SET status = 'delivered', delivered_at = v_date + interval '4 days' WHERE order_id = v_id;
-      UPDATE payments SET status = 'paid', payment_date = v_date + interval '4 days' WHERE order_id = v_id AND status = 'pending';
-    ELSIF r.status = 'shipped' THEN
-      UPDATE product_orders SET status = 'shipped' WHERE order_id = v_id;
-    ELSIF r.status = 'pending' THEN
-      UPDATE product_orders SET status = 'pending' WHERE order_id = v_id;
-      UPDATE payments SET status = 'pending', payment_date = NULL WHERE order_id = v_id;
-    ELSIF r.status = 'cancelled' THEN
-      CALL sp_cancel_order(v_buyer, v_id);
-    END IF;
-  END LOOP;
-END $$;
+  -- Rejected bookings (booking_id 32 to 33)
+  (12,  3, NULL, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours', 220.00, 'rejected',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (10, 21, NULL, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours', 120.00, 'rejected',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
 
--- Complaints (filed by workshop owners on completed bookings) ------------------------------------
+  -- Cancelled bookings (booking_id 34 to 35)
+  (13, 14, NULL, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '11 hours',  45.00, 'cancelled', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (17,  4, NULL, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours',  60.00, 'cancelled', CURRENT_TIMESTAMP - INTERVAL '2 days');
+
+-- Booked slots matching active, pending, and completed bookings (booking_id 1 to 31)
+INSERT INTO availability_slots (eid, booking_id, start_time, end_time, status)
+VALUES
+  (1,   1, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '18 days' + INTERVAL '10 hours', 'booked'),
+  (1,   1, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '18 days' + INTERVAL '11 hours', 'booked'),
+  (2,   2, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', 'booked'),
+  (2,   2, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours', 'booked'),
+  (4,   3, CURRENT_DATE - INTERVAL '17 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '17 days' + INTERVAL '10 hours', 'booked'),
+  (4,   3, CURRENT_DATE - INTERVAL '17 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '17 days' + INTERVAL '11 hours', 'booked'),
+  (5,   4, CURRENT_DATE - INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '12 days' + INTERVAL '11 hours', 'booked'),
+  (5,   4, CURRENT_DATE - INTERVAL '12 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '12 days' + INTERVAL '12 hours', 'booked'),
+  (3,   5, CURRENT_DATE - INTERVAL '16 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '16 days' + INTERVAL '11 hours', 'booked'),
+  (3,   5, CURRENT_DATE - INTERVAL '16 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '16 days' + INTERVAL '13 hours', 'booked'),
+  (10,  6, CURRENT_DATE - INTERVAL '10 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '10 days' + INTERVAL '13 hours', 'booked'),
+  (10,  6, CURRENT_DATE - INTERVAL '10 days' + INTERVAL '13 hours', CURRENT_DATE - INTERVAL '10 days' + INTERVAL '15 hours', 'booked'),
+  (13,  7, CURRENT_DATE - INTERVAL '14 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '14 days' + INTERVAL '10 hours', 'booked'),
+  (13,  7, CURRENT_DATE - INTERVAL '14 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '14 days' + INTERVAL '11 hours', 'booked'),
+  (14,  8, CURRENT_DATE - INTERVAL '9 days'  + INTERVAL '13 hours', CURRENT_DATE - INTERVAL '9 days'  + INTERVAL '14 hours', 'booked'),
+  (14,  8, CURRENT_DATE - INTERVAL '9 days'  + INTERVAL '14 hours', CURRENT_DATE - INTERVAL '9 days'  + INTERVAL '15 hours', 'booked'),
+  (17,  9, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '13 days' + INTERVAL '11 hours', 'booked'),
+  (17,  9, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '13 days' + INTERVAL '13 hours', 'booked'),
+  (18, 10, CURRENT_DATE - INTERVAL '8 days'  + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '8 days'  + INTERVAL '13 hours', 'booked'),
+  (18, 10, CURRENT_DATE - INTERVAL '8 days'  + INTERVAL '13 hours', CURRENT_DATE - INTERVAL '8 days'  + INTERVAL '15 hours', 'booked'),
+  (11, 11, CURRENT_DATE - INTERVAL '11 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '11 days' + INTERVAL '10 hours', 'booked'),
+  (11, 11, CURRENT_DATE - INTERVAL '11 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '11 days' + INTERVAL '11 hours', 'booked'),
+  (3,  12, CURRENT_DATE - INTERVAL '7 days'  + INTERVAL '13 hours', CURRENT_DATE - INTERVAL '7 days'  + INTERVAL '15 hours', 'booked'),
+  (6,  13, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '19 days' + INTERVAL '10 hours', 'booked'),
+  (6,  13, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '19 days' + INTERVAL '11 hours', 'booked'),
+  (7,  14, CURRENT_DATE - INTERVAL '14 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '14 days' + INTERVAL '10 hours', 'booked'),
+  (7,  14, CURRENT_DATE - INTERVAL '14 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '14 days' + INTERVAL '11 hours', 'booked'),
+  (20, 15, CURRENT_DATE - INTERVAL '6 days'  + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '6 days'  + INTERVAL '11 hours', 'booked'),
+  (20, 15, CURRENT_DATE - INTERVAL '6 days'  + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '6 days'  + INTERVAL '12 hours', 'booked'),
+  (12, 16, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', 'booked'),
+  (12, 16, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours', 'booked'),
+  (25, 17, CURRENT_DATE - INTERVAL '10 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '10 days' + INTERVAL '10 hours', 'booked'),
+  (25, 17, CURRENT_DATE - INTERVAL '10 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '10 days' + INTERVAL '11 hours', 'booked'),
+  (5,  18, CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '10 hours', 'booked'),
+  (5,  18, CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '11 hours', 'booked'),
+  (27, 19, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '13 days' + INTERVAL '10 hours', 'booked'),
+  (27, 19, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '13 days' + INTERVAL '11 hours', 'booked'),
+  (21, 20, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', 'booked'),
+  (21, 20, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
+  (25, 21, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', 'booked'),
+  (25, 21, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
+  (10, 22, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '19 days' + INTERVAL '11 hours', 'booked'),
+  (10, 22, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '19 days' + INTERVAL '13 hours', 'booked'),
+  (13, 23, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', 'booked'),
+  (13, 23, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
+  (18, 24, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
+  (18, 24, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '13 hours', 'booked'),
+  (1,  25, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '10 hours', 'booked'),
+  (1,  25, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours', 'booked'),
+  (20, 26, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '10 hours', 'booked'),
+  (20, 26, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours', 'booked'),
+  (12, 27, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '10 hours', 'booked'),
+  (12, 27, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '11 hours', 'booked'),
+  (2,  28, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '10 hours', 'booked'),
+  (2,  28, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '11 hours', 'booked'),
+  (5,  29, CURRENT_DATE + INTERVAL '7 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '7 days'  + INTERVAL '10 hours', 'booked'),
+  (5,  29, CURRENT_DATE + INTERVAL '7 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '7 days'  + INTERVAL '11 hours', 'booked'),
+  (17, 30, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '11 hours', 'booked'),
+  (10, 31, CURRENT_DATE + INTERVAL '9 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '9 days'  + INTERVAL '11 hours', 'booked');
+
+-- Future available slots for live booking tests & accepting pending offers
+INSERT INTO availability_slots (eid, booking_id, start_time, end_time, status)
+VALUES
+  -- Day +2 open slots across all operational equipment
+  (1,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (1,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (2,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (2,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (3,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (4,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (4,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (5,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (6,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (6,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (7,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (8,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (9,  NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (10, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (11, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (12, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (13, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (14, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (15, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (16, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (17, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (18, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (19, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (20, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (21, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (22, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '11 hours', 'available'),
+  (24, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (25, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (27, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+  (28, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
+
+  -- Day +12 and Day +13 slots covering all pending offers (offer_id 17 to 31)
+  (9,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (16, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (3,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (8,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (8,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (28, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (28, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (11, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (11, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (19, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (19, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (25, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (25, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (14, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (14, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (15, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (15, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (5,  NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', 'available'),
+  (5,  NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 'available'),
+  (17, NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 'available'),
+  (2,  NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', 'available'),
+  (2,  NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 'available'),
+  (27, NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', 'available'),
+  (27, NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 'available'),
+  (21, NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', 'available'),
+  (21, NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 'available');
+
+-- ============================================================================
+-- 6. Product Orders (order_id 1 to 25) & Order Items
+-- ============================================================================
+
+INSERT INTO product_orders (buyer_id, order_date, status, delivered_at)
+VALUES
+  -- Delivered orders (order_id 1 to 14)
+  (20, CURRENT_TIMESTAMP - INTERVAL '40 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '36 days'),
+  (21, CURRENT_TIMESTAMP - INTERVAL '38 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '34 days'),
+  (22, CURRENT_TIMESTAMP - INTERVAL '36 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '32 days'),
+  (23, CURRENT_TIMESTAMP - INTERVAL '35 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '31 days'),
+  (24, CURRENT_TIMESTAMP - INTERVAL '33 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '29 days'),
+  (25, CURRENT_TIMESTAMP - INTERVAL '31 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (26, CURRENT_TIMESTAMP - INTERVAL '30 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  (27, CURRENT_TIMESTAMP - INTERVAL '28 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '24 days'),
+  (28, CURRENT_TIMESTAMP - INTERVAL '27 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '23 days'),
+  (29, CURRENT_TIMESTAMP - INTERVAL '25 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '21 days'),
+  (30, CURRENT_TIMESTAMP - INTERVAL '24 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '20 days'),
+  (31, CURRENT_TIMESTAMP - INTERVAL '22 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  (32, CURRENT_TIMESTAMP - INTERVAL '21 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '17 days'),
+  (33, CURRENT_TIMESTAMP - INTERVAL '20 days', 'delivered', CURRENT_TIMESTAMP - INTERVAL '16 days'),
+
+  -- Shipped orders (order_id 15 to 18)
+  (34, CURRENT_TIMESTAMP - INTERVAL '14 days', 'shipped',   NULL),
+  (35, CURRENT_TIMESTAMP - INTERVAL '12 days', 'shipped',   NULL),
+  (36, CURRENT_TIMESTAMP - INTERVAL '10 days', 'shipped',   NULL),
+  (37, CURRENT_TIMESTAMP - INTERVAL '9 days',  'shipped',   NULL),
+
+  -- Paid orders (order_id 19 to 21)
+  (38, CURRENT_TIMESTAMP - INTERVAL '6 days',  'paid',      NULL),
+  (39, CURRENT_TIMESTAMP - INTERVAL '5 days',  'paid',      NULL),
+  (40, CURRENT_TIMESTAMP - INTERVAL '4 days',  'paid',      NULL),
+
+  -- Pending orders (order_id 22 to 23)
+  (20, CURRENT_TIMESTAMP - INTERVAL '2 days',  'pending',   NULL),
+  (21, CURRENT_TIMESTAMP - INTERVAL '1 day',   'pending',   NULL),
+
+  -- Cancelled orders (order_id 24 to 25)
+  (23, CURRENT_TIMESTAMP - INTERVAL '15 days', 'cancelled', NULL),
+  (24, CURRENT_TIMESTAMP - INTERVAL '11 days', 'cancelled', NULL);
+
+INSERT INTO order_items (order_id, pid, qty, unit_price)
+VALUES
+  (1,  3,  1, 310.00), (1,  1,  2,  35.00),
+  (2,  6,  2, 290.00), (2,  13, 1,  95.00),
+  (3,  9,  1, 260.00), (3,  10, 2, 120.00),
+  (4,  17, 4, 110.00), (4,  20, 1, 150.00),
+  (5,  25, 3,  60.00), (5,  28, 2,  55.00), (5, 27, 5, 40.00),
+  (6,  29, 1, 480.00), (6,  31, 1, 230.00),
+  (7,  21, 1, 340.00), (7,  24, 2, 130.00),
+  (8,  15, 2, 210.00), (8,  14, 2,  85.00),
+  (9,  45, 1, 560.00), (9,  46, 2, 240.00),
+  (10, 34, 2, 320.00), (10, 35, 1, 260.00),
+  (11, 37, 1, 190.00), (11, 39, 2, 175.00),
+  (12, 18, 1, 520.00), (12, 19, 2, 190.00),
+  (13, 11, 1, 650.00),
+  (14, 23, 2, 275.00), (14, 22, 1, 180.00),
+  (15, 36, 1, 410.00), (15, 33, 2, 140.00),
+  (16, 30, 1, 350.00), (16, 32, 1, 290.00),
+  (17, 38, 1, 230.00), (17, 40, 1, 450.00),
+  (18, 7,  1, 780.00), (18, 5,  1, 380.00),
+  (19, 4,  1, 420.00), (19, 2,  1, 240.00),
+  (20, 26, 2, 220.00), (20, 27, 3,  40.00),
+  (21, 47, 2, 260.00), (21, 48, 1, 120.00),
+  (22, 16, 3,  70.00),
+  (23, 9,  2, 260.00),
+  (24, 17, 2, 110.00),
+  (25, 45, 2, 560.00);
+
+-- ============================================================================
+-- 7. Payments (35 booking payments + 25 order payments = 60 rows)
+-- ============================================================================
+
+INSERT INTO payments (kind, order_id, booking_id, amount, method, status, payment_date)
+VALUES
+  -- Booking payments (booking_id 1 to 35)
+  ('booking', NULL,  1, 360.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '22 days'),
+  ('booking', NULL,  2, 300.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '19 days'),
+  ('booking', NULL,  3, 120.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '21 days'),
+  ('booking', NULL,  4, 180.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '16 days'),
+  ('booking', NULL,  5, 880.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '20 days'),
+  ('booking', NULL,  6, 960.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  ('booking', NULL,  7, 190.00, 'cash',   'paid',     CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  ('booking', NULL,  8,  90.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '13 days'),
+  ('booking', NULL,  9, 520.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '17 days'),
+  ('booking', NULL, 10, 600.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '12 days'),
+  ('booking', NULL, 11, 220.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '15 days'),
+  ('booking', NULL, 12, 440.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '11 days'),
+  ('booking', NULL, 13, 140.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '23 days'),
+  ('booking', NULL, 14, 110.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  ('booking', NULL, 15, 170.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '10 days'),
+  ('booking', NULL, 16, 420.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '19 days'),
+  ('booking', NULL, 17, 140.00, 'cash',   'paid',     CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  ('booking', NULL, 18, 180.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '9 days'),
+  ('booking', NULL, 19, 280.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '17 days'),
+  ('booking', NULL, 20, 220.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  ('booking', NULL, 21, 120.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  ('booking', NULL, 22, 800.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '25 days'),
+  ('booking', NULL, 23, 170.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  ('booking', NULL, 24, 540.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  ('booking', NULL, 25, 360.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  ('booking', NULL, 26, 160.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  ('booking', NULL, 27, 390.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  ('booking', NULL, 28, 270.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  ('booking', NULL, 29, 180.00, 'card',   'pending',  NULL),
+  ('booking', NULL, 30, 260.00, 'card',   'pending',  NULL),
+  ('booking', NULL, 31, 480.00, 'wallet', 'pending',  NULL),
+  ('booking', NULL, 32, 440.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  ('booking', NULL, 33, 240.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  ('booking', NULL, 34,  90.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  ('booking', NULL, 35, 120.00, 'wallet', 'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+
+  -- Order payments (order_id 1 to 25)
+  ('order',  1, NULL,  380.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '40 days'),
+  ('order',  2, NULL,  675.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '38 days'),
+  ('order',  3, NULL,  500.00, 'cash',   'paid',     CURRENT_TIMESTAMP - INTERVAL '32 days'),
+  ('order',  4, NULL,  590.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '35 days'),
+  ('order',  5, NULL,  490.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '33 days'),
+  ('order',  6, NULL,  710.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '31 days'),
+  ('order',  7, NULL,  600.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '30 days'),
+  ('order',  8, NULL,  590.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '28 days'),
+  ('order',  9, NULL, 1040.00, 'cash',   'paid',     CURRENT_TIMESTAMP - INTERVAL '23 days'),
+  ('order', 10, NULL,  900.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '25 days'),
+  ('order', 11, NULL,  540.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '24 days'),
+  ('order', 12, NULL,  900.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '22 days'),
+  ('order', 13, NULL,  650.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '21 days'),
+  ('order', 14, NULL,  730.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '20 days'),
+  ('order', 15, NULL,  690.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  ('order', 16, NULL,  640.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '12 days'),
+  ('order', 17, NULL,  680.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '10 days'),
+  ('order', 18, NULL, 1160.00, 'cash',   'pending',  NULL),
+  ('order', 19, NULL,  660.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '6 days'),
+  ('order', 20, NULL,  560.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '5 days'),
+  ('order', 21, NULL,  640.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '4 days'),
+  ('order', 22, NULL,  210.00, 'cash',   'pending',  NULL),
+  ('order', 23, NULL,  520.00, 'cash',   'pending',  NULL),
+  ('order', 24, NULL,  220.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '15 days'),
+  ('order', 25, NULL, 1120.00, 'wallet', 'refunded', CURRENT_TIMESTAMP - INTERVAL '11 days');
+
+-- ============================================================================
+-- 8. Complaints (20 rows, filed on completed bookings 1 to 20)
+-- ============================================================================
 
 INSERT INTO complaints (booking_id, admin_id, type, description, filed_at, status, action_taken, resolution_note)
-SELECT c.booking_id,
-       CASE WHEN c.st = 'open' THEN NULL
-            ELSE (SELECT user_id FROM users
-                  WHERE email = (ARRAY['admin@souqly.local','sara.anwar@souqly.demo','waleed.fouad@souqly.demo'])[c.n % 3 + 1]) END,
-       (ARRAY['No-show','Equipment misuse','Late return','Late payment','Poor communication','Damaged equipment'])[c.n % 6 + 1],
-       (ARRAY['The business owner arrived over an hour late and the slot was wasted.',
-              'The machine was used outside the agreed settings and needed recalibration.',
-              'The machine was returned after the booked end time and delayed the next customer.',
-              'The payment was only confirmed after the booking had finished.',
-              'The business owner did not answer questions before the booking.',
-              'A part of the machine was damaged during the session.'])[c.n % 6 + 1],
-       c.end_time + interval '3 hours', c.st,
-       CASE c.st WHEN 'resolved' THEN (ARRAY['Warning sent to the business owner','Repair cost charged to the business owner','Booking fee partly refunded'])[c.n % 3 + 1] END,
-       CASE c.st WHEN 'resolved' THEN 'Reviewed with both sides and the complaint was upheld.'
-               WHEN 'dismissed' THEN 'Not enough evidence, no action taken.' END
-FROM (SELECT b.booking_id, b.end_time, row_number() OVER (ORDER BY b.booking_id) AS n,
-             CASE WHEN row_number() OVER (ORDER BY b.booking_id) % 10 IN (0,1,2) THEN 'open'
-                  WHEN row_number() OVER (ORDER BY b.booking_id) % 10 IN (3,4,5,6) THEN 'resolved'
-                  ELSE 'dismissed' END AS st
-      FROM bookings b WHERE b.status = 'completed') c
-WHERE c.n <= 20;
+VALUES
+  (1,  NULL, 'No-show',            'The business owner arrived over an hour late and the slot was wasted.',              CURRENT_TIMESTAMP - INTERVAL '17 days', 'open',      NULL, NULL),
+  (2,  NULL, 'Equipment misuse',   'The machine was used outside the agreed settings and needed recalibration.',         CURRENT_TIMESTAMP - INTERVAL '14 days', 'open',      NULL, NULL),
+  (3,  1,    'Late return',        'The machine was returned after the booked end time and delayed the next customer.',  CURRENT_TIMESTAMP - INTERVAL '16 days', 'resolved',  'Warning sent to the business owner',             'Reviewed with both sides and the complaint was upheld.'),
+  (4,  42,   'Late payment',       'The payment was only confirmed after the booking had finished.',                     CURRENT_TIMESTAMP - INTERVAL '11 days', 'resolved',  'Booking fee partly refunded',                    'Reviewed with both sides and the complaint was upheld.'),
+  (5,  43,   'Poor communication', 'The business owner did not answer questions before the booking.',                    CURRENT_TIMESTAMP - INTERVAL '15 days', 'resolved',  'Warning sent to the business owner',             'Reviewed with both sides and the complaint was upheld.'),
+  (6,  1,    'Damaged equipment',  'A part of the machine was damaged during the session.',                              CURRENT_TIMESTAMP - INTERVAL '9 days',  'resolved',  'Repair cost charged to the business owner',      'Reviewed with both sides and the complaint was upheld.'),
+  (7,  42,   'No-show',            'Arrived late without prior notice.',                                                 CURRENT_TIMESTAMP - INTERVAL '13 days', 'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
+  (8,  43,   'Equipment misuse',   'Wrong heat press temperature used on fabric.',                                       CURRENT_TIMESTAMP - INTERVAL '8 days',  'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
+  (9,  1,    'Late return',        'Kiln unloading took longer than scheduled.',                                         CURRENT_TIMESTAMP - INTERVAL '12 days', 'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
+  (10, NULL, 'Late payment',       'Wallet transfer arrived after session end.',                                         CURRENT_TIMESTAMP - INTERVAL '7 days',  'open',      NULL, NULL),
+  (11, NULL, 'Poor communication', 'Did not share material specs ahead of time.',                                        CURRENT_TIMESTAMP - INTERVAL '10 days', 'open',      NULL, NULL),
+  (12, NULL, 'Damaged equipment',  'Router bit chipped during hardwood cut.',                                            CURRENT_TIMESTAMP - INTERVAL '6 days',  'open',      NULL, NULL),
+  (13, 42,   'No-show',            'Missed the first half of the print session.',                                        CURRENT_TIMESTAMP - INTERVAL '18 days', 'resolved',  'Warning sent to the business owner',             'Reviewed with both sides and the complaint was upheld.'),
+  (14, 43,   'Equipment misuse',   'Left filament jammed inside the extruder.',                                          CURRENT_TIMESTAMP - INTERVAL '13 days', 'resolved',  'Repair cost charged to the business owner',      'Reviewed with both sides and the complaint was upheld.'),
+  (15, 1,    'Late return',        'Print job ran 40 minutes past the booked slot.',                                     CURRENT_TIMESTAMP - INTERVAL '5 days',  'resolved',  'Booking fee partly refunded',                    'Reviewed with both sides and the complaint was upheld.'),
+  (16, 42,   'Late payment',       'Delayed confirmation on booking invoice.',                                           CURRENT_TIMESTAMP - INTERVAL '14 days', 'resolved',  'Warning sent to the business owner',             'Reviewed with both sides and the complaint was upheld.'),
+  (17, 43,   'Poor communication', 'Unclear instructions about leather thickness.',                                      CURRENT_TIMESTAMP - INTERVAL '9 days',  'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
+  (18, 1,    'Damaged equipment',  'Embroidery needle snapped due to heavy canvas.',                                     CURRENT_TIMESTAMP - INTERVAL '4 days',  'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
+  (19, 42,   'No-show',            'Arrived 50 minutes late to the workshop.',                                           CURRENT_TIMESTAMP - INTERVAL '12 days', 'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
+  (20, NULL, 'Equipment misuse',   'Laser bed left uncleaned after acrylic cutting.',                                    CURRENT_TIMESTAMP - INTERVAL '19 days', 'open',      NULL, NULL);
 
--- Reviews ----------------------------------------------------------------------------------------
+-- ============================================================================
+-- 9. Reviews (45 rows: 18 equipment + 15 business_owner + 12 product)
+-- ============================================================================
 
--- Equipment reviews, written by the business owner after a completed booking.
-INSERT INTO reviews (kind, reviewer_id, booking_id, rating, comment, created_at)
-SELECT 'equipment', b.business_owner_id, b.booking_id, 3 + (b.booking_id * 5) % 3,
-       (ARRAY['Machine worked fine, but the setup took a while.','Clean machine and it matched the description.',
-              'Excellent results, I will book it again.'])[1 + (b.booking_id * 5) % 3],
-       b.end_time + interval '1 day'
-FROM (SELECT *, row_number() OVER (ORDER BY booking_id) AS n FROM bookings WHERE status = 'completed') b
-WHERE b.n % 9 <> 0;
+INSERT INTO reviews (kind, reviewer_id, order_id, booking_id, rating, comment, created_at)
+VALUES
+  -- Equipment reviews (written by business owners on completed bookings)
+  ('equipment', 10, NULL,  1, 5, 'Excellent results, I will book it again.',             CURRENT_TIMESTAMP - INTERVAL '17 days'),
+  ('equipment', 10, NULL,  2, 4, 'Clean machine and it matched the description.',        CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  ('equipment', 11, NULL,  3, 5, 'Very smooth stitching and well-maintained machine.',   CURRENT_TIMESTAMP - INTERVAL '16 days'),
+  ('equipment', 11, NULL,  4, 4, 'Embroidery precision was great for our polos.',        CURRENT_TIMESTAMP - INTERVAL '11 days'),
+  ('equipment', 12, NULL,  5, 5, 'Cut oak panels cleanly with zero chatter.',            CURRENT_TIMESTAMP - INTERVAL '15 days'),
+  ('equipment', 12, NULL,  6, 4, 'Strong CNC mill, helpful workshop staff.',             CURRENT_TIMESTAMP - INTERVAL '9 days'),
+  ('equipment', 13, NULL,  7, 5, 'Four-colour press saved us hours of work.',            CURRENT_TIMESTAMP - INTERVAL '13 days'),
+  ('equipment', 13, NULL,  8, 3, 'Machine worked fine, but the setup took a while.',     CURRENT_TIMESTAMP - INTERVAL '8 days'),
+  ('equipment', 14, NULL,  9, 5, 'Even firing temperature across all mugs.',             CURRENT_TIMESTAMP - INTERVAL '12 days'),
+  ('equipment', 14, NULL, 10, 5, 'Programmable kiln made firing effortless.',            CURRENT_TIMESTAMP - INTERVAL '7 days'),
+  ('equipment', 15, NULL, 11, 4, 'Solid lathe and accurate speed control.',              CURRENT_TIMESTAMP - INTERVAL '10 days'),
+  ('equipment', 16, NULL, 13, 5, 'Fast and reliable PLA printing.',                      CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  ('equipment', 16, NULL, 14, 4, 'Good print quality and clean bed.',                    CURRENT_TIMESTAMP - INTERVAL '13 days'),
+  ('equipment', 16, NULL, 15, 5, 'Multi-material prints came out sharp.',                CURRENT_TIMESTAMP - INTERVAL '5 days'),
+  ('equipment', 17, NULL, 16, 5, 'Clean leather cuts with no burn marks.',               CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  ('equipment', 17, NULL, 17, 4, 'Handled thick leather easily.',                        CURRENT_TIMESTAMP - INTERVAL '9 days'),
+  ('equipment', 18, NULL, 18, 4, 'Clean machine and it matched the description.',        CURRENT_TIMESTAMP - INTERVAL '4 days'),
+  ('equipment', 19, NULL, 19, 5, 'Sharp engraving detail on every plaque.',              CURRENT_TIMESTAMP - INTERVAL '12 days'),
 
--- Business owner reviews, written by the workshop owner after a completed booking.
-INSERT INTO reviews (kind, reviewer_id, booking_id, rating, comment, created_at)
-SELECT 'business_owner', w.owner_id, b.booking_id,
-       CASE WHEN EXISTS (SELECT 1 FROM complaints c WHERE c.booking_id = b.booking_id AND c.status = 'resolved') THEN 2
-            ELSE 3 + (b.booking_id * 7) % 3 END,
-       CASE WHEN EXISTS (SELECT 1 FROM complaints c WHERE c.booking_id = b.booking_id AND c.status = 'resolved')
-            THEN 'There were problems during this booking.'
-            ELSE (ARRAY['Arrived on time and left the workshop tidy.','Good communication and prepared files.',
-                        'Very professional, welcome back anytime.'])[1 + (b.booking_id * 7) % 3] END,
-       b.end_time + interval '1 day'
-FROM (SELECT *, row_number() OVER (ORDER BY booking_id) AS n FROM bookings WHERE status = 'completed') b
-JOIN equipment e ON e.eid = b.eid
-JOIN workshops w ON w.workshop_id = e.workshop_id
-WHERE b.n % 7 <> 0;
+  -- Business owner reviews (written by workshop owners on completed bookings)
+  ('business_owner', 2, NULL,  1, 5, 'Very professional, welcome back anytime.',         CURRENT_TIMESTAMP - INTERVAL '17 days'),
+  ('business_owner', 2, NULL,  2, 4, 'Good communication and prepared files.',           CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  ('business_owner', 2, NULL,  3, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '16 days'),
+  ('business_owner', 2, NULL,  4, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '11 days'),
+  ('business_owner', 2, NULL,  5, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '15 days'),
+  ('business_owner', 4, NULL,  6, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '9 days'),
+  ('business_owner', 5, NULL,  7, 4, 'Arrived on time and left the workshop tidy.',      CURRENT_TIMESTAMP - INTERVAL '13 days'),
+  ('business_owner', 5, NULL,  8, 5, 'Very professional, welcome back anytime.',         CURRENT_TIMESTAMP - INTERVAL '8 days'),
+  ('business_owner', 6, NULL,  9, 4, 'Good communication and prepared files.',           CURRENT_TIMESTAMP - INTERVAL '12 days'),
+  ('business_owner', 6, NULL, 10, 5, 'Left the ceramics studio spotless.',               CURRENT_TIMESTAMP - INTERVAL '7 days'),
+  ('business_owner', 4, NULL, 11, 4, 'Arrived on time and left the workshop tidy.',      CURRENT_TIMESTAMP - INTERVAL '10 days'),
+  ('business_owner', 3, NULL, 13, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  ('business_owner', 3, NULL, 14, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '13 days'),
+  ('business_owner', 7, NULL, 15, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '5 days'),
+  ('business_owner', 4, NULL, 16, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '14 days'),
 
--- Product reviews, written by the buyer after a delivered order.
-INSERT INTO reviews (kind, reviewer_id, order_id, rating, comment, created_at)
-SELECT 'product', o.buyer_id, o.order_id, 3 + (o.order_id * 5) % 3,
-       (ARRAY['Good quality, but delivery took longer than expected.','As described and nicely packed.',
-              'Beautiful work, I will order again.'])[1 + (o.order_id * 5) % 3],
-       o.delivered_at + interval '2 days'
-FROM (SELECT *, row_number() OVER (ORDER BY order_id) AS n FROM product_orders WHERE status = 'delivered') o
-WHERE o.n % 5 <> 0;
-
--- Realistic account and listing dates (most accounts are old, a few buyers are recent signups) -----
-
-UPDATE users SET created_at = now() - (45 + (user_id % 9) * 6) * interval '1 day' WHERE email LIKE '%@souqly.demo';
-UPDATE users u SET created_at = now() - v.days * interval '1 day'
-FROM (VALUES ('rawan.adel',25),('ziad.hany',20),('farida.samy',18),('adham.reda',15),('malak.yasser',10)) AS v(p, days)
-WHERE u.email = v.p || '@souqly.demo';
-UPDATE storefronts s SET created_at = u.created_at + interval '1 day' FROM users u WHERE u.user_id = s.owner_id;
-UPDATE products p SET created_at = s.created_at + interval '1 day' FROM storefronts s WHERE s.store_id = p.store_id;
-UPDATE equipment e SET created_at = u.created_at + interval '2 days'
-FROM workshops w JOIN users u ON u.user_id = w.owner_id WHERE w.workshop_id = e.workshop_id;
+  -- Product reviews (written by buyers on delivered orders)
+  ('product', 20,  1, NULL, 5, 'Beautiful work, I will order again.',                    CURRENT_TIMESTAMP - INTERVAL '34 days'),
+  ('product', 21,  2, NULL, 4, 'As described and nicely packed.',                        CURRENT_TIMESTAMP - INTERVAL '32 days'),
+  ('product', 22,  3, NULL, 5, 'Solid oak quality and smooth finish.',                   CURRENT_TIMESTAMP - INTERVAL '30 days'),
+  ('product', 23,  4, NULL, 4, 'Mugs arrived safely with great glaze colour.',           CURRENT_TIMESTAMP - INTERVAL '29 days'),
+  ('product', 24,  5, NULL, 5, 'Neat 3D prints, very sturdy on my desk.',                CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  ('product', 25,  6, NULL, 5, 'Genuine leather stitching looks awesome.',               CURRENT_TIMESTAMP - INTERVAL '25 days'),
+  ('product', 26,  7, NULL, 4, 'Warm lighting from the salt lamp, love it.',             CURRENT_TIMESTAMP - INTERVAL '24 days'),
+  ('product', 27,  8, NULL, 3, 'Good quality, but delivery took longer than expected.',  CURRENT_TIMESTAMP - INTERVAL '22 days'),
+  ('product', 28,  9, NULL, 5, 'Thick cotton hoodie, great Cairo print.',                CURRENT_TIMESTAMP - INTERVAL '21 days'),
+  ('product', 29, 10, NULL, 4, 'Nice embroidery and soft towel fabric.',                 CURRENT_TIMESTAMP - INTERVAL '19 days'),
+  ('product', 30, 11, NULL, 5, 'Engraving was crisp and delivered fast.',                CURRENT_TIMESTAMP - INTERVAL '18 days'),
+  ('product', 31, 12, NULL, 5, 'Ceramic bowls look handmade and durable.',               CURRENT_TIMESTAMP - INTERVAL '16 days');
