@@ -1,8 +1,13 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { AuthProvider, RequireRole } from './auth.jsx';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
+import { AuthProvider, RequireRole, useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
+import Toaster from './components/Toaster.jsx';
+import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import Home from './pages/Home.jsx';
@@ -38,15 +43,44 @@ const bo = ['business_owner'];
 const wo = ['workshop_owner'];
 const admin = ['admin'];
 
+function IndexRoute() {
+  const { user } = useAuth();
+  if (user === undefined) return null;
+  return user ? <Home /> : <Landing />;
+}
+
+function RouteChangeHandler() {
+  const { pathname } = useLocation();
+  const prev = useRef(pathname);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (prev.current !== pathname) {
+      prev.current = pathname;
+      const raf = requestAnimationFrame(() => {
+        const heading = document.querySelector('main h1, h1');
+        if (heading) {
+          if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+          heading.focus({ preventScroll: true });
+        }
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [pathname]);
+
+  return null;
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>
       <BrowserRouter>
+        <RouteChangeHandler />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route element={<Layout />}>
-            <Route index element={only(null, <Home />)} />
+            <Route index element={<IndexRoute />} />
             <Route path="account/password" element={only(null, <ChangePassword />)} />
             <Route path="reports" element={only([...admin, ...bo, ...wo], <Reports />)} />
 
@@ -78,6 +112,7 @@ createRoot(document.getElementById('root')).render(
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <Toaster />
       </BrowserRouter>
     </AuthProvider>
   </StrictMode>,

@@ -2,13 +2,18 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
+import { AlertIcon, ArrowLeftIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
+import Placeholder from '../../components/Placeholder.jsx';
+import useTitle from '../../useTitle.js';
 import { act, money, num, useLoad } from '../../util.js';
 
 export default function Products() {
   const { id } = useParams();
   const [data, load, error] = useLoad(`/bo/storefronts/${id}/products`);
   const [editing, setEditing] = useState(null);
+
+  useTitle(data?.brand_name ? `${data.brand_name} products` : 'Products');
 
   const save = async (v) => {
     await api.put('/bo/products', {
@@ -27,15 +32,32 @@ export default function Products() {
 
   const setListed = (p, is_listed) => act(() => api.patch(`/bo/products/${p.pid}`, { is_listed }), load);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!data) return null;
+  if (error) {
+    return (
+      <div className="alert-error" role="alert">
+        <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+        <span>{error}</span>
+      </div>
+    );
+  }
+  if (!data) return <div className="skeleton" style={{ height: 220 }} />;
 
   return (
     <section>
-      <Link to="/bo/brands" className="back">← My brands</Link>
+      <Link to="/bo/brands" className="back">
+        <ArrowLeftIcon size={15} /> My brands
+      </Link>
       <PageHead title={data.brand_name} sub="Products, prices and stock.">
-        <button onClick={() => setEditing({})}>+ Add a product</button>
+        <div className="actions">
+          <Link to={`/brands/${id}`} className="button secondary">
+            View as buyer
+          </Link>
+          <button onClick={() => setEditing({})}>
+            <PlusIcon size={16} /> Add a product
+          </button>
+        </div>
       </PageHead>
+
       {editing && (
         <Modal title={editing.pid ? `Edit ${editing.pname}` : 'New product'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" onSubmit={save}>
@@ -52,29 +74,58 @@ export default function Products() {
           </Form>
         </Modal>
       )}
+
       {data.products.length > 0 && (
-        <table>
-          <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th /></tr></thead>
-          <tbody>
-            {data.products.map((p) => (
-              <tr key={p.pid}>
-                <td><strong>{p.pname}</strong><br /><small>{p.description}</small></td>
-                <td>{p.type}</td>
-                <td>{money(p.price)}</td>
-                <td>{p.stock_qty}</td>
-                <td><span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>{p.is_listed ? 'listed' : 'unlisted'}</span></td>
-                <td className="actions">
-                  <button className="link" onClick={() => setEditing(p)}>Edit</button>
-                  {p.is_listed
-                    ? <button className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
-                    : <button className="link" onClick={() => setListed(p, true)}>List again</button>}
-                </td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.products.map((p) => (
+                <tr key={p.pid}>
+                  <td>
+                    <div className="table-item-cell">
+                      <div className="thumb-44">
+                        <Placeholder name={p.type || p.pname} kind="product" ratio="1/1" compact />
+                      </div>
+                      <div>
+                        <strong>{p.pname}</strong>
+                        {p.description && <><br /><small>{p.description}</small></>}
+                      </div>
+                    </div>
+                  </td>
+                  <td>{p.type || '—'}</td>
+                  <td className="mono">{money(p.price)}</td>
+                  <td>
+                    <span className="mono">{p.stock_qty}</span>{' '}
+                    {p.stock_qty <= 5 && p.stock_qty > 0 && <span className="badge pending">Low</span>}
+                  </td>
+                  <td>
+                    <span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>
+                      {p.is_listed ? 'listed' : 'unlisted'}
+                    </span>
+                  </td>
+                  <td className="actions">
+                    <button type="button" className="link" onClick={() => setEditing(p)}>Edit</button>
+                    {p.is_listed
+                      ? <button type="button" className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
+                      : <button type="button" className="link" onClick={() => setListed(p, true)}>List again</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      {!data.products.length && <Empty>No products yet. Add your first one.</Empty>}
+      {!data.products.length && <Empty title="No products yet">Add your first product to start selling.</Empty>}
     </section>
   );
 }

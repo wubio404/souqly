@@ -1,0 +1,522 @@
+/* Account menu dropdown */
+.account-menu {
+  position: relative;
+}
+
+.account-trigger {
+  min-height: 38px;
+  padding: 0.3rem 0.65rem 0.3rem 0.35rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+  gap: 0.5rem;
+}
+
+.account-trigger:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.avatar-sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.account-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  min-width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 0.5rem;
+  z-index: 50;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.account-dropdown-head {
+  padding: 0.5rem 0.65rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.25rem;
+}
+
+.account-dropdown-head strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.account-dropdown a,
+.account-dropdown button.menu-item {
+  width: 100%;
+  min-height: 36px;
+  justify-content: flex-start;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+}
+
+.account-dropdown a:hover,
+.account-dropdown button.menu-item:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.account-dropdown button.menu-item.danger-text {
+  color: var(--danger);
+}
+
+/* Role pill */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.role-pill.buyer {
+  background: var(--role-buyer-soft);
+  color: var(--role-buyer);
+}
+
+.role-pill.business_owner {
+  background: var(--role-brand-soft);
+  color: var(--role-brand);
+}
+
+.role-pill.workshop_owner {
+  background: var(--role-workshop-soft);
+  color: var(--role-workshop);
+}
+
+.role-pill.admin {
+  background: var(--role-admin-soft);
+  color: var(--role-admin);
+}
+
+/* 1. Market Shell */
+.market-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.market-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 68px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+
+.market-header-inner {
+  max-width: 1240px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.market-search {
+  flex: 1;
+  max-width: 420px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.market-search-icon {
+  position: absolute;
+  left: 0.85rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.market-search input {
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 1rem 0.5rem 2.45rem;
+  font-size: 0.9rem;
+  background: var(--bg);
+  border-color: var(--border);
+}
+
+.market-search input:focus {
+  background: var(--surface);
+}
+
+.market-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.market-nav-link {
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+}
+
+.market-nav-link:hover,
+.market-nav-link.active {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.market-nav-link.active {
+  font-weight: 600;
+}
+
+.cart-btn {
+  min-height: 38px;
+  padding: 0.38rem 0.8rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+
+.cart-btn:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.cart-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+
+.market-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3.5rem;
+}
+
+.market-main-full {
+  flex: 1;
+  width: 100%;
+}
+
+.market-footer {
+  background: var(--dark);
+  color: var(--dark-ink);
+  padding: 3rem 1.5rem 2.25rem;
+  margin-top: auto;
+}
+
+.market-footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+}
+
+.market-footer .wordmark {
+  color: var(--dark-ink);
+}
+
+.market-footer-tag {
+  color: var(--dark-muted);
+  margin-top: 0.45rem;
+  font-size: 0.92rem;
+}
+
+.market-footer-links {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.market-footer-links a {
+  color: var(--dark-ink);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.market-footer-bottom {
+  max-width: 1240px;
+  margin: 2rem auto 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--dark-border);
+  color: var(--dark-muted);
+  font-size: 0.84rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* 2. Workbench Shell */
+.workbench-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.workbench-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.workbench-bar {
+  max-width: 1240px;
+  height: 60px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.workbench-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.workbench-subnav {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.workbench-subnav-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.workbench-subnav-inner a {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 0.72rem 0.85rem;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.workbench-subnav-inner a:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.workbench-shell.business_owner .workbench-subnav-inner a.active {
+  color: var(--role-brand);
+  font-weight: 600;
+  border-bottom-color: var(--role-brand);
+}
+
+.workbench-shell.workshop_owner .workbench-subnav-inner a.active {
+  color: var(--role-workshop);
+  font-weight: 600;
+  border-bottom-color: var(--role-workshop);
+}
+
+.workbench-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3.5rem;
+}
+
+/* 3. Console Shell (Admin) */
+.console-shell {
+  display: grid;
+  grid-template-columns: 248px 1fr;
+  min-height: 100vh;
+}
+
+.console-side {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1.35rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.console-section {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 0.65rem;
+}
+
+.console-nav {
+  display: grid;
+  gap: 0.25rem;
+  flex: 1;
+  align-content: start;
+}
+
+.console-nav a {
+  color: var(--ink);
+  padding: 0.58rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.console-nav a:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.console-nav a.active {
+  background: var(--role-admin-soft);
+  color: var(--role-admin);
+  font-weight: 600;
+}
+
+.console-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+
+.console-who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.25rem;
+}
+
+.console-who .avatar-sm {
+  background: var(--role-admin-soft);
+  color: var(--role-admin);
+}
+
+.console-main {
+  padding: 2rem 2.25rem;
+  max-width: 1200px;
+  width: 100%;
+}
+
+@media (max-width: 860px) {
+  .market-header {
+    height: auto;
+    padding: 0.65rem 0;
+  }
+
+  .market-header-inner {
+    flex-wrap: wrap;
+    padding: 0 1rem;
+  }
+
+  .market-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .market-nav {
+    gap: 0.25rem;
+    flex-wrap: wrap;
+  }
+
+  .account-name {
+    display: none;
+  }
+
+  .market-main,
+  .workbench-main,
+  .console-main {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+
+  .workbench-bar,
+  .workbench-subnav-inner {
+    padding: 0 1rem;
+  }
+
+  .console-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .console-side {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .console-nav {
+    grid-auto-flow: column;
+    overflow-x: auto;
+  }
+
+  .console-nav a {
+    white-space: nowrap;
+  }
+}

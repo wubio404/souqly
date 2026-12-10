@@ -1,36 +1,43 @@
 -- Derived attributes from the ER (dashed ellipses).
+-- Written with course-level SQL only: joins, GROUP BY, aggregates and nested queries.
 
 -- Product_Order.TotalPrice
 CREATE VIEW v_orders AS
-SELECT o.*, COALESCE(SUM(oi.qty * oi.unit_price), 0)::NUMERIC(12,2) AS total_price
+SELECT o.*, SUM(oi.qty * oi.unit_price) AS total_price
 FROM product_orders o
 LEFT JOIN order_items oi ON oi.order_id = o.order_id
 GROUP BY o.order_id;
 
 -- Booking_Info.Duration (hours), Booking_Info.TotalPrice
+-- EXTRACT(EPOCH FROM end - start) gives the length in seconds; / 3600 turns it into hours.
 CREATE VIEW v_bookings AS
 SELECT b.*,
-       (EXTRACT(EPOCH FROM b.end_time - b.start_time) / 3600)::NUMERIC(8,2)                    AS duration,
-       (EXTRACT(EPOCH FROM b.end_time - b.start_time) / 3600 * b.price_per_hour)::NUMERIC(12,2) AS total_price
+       ROUND(EXTRACT(EPOCH FROM b.end_time - b.start_time) / 3600, 2)                    AS duration,
+       ROUND(EXTRACT(EPOCH FROM b.end_time - b.start_time) / 3600 * b.price_per_hour, 2) AS total_price
 FROM bookings b;
 
--- Business_Owner.TrustScore: avg workshop-owner rating (default 3) × 20, minus 10 per upheld complaint.
-CREATE VIEW v_business_owner_trust AS
-SELECT bo.user_id                                                       AS business_owner_id,
-       u.fname || ' ' || u.lname                                        AS name,
-       COUNT(b.booking_id)                                              AS bookings,
-       COUNT(b.booking_id) FILTER (WHERE b.status = 'completed')        AS completed,
-       COUNT(b.booking_id) FILTER (WHERE b.status = 'cancelled')        AS cancelled,
-       COUNT(c.complaint_id) FILTER (WHERE c.status = 'resolved')       AS upheld_complaints,
-       ROUND(AVG(r.rating), 2)                                          AS avg_rating,
-       GREATEST(0, LEAST(100, ROUND(COALESCE(AVG(r.rating), 3) * 20
-         - 10 * COUNT(c.complaint_id) FILTER (WHERE c.status = 'resolved'))))::INT AS trust_score
+-- Business owner numbers: bookings, completed, cancelled, upheld complaints, average rating.
+CREATE VIEW v_business_owner_stats AS
+SELECT bo.user_id                AS business_owner_id,
+       u.fname || ' ' || u.lname AS name,
+       (SELECT COUNT(*) FROM bookings b
+         WHERE b.business_owner_id = bo.user_id)                                AS bookings,
+       (SELECT COUNT(*) FROM bookings b
+         WHERE b.business_owner_id = bo.user_id AND b.status = 'completed')     AS completed,
+       (SELECT COUNT(*) FROM bookings b
+         WHERE b.business_owner_id = bo.user_id AND b.status = 'cancelled')     AS cancelled,
+       (SELECT COUNT(*) FROM complaints c JOIN bookings b ON b.booking_id = c.booking_id
+         WHERE b.business_owner_id = bo.user_id AND c.status = 'resolved')      AS upheld_complaints,
+       (SELECT ROUND(AVG(r.rating), 2) FROM reviews r JOIN bookings b ON b.booking_id = r.booking_id
+         WHERE b.business_owner_id = bo.user_id AND r.kind = 'business_owner') AS avg_rating
 FROM business_owners bo
-JOIN users u           ON u.user_id = bo.user_id
-LEFT JOIN bookings b   ON b.business_owner_id = bo.user_id
-LEFT JOIN reviews r    ON r.booking_id = b.booking_id AND r.kind = 'business_owner'
-LEFT JOIN complaints c ON c.booking_id = b.booking_id
-GROUP BY bo.user_id, u.fname, u.lname;
+JOIN users u ON u.user_id = bo.user_id;
+
+-- Business_Owner.TrustScore = average rating × 20 − 10 per upheld complaint.
+-- An owner with no reviews yet counts as an average of 3.
+CREATE VIEW v_business_owner_trust AS
+SELECT s.*, ROUND(COALESCE(s.avg_rating, 3) * 20 - 10 * s.upheld_complaints) AS trust_score
+FROM v_business_owner_stats s;
 
 -- Equipment.AvgRating
 CREATE VIEW v_equipment_rating AS
@@ -54,30 +61,37 @@ GROUP BY wo.user_id;
 CREATE VIEW v_storefront_stats AS
 SELECT s.store_id,
        s.brand_name,
-       COUNT(*) FILTER (WHERE p.is_listed)                        AS listed_products,
-       COUNT(*) FILTER (WHERE p.is_listed AND p.stock_qty > 0)    AS available_products,
-       COUNT(*) FILTER (WHERE p.is_listed AND p.stock_qty = 0)    AS out_of_stock_products,
+       (SELECT COUNT(*) FROM products p
+         WHERE p.store_id = s.store_id AND p.is_listed)                      AS listed_products,
+       (SELECT COUNT(*) FROM products p
+         WHERE p.store_id = s.store_id AND p.is_listed AND p.stock_qty > 0)  AS available_products,
+       (SELECT COUNT(*) FROM products p
+         WHERE p.store_id = s.store_id AND p.is_listed AND p.stock_qty = 0)  AS out_of_stock_products,
        (SELECT COUNT(DISTINCT oi.order_id)
           FROM order_items oi
-          JOIN products px       ON px.pid = oi.pid
-          JOIN product_orders o  ON o.order_id = oi.order_id AND o.status <> 'cancelled'
-         WHERE px.store_id = s.store_id)                          AS total_orders
-FROM storefronts s
-LEFT JOIN products p ON p.store_id = s.store_id
-GROUP BY s.store_id, s.brand_name;
+          JOIN products p       ON p.pid = oi.pid
+          JOIN product_orders o ON o.order_id = oi.order_id
+         WHERE p.store_id = s.store_id AND o.status <> 'cancelled')          AS total_orders
+FROM storefronts s;
 
 -- Workshop: Total Number Of / Available / Rented / In Maintenance Equipment,
 -- NumberOf CompletedBookings, NumberOf PendingRequests (pending bookings awaiting the owner).
 CREATE VIEW v_workshop_stats AS
 SELECT w.workshop_id,
        w.wname,
-       COUNT(DISTINCT e.eid) FILTER (WHERE e.status = 'listed')                                         AS total_equipment,
-       COUNT(DISTINCT e.eid) FILTER (WHERE e.status = 'listed' AND e.operational_status = 'operational') AS available_equipment,
-       COUNT(DISTINCT e.eid) FILTER (WHERE b.status = 'accepted' AND now() BETWEEN b.start_time AND b.end_time) AS rented_equipment,
-       COUNT(DISTINCT e.eid) FILTER (WHERE e.status = 'listed' AND e.operational_status = 'maintenance') AS in_maintenance_equipment,
-       COUNT(DISTINCT b.booking_id) FILTER (WHERE b.status = 'completed')                               AS completed_bookings,
-       COUNT(DISTINCT b.booking_id) FILTER (WHERE b.status = 'pending')                                 AS pending_requests
-FROM workshops w
-LEFT JOIN equipment e ON e.workshop_id = w.workshop_id
-LEFT JOIN bookings b  ON b.eid = e.eid
-GROUP BY w.workshop_id, w.wname;
+       (SELECT COUNT(*) FROM equipment e
+         WHERE e.workshop_id = w.workshop_id AND e.status = 'listed')        AS total_equipment,
+       (SELECT COUNT(*) FROM equipment e
+         WHERE e.workshop_id = w.workshop_id AND e.status = 'listed'
+           AND e.operational_status = 'operational')                         AS available_equipment,
+       (SELECT COUNT(DISTINCT b.eid) FROM bookings b JOIN equipment e ON e.eid = b.eid
+         WHERE e.workshop_id = w.workshop_id AND b.status = 'accepted'
+           AND CURRENT_TIMESTAMP BETWEEN b.start_time AND b.end_time)        AS rented_equipment,
+       (SELECT COUNT(*) FROM equipment e
+         WHERE e.workshop_id = w.workshop_id AND e.status = 'listed'
+           AND e.operational_status = 'maintenance')                         AS in_maintenance_equipment,
+       (SELECT COUNT(*) FROM bookings b JOIN equipment e ON e.eid = b.eid
+         WHERE e.workshop_id = w.workshop_id AND b.status = 'completed')     AS completed_bookings,
+       (SELECT COUNT(*) FROM bookings b JOIN equipment e ON e.eid = b.eid
+         WHERE e.workshop_id = w.workshop_id AND b.status = 'pending')       AS pending_requests
+FROM workshops w;

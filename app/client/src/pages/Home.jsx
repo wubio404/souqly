@@ -1,6 +1,17 @@
 import { Link } from 'react-router';
 import { useAuth } from '../auth.jsx';
+import {
+  CartIcon,
+  ClockIcon,
+  GearIcon,
+  MapPinIcon,
+  ShieldIcon,
+  StoreIcon,
+  TruckIcon,
+  UserIcon,
+} from '../components/Icons.jsx';
 import { nav, userTypeLabel } from '../components/Layout.jsx';
+import useTitle from '../useTitle.js';
 
 const intro = {
   buyer: 'Browse local brands, place orders and track deliveries.',
@@ -9,19 +20,47 @@ const intro = {
   admin: 'Manage users, complaints, listings and platform reports.',
 };
 
+const iconFor = (to) => {
+  if (to.includes('cart')) return <CartIcon size={19} />;
+  if (to.includes('profile')) return <MapPinIcon size={19} />;
+  if (to.includes('orders')) return <TruckIcon size={19} />;
+  if (to.includes('brands')) return <StoreIcon size={19} />;
+  if (to.includes('equipment') || to.includes('workshops')) return <GearIcon size={19} />;
+  if (to.includes('availability') || to.includes('bookings')) return <ClockIcon size={19} />;
+  if (to.includes('admin')) return <ShieldIcon size={19} />;
+  return <UserIcon size={19} />;
+};
+
 export default function Home() {
+  useTitle('Home');
   const { user } = useAuth();
+
   return (
     <section>
-      <div className="hero">
-        <h1>Welcome back, {user.fname}</h1>
-        <p>{userTypeLabel[user.user_type]} · {intro[user.user_type]}</p>
+      <div className="home-welcome">
+        <div>
+          <div className="home-welcome-meta">
+            <span className={`role-pill ${user.user_type}`}>
+              {userTypeLabel[user.user_type]}
+            </span>
+          </div>
+          <h1 tabIndex={-1}>Welcome back, {user.fname}</h1>
+          <p className="muted" style={{ marginBottom: 0 }}>{intro[user.user_type]}</p>
+        </div>
       </div>
-      <div className="grid">
+
+      <div className="dash-grid">
         {nav[user.user_type].map(([to, label, text]) => (
-          <Link key={to} to={to} className="card action">
-            <strong>{label}</strong>
-            <span className="muted">{text}</span>
+          <Link key={to} to={to} className={`dash-card ${user.user_type}`}>
+            <div className="dash-card-inner">
+              <div className={`role-badge-icon ${user.user_type}`}>
+                {iconFor(to)}
+              </div>
+              <div className="dash-card-text">
+                <h3>{label}</h3>
+                <p className="dash-card-desc muted caption">{text}</p>
+              </div>
+            </div>
           </Link>
         ))}
       </div>

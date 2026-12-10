@@ -6,9 +6,23 @@ async function request(method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
+  const text = await res.text();
+  let data = {};
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = {};
+    }
+  }
   if (!res.ok) {
-    const err = new Error(data.details?.join('\n') || data.error || 'Request failed');
+    const message =
+      (Array.isArray(data.details) && data.details.length ? data.details.join('\n') : '') ||
+      data.error ||
+      data.message ||
+      (text && !text.trim().startsWith('<') ? text.trim() : '') ||
+      `Request failed (${res.status})`;
+    const err = new Error(message);
     err.status = res.status;
     throw err;
   }

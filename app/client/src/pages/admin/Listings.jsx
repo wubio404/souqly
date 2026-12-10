@@ -1,73 +1,199 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
-import { PageHead } from '../../components/Page.jsx';
+import { AlertIcon, SearchIcon, StoreIcon } from '../../components/Icons.jsx';
+import { Empty, PageHead } from '../../components/Page.jsx';
+import Placeholder from '../../components/Placeholder.jsx';
+import useTitle from '../../useTitle.js';
 import { act, money, useLoad } from '../../util.js';
 
 export default function Listings() {
+  useTitle('Listings');
   const [tab, setTab] = useState('products');
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
-  const [products, loadProducts] = useLoad(tab === 'products' && `/admin/products?q=${encodeURIComponent(search)}`);
-  const [equipment, loadEquipment] = useLoad(tab === 'machines' && `/admin/equipment?q=${encodeURIComponent(search)}`);
+  const [products, loadProducts, prodError] = useLoad(tab === 'products' && `/admin/products?q=${encodeURIComponent(search)}`);
+  const [equipment, loadEquipment, equipError] = useLoad(tab === 'machines' && `/admin/equipment?q=${encodeURIComponent(search)}`);
 
-  const setListed = (p, is_listed) => act(() => api.patch(`/admin/products/${p.pid}`, { is_listed }), loadProducts);
-  const setStatus = (e, status) => act(() => api.patch(`/admin/equipment/${e.eid}`, { status }), loadEquipment);
+  const setListed = (p, is_listed) =>
+    act(
+      () => api.patch(`/admin/products/${p.pid}`, { is_listed }),
+      loadProducts,
+      is_listed ? `${p.pname} relisted` : `${p.pname} unlisted`,
+    );
+
+  const setStatus = (e, status) =>
+    act(
+      () => api.patch(`/admin/equipment/${e.eid}`, { status }),
+      loadEquipment,
+      status === 'listed' ? `${e.model} relisted` : `${e.model} unlisted`,
+    );
+
+  const error = tab === 'products' ? prodError : equipError;
 
   return (
     <section>
       <PageHead title="Listings" sub="Unlist products or machines that break the rules." />
+
       <div className="tabs">
-        <button className={tab === 'products' ? 'on' : ''} onClick={() => setTab('products')}>Products</button>
-        <button className={tab === 'machines' ? 'on' : ''} onClick={() => setTab('machines')}>Machines</button>
+        <button type="button" className={tab === 'products' ? 'on' : ''} onClick={() => setTab('products')}>
+          Products
+        </button>
+        <button type="button" className={tab === 'machines' ? 'on' : ''} onClick={() => setTab('machines')}>
+          Machines
+        </button>
       </div>
-      <form className="toolbar" onSubmit={(e) => { e.preventDefault(); setSearch(q); }}>
-        <input placeholder={`Search ${tab}`} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button>Search</button>
+
+      <form
+        className="toolbar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearch(q);
+        }}
+      >
+        <div className="shop-search-inline">
+          <SearchIcon size={16} className="shop-search-ico" />
+          <input
+            type="search"
+            aria-label={`Search ${tab}`}
+            placeholder={`Search ${tab}`}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <button type="submit">Search</button>
       </form>
 
-      {tab === 'products' && (
-        <table>
-          <thead><tr><th>Product</th><th>Brand</th><th>Owner</th><th>Price</th><th>Stock</th><th>Status</th><th /></tr></thead>
-          <tbody>
-            {products?.map((p) => (
-              <tr key={p.pid}>
-                <td><strong>{p.pname}</strong><br /><small>{p.type}</small></td>
-                <td>{p.brand_name}</td>
-                <td>{p.owner_name}</td>
-                <td>{money(p.price)}</td>
-                <td>{p.stock_qty}</td>
-                <td><span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>{p.is_listed ? 'listed' : 'unlisted'}</span></td>
-                <td className="actions">
-                  {p.is_listed
-                    ? <button className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
-                    : <button className="link" onClick={() => setListed(p, true)}>Relist</button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {error && (
+        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+          <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{error}</span>
+        </div>
       )}
 
-      {tab === 'machines' && (
-        <table>
-          <thead><tr><th>Machine</th><th>Workshop</th><th>Owner</th><th>Rate</th><th>Status</th><th /></tr></thead>
-          <tbody>
-            {equipment?.map((e) => (
-              <tr key={e.eid}>
-                <td><strong>{e.model}</strong><br /><small>{e.type_name} · {e.operational_status.replaceAll('_', ' ')}</small></td>
-                <td>{e.wname}, {e.city}</td>
-                <td>{e.owner_name}</td>
-                <td>{money(e.renting_price_per_hour)} / h</td>
-                <td><span className={`badge ${e.status}`}>{e.status}</span></td>
-                <td className="actions">
-                  {e.status === 'listed'
-                    ? <button className="link danger" onClick={() => setStatus(e, 'removed')}>Unlist</button>
-                    : <button className="link" onClick={() => setStatus(e, 'listed')}>Relist</button>}
-                </td>
+      {tab === 'products' && !products && !prodError && <div className="skeleton" style={{ height: 220 }} />}
+
+      {tab === 'products' && products?.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Brand</th>
+                <th>Owner</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p.pid}>
+                  <td>
+                    <div className="table-item-cell">
+                      <div className="thumb-44">
+                        <Placeholder name={p.type || p.pname} kind="product" ratio="1/1" compact />
+                      </div>
+                      <div>
+                        <strong>{p.pname}</strong>
+                        {p.type && (
+                          <>
+                            <br />
+                            <small>{p.type}</small>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td>{p.brand_name}</td>
+                  <td>{p.owner_name}</td>
+                  <td className="mono">{money(p.price)}</td>
+                  <td className="mono">{p.stock_qty}</td>
+                  <td>
+                    <span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>
+                      {p.is_listed ? 'listed' : 'unlisted'}
+                    </span>
+                  </td>
+                  <td className="actions">
+                    {p.is_listed ? (
+                      <button type="button" className="danger-outline small" onClick={() => setListed(p, false)}>
+                        Unlist
+                      </button>
+                    ) : (
+                      <button type="button" className="secondary small" onClick={() => setListed(p, true)}>
+                        Relist
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'products' && products && !products.length && (
+        <Empty icon={<StoreIcon size={22} />} title="No products found">
+          No listed or unlisted products matched your search.
+        </Empty>
+      )}
+
+      {tab === 'machines' && !equipment && !equipError && <div className="skeleton" style={{ height: 220 }} />}
+
+      {tab === 'machines' && equipment?.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Machine</th>
+                <th>Workshop</th>
+                <th>Owner</th>
+                <th>Rate</th>
+                <th>Status</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {equipment.map((e) => (
+                <tr key={e.eid}>
+                  <td>
+                    <div className="table-item-cell">
+                      <div className="thumb-44">
+                        <Placeholder name={e.type_name || e.model} kind="machine" ratio="1/1" compact />
+                      </div>
+                      <div>
+                        <strong>{e.model}</strong>
+                        <br />
+                        <small>{e.type_name} · {e.operational_status.replaceAll('_', ' ')}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{e.wname}, {e.city}</td>
+                  <td>{e.owner_name}</td>
+                  <td className="mono">{money(e.renting_price_per_hour)} / h</td>
+                  <td><span className={`badge ${e.status}`}>{e.status}</span></td>
+                  <td className="actions">
+                    {e.status === 'listed' ? (
+                      <button type="button" className="danger-outline small" onClick={() => setStatus(e, 'removed')}>
+                        Unlist
+                      </button>
+                    ) : (
+                      <button type="button" className="secondary small" onClick={() => setStatus(e, 'listed')}>
+                        Relist
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'machines' && equipment && !equipment.length && (
+        <Empty icon={<StoreIcon size={22} />} title="No machines found">
+          No machines matched your search.
+        </Empty>
       )}
     </section>
   );

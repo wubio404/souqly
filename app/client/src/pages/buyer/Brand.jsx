@@ -1,54 +1,215 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '../../auth.jsx';
-import { Empty, PageHead, Thumb } from '../../components/Page.jsx';
-import { cart, money, stars, useLoad } from '../../util.js';
+import { CardSkeleton, ProductCard } from '../../components/Cards.jsx';
+import { FilterRail, FilterSection, ResultsBar } from '../../components/FilterRail.jsx';
+import { AlertIcon, ArrowLeftIcon, CartIcon } from '../../components/Icons.jsx';
+import { Empty, Modal } from '../../components/Page.jsx';
+import PriceTag from '../../components/PriceTag.jsx';
+import Stars from '../../components/Stars.jsx';
+import useTitle from '../../useTitle.js';
+import { cart, useLoad } from '../../util.js';
 
 export default function Brand() {
   const { id } = useParams();
   const { user } = useAuth();
   const [brand, , error] = useLoad(`/catalog/brands/${id}`);
-  const [added, setAdded] = useState(null);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!brand) return null;
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [selectedTypes, setSelectedTypes] = useState([]);
+  const [sort, setSort] = useState('featured');
+  const [detail, setDetail] = useState(null);
 
-  const add = (e, p) => {
-    e.preventDefault();
-    cart.add(p, brand.brand_name, Number(new FormData(e.currentTarget).get('qty')));
-    setAdded(p.pid);
+  useTitle(brand?.brand_name || 'Brand');
+
+  const productTypes = useMemo(() => {
+    if (!brand?.products) return [];
+    return [...new Set(brand.products.map((p) => p.type).filter(Boolean))].sort();
+  }, [brand]);
+
+  const filtered = useMemo(() => {
+    if (!brand?.products) return [];
+    let list = brand.products.filter((p) => {
+      if (inStockOnly && Number(p.stock_qty) <= 0) return false;
+      if (minPrice !== '' && Number(p.price) < Number(minPrice)) return false;
+      if (maxPrice !== '' && Number(p.price) > Number(maxPrice)) return false;
+      if (selectedTypes.length && !selectedTypes.includes(p.type)) return false;
+      return true;
+    });
+    if (sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price);
+    if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
+    if (sort === 'name') list = [...list].sort((a, b) => a.pname.localeCompare(b.pname));
+    return list;
+  }, [brand, inStockOnly, minPrice, maxPrice, selectedTypes, sort]);
+
+  const hasFilters = inStockOnly || minPrice !== '' || maxPrice !== '' || selectedTypes.length > 0;
+  const resetFilters = () => {
+    setInStockOnly(false);
+    setMinPrice('');
+    setMaxPrice('');
+    setSelectedTypes([]);
   };
+
+  const toggleType = (t) => {
+    setSelectedTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
+  };
+
+  if (error) {
+    return (
+      <div className="alert-error" role="alert">
+        <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+        <span>{error}</span>
+      </div>
+    );
+  }
+
+  if (!brand) return <CardSkeleton count={6} ratio="1/1" />;
+
+  const canBuy = user?.user_type === 'buyer';
+  const isGuest = !user;
 
   return (
     <section>
-      <Link to="/brands" className="back">← All brands</Link>
-      <PageHead title={brand.brand_name} sub={`${brand.description ?? ''} · ${stars(brand.avg_rating)} · by ${brand.owner_name}`}>
-        {user?.user_type === 'buyer' && <Link to="/cart" className="button ghost">View cart</Link>}
-      </PageHead>
-      <div className="grid">
-        {brand.products.map((p) => (
-          <div key={p.pid} className="tile">
-            <Thumb name={p.pname} />
-            <div className="body">
-              <h3>{p.pname}</h3>
-              <small>{p.type}{p.weight ? ` · ${p.weight} kg` : ''}</small>
-              <p className="muted">{p.description}</p>
-              <p><span className="price">{money(p.price)}</span> <small>{p.stock_qty > 0 ? `· ${p.stock_qty} in stock` : ''}</small></p>
-            </div>
-            <div className="foot">
-              {p.stock_qty === 0 && <span className="badge cancelled">Out of stock</span>}
-              {user?.user_type === 'buyer' && p.stock_qty > 0 && (
-                <form className="inline" onSubmit={(e) => add(e, p)}>
-                  <input name="qty" type="number" min="1" max={p.stock_qty} defaultValue="1" />
-                  <button>{added === p.pid ? 'Added ✓' : 'Add to cart'}</button>
-                </form>
-              )}
-              {!user && <Link to="/login">Log in to buy</Link>}
-            </div>
+      <Link to="/brands" className="back">
+        <ArrowLeftIcon size={15} /> All brands
+      </Link>
+
+      <div className="storefront-header">
+        <div>
+          <h1 tabIndex={-1}>{brand.brand_name}</h1>
+          {brand.description && <p className="muted">{brand.description}</p>}
+          <div className="storefront-meta">
+            <Stars rating={brand.avg_rating} />
+            <span className="muted caption">by {brand.owner_name}</span>
+            <span className="pill-neutral mono">{brand.products.length} products</span>
           </div>
-        ))}
+        </div>
+        {canBuy && (
+          <Link to="/cart" className="button secondary">
+            <CartIcon size={16} /> View cart
+          </Link>
+        )}
       </div>
-      {!brand.products.length && <Empty>This brand has no products yet.</Empty>}
+
+      <div className="shop-layout">
+        <FilterRail hasActive={hasFilters} onReset={resetFilters}>
+          <FilterSection title="Availability">
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={inStockOnly}
+                onChange={(e) => setInStockOnly(e.target.checked)}
+              />
+              <span>In stock only</span>
+            </label>
+          </FilterSection>
+
+          <FilterSection title="Price (EGP)">
+            <div className="row" style={{ gap: '0.5rem' }}>
+              <input
+                type="number"
+                min="0"
+                placeholder="Min"
+                aria-label="Minimum price"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+              />
+              <input
+                type="number"
+                min="0"
+                placeholder="Max"
+                aria-label="Maximum price"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+              />
+            </div>
+          </FilterSection>
+
+          {productTypes.length > 0 && (
+            <FilterSection title="Product type">
+              {productTypes.map((t) => (
+                <label key={t} className="check-row">
+                  <input
+                    type="checkbox"
+                    checked={selectedTypes.includes(t)}
+                    onChange={() => toggleType(t)}
+                  />
+                  <span>{t}</span>
+                </label>
+              ))}
+            </FilterSection>
+          )}
+        </FilterRail>
+
+        <div>
+          <ResultsBar
+            count={filtered.length}
+            noun="products"
+            sort={sort}
+            onSortChange={setSort}
+            sortOptions={[
+              ['featured', 'Featured'],
+              ['price-asc', 'Price: Low to High'],
+              ['price-desc', 'Price: High to Low'],
+              ['name', 'Name: A to Z'],
+            ]}
+          />
+
+          {filtered.length > 0 ? (
+            <div className="market-grid">
+              {filtered.map((p) => (
+                <ProductCard
+                  key={p.pid}
+                  product={p}
+                  brandName={brand.brand_name}
+                  canBuy={canBuy}
+                  isGuest={isGuest}
+                  onSelect={setDetail}
+                  onAdd={(item, qty) => cart.add(item, brand.brand_name, qty)}
+                />
+              ))}
+            </div>
+          ) : (
+            <Empty
+              title={brand.products.length ? 'No products match your filters.' : 'This brand has no products yet.'}
+              action={
+                hasFilters && (
+                  <button type="button" className="secondary" onClick={resetFilters}>
+                    Clear filters
+                  </button>
+                )
+              }
+            >
+              {brand.products.length
+                ? 'Try clearing price limits or category checkboxes.'
+                : 'Check back soon for new small-batch releases.'}
+            </Empty>
+          )}
+        </div>
+      </div>
+
+      {detail && (
+        <Modal title={detail.pname} onClose={() => setDetail(null)}>
+          <div style={{ display: 'grid', gap: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <PriceTag value={detail.price} size="lg" />
+              <span className={`badge ${detail.stock_qty <= 0 ? 'removed' : detail.stock_qty <= 5 ? 'pending' : 'available'}`}>
+                {detail.stock_qty <= 0 ? 'Out of stock' : `${detail.stock_qty} in stock`}
+              </span>
+            </div>
+            {(detail.type || detail.weight) && (
+              <p className="muted caption" style={{ margin: 0 }}>
+                {[detail.type && `Category: ${detail.type}`, detail.weight && `Weight: ${detail.weight} kg`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
+            <p style={{ margin: 0 }}>{detail.description || 'No description provided.'}</p>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

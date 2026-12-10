@@ -1,77 +1,301 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../../api.js';
-import { Field, Form } from '../../components/Form.jsx';
-import { Empty, PageHead } from '../../components/Page.jsx';
-import { hm, methods, money, stars, useLoad, when } from '../../util.js';
+import { AlertIcon, ArrowLeftIcon, ClockIcon, MapPinIcon } from '../../components/Icons.jsx';
+import { Empty } from '../../components/Page.jsx';
+import Placeholder from '../../components/Placeholder.jsx';
+import PriceTag from '../../components/PriceTag.jsx';
+import Stars from '../../components/Stars.jsx';
+import { toast } from '../../toast.js';
+import useTitle from '../../useTitle.js';
+import { hm, methods, useLoad } from '../../util.js';
+
+function dayKey(isoStr) {
+  const d = new Date(isoStr);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function dayParts(isoStr) {
+  const d = new Date(isoStr);
+  return {
+    weekday: d.toLocaleDateString([], { weekday: 'short' }),
+    date: d.toLocaleDateString([], { month: 'short', day: 'numeric' }),
+  };
+}
+
+function timeRange(startIso, endIso) {
+  const opts = { hour: '2-digit', minute: '2-digit', hour12: false };
+  return `${new Date(startIso).toLocaleTimeString([], opts)}–${new Date(endIso).toLocaleTimeString([], opts)}`;
+}
 
 export default function BookEquipment() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [e, , error] = useLoad(`/catalog/equipment/${id}`);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [selectedDay, setSelectedDay] = useState('');
+  const [fromIdx, setFromIdx] = useState(null);
+  const [toIdx, setToIdx] = useState(null);
+  const [method, setMethod] = useState(methods[0][0]);
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState('');
 
-  if (error) return <p className="error">{error}</p>;
-  if (!e) return null;
+  useTitle(e?.model || 'Book machine');
 
-  const slots = e.slots;
-  const ends = [];
-  if (from !== '') {
-    for (let j = Number(from); j < slots.length; j++) {
-      if (j > Number(from) && slots[j].start_time !== slots[j - 1].end_time) break;
-      ends.push(j);
+  const slots = e?.slots || [];
+
+  const days = useMemo(() => {
+    const map = new Map();
+    slots.forEach((s, index) => {
+      const k = dayKey(s.start_time);
+      if (!map.has(k)) map.set(k, { key: k, ...dayParts(s.start_time), items: [] });
+      map.get(k).items.push({ ...s, index });
+    });
+    return [...map.values()];
+  }, [slots]);
+
+  const activeDayKey = selectedDay && days.some((d) => d.key === selectedDay)
+    ? selectedDay
+    : days[0]?.key || '';
+
+  const activeDaySlots = days.find((d) => d.key === activeDayKey)?.items || [];
+
+  // Contiguous run allowed from fromIdx
+  const contiguousMax = useMemo(() => {
+    if (fromIdx == null) return -1;
+    let end = fromIdx;
+    for (let j = fromIdx + 1; j < slots.length; j++) {
+      if (slots[j].start_time !== slots[j - 1].end_time) break;
+      end = j;
     }
-  }
-  const hours = from !== '' && to !== '' ? (new Date(slots[to].end_time) - new Date(slots[from].start_time)) / 36e5 : 0;
+    return end;
+  }, [fromIdx, slots]);
 
-  const book = async (v) => {
-    if (from === '' || to === '') throw new Error('Choose a start and an end time');
-    await api.post('/bo/bookings', { eid: e.eid, start_time: slots[from].start_time, end_time: slots[to].end_time, method: v.method });
-    navigate('/bo/bookings');
+  const clickSlot = (idx) => {
+    setFormError('');
+    if (fromIdx == null) {
+      setFromIdx(idx);
+      setToIdx(idx);
+      return;
+    }
+    if (idx === fromIdx && toIdx === fromIdx) {
+      setFromIdx(null);
+      setToIdx(null);
+      return;
+    }
+    if (idx >= fromIdx && idx <= contiguousMax) {
+      setToIdx(idx);
+    } else {
+      setFromIdx(idx);
+      setToIdx(idx);
+    }
   };
+
+  const hours = fromIdx != null && toIdx != null
+    ? (new Date(slots[toIdx].end_time) - new Date(slots[fromIdx].start_time)) / 36e5
+    : 0;
+
+  const book = async (ev) => {
+    ev.preventDefault();
+    setFormError('');
+    if (fromIdx == null || toIdx == null) {
+      setFormError('Choose a start and an end slot.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post('/bo/bookings', {
+        eid: e.eid,
+        start_time: slots[fromIdx].start_time,
+        end_time: slots[toIdx].end_time,
+        method,
+      });
+      toast.success('Machine booked');
+      navigate('/bo/bookings');
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (error) {
+    return (
+      <div className="alert-error" role="alert">
+        <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+        <span>{error}</span>
+      </div>
+    );
+  }
+
+  if (!e) return <div className="skeleton" style={{ height: 320 }} />;
 
   return (
     <section>
-      <Link to="/equipment" className="back">← Find machines</Link>
-      <PageHead title={e.model} sub={`${e.type_name} · ${e.condition} condition · ${stars(e.avg_rating)}`} />
-      <div className="split">
-        <div className="card">
-          <h3>About this machine</h3>
-          {e.description && <p>{e.description}</p>}
-          <p><span className="price">{money(e.renting_price_per_hour)}</span> per hour · booked in blocks of {e.minimum_time_slot} minutes</p>
-          {e.capabilities.length > 0 && (
-            <>
-              <h3 style={{ marginTop: '1rem' }}>Jobs it can do</h3>
-              {e.capabilities.map((c) => <p key={c.operation + c.material}>{c.operation} · {c.material} <small className="muted">({c.units_per_hour} per hour)</small></p>)}
-            </>
+      <Link to="/equipment" className="back">
+        <ArrowLeftIcon size={15} /> Find machines
+      </Link>
+
+      <div className="booking-layout">
+        <div className="booking-main">
+          <Placeholder name={e.type_name || e.model} kind="machine" ratio="16/10" label={e.type_name} />
+
+          <div>
+            <div className="pill-group" style={{ marginBottom: '0.5rem' }}>
+              {e.type_name && <span className="pill-neutral">{e.type_name}</span>}
+              {e.condition && <span className="pill-neutral">{e.condition} condition</span>}
+            </div>
+            <h1 tabIndex={-1}>{e.model}</h1>
+            <div style={{ marginTop: '0.5rem' }}>
+              <Stars rating={e.avg_rating} />
+            </div>
+            {e.description && <p style={{ marginTop: '0.85rem' }}>{e.description}</p>}
+          </div>
+
+          {e.capabilities?.length > 0 && (
+            <div className="card" style={{ margin: 0 }}>
+              <h2 style={{ margin: '0 0 0.85rem', fontSize: '1.2rem' }}>Jobs it can do</h2>
+              <div className="table-wrap" style={{ marginBottom: 0 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Operation</th>
+                      <th>Material</th>
+                      <th>Units / hour</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {e.capabilities.map((c) => (
+                      <tr key={c.operation + c.material}>
+                        <td><strong>{c.operation}</strong></td>
+                        <td>{c.material}</td>
+                        <td className="mono">{c.units_per_hour}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
-          <h3 style={{ marginTop: '1rem' }}>Workshop</h3>
-          <p><strong>{e.wname}</strong> · run by {e.workshop_owner_name}</p>
-          <p className="muted">{e.street}, {e.city}, {e.governorate}</p>
-          <p className="muted">{e.working_days}, {hm(e.open_time)}–{hm(e.close_time)}</p>
+
+          <div className="card" style={{ margin: 0 }}>
+            <h2 style={{ margin: '0 0 0.65rem', fontSize: '1.2rem' }}>Workshop</h2>
+            <p style={{ margin: '0 0 0.25rem' }}>
+              <strong>{e.wname}</strong> · run by {e.workshop_owner_name}
+            </p>
+            <p className="machine-loc muted" style={{ margin: '0.2rem 0' }}>
+              <MapPinIcon size={15} /> {e.street}, {e.city}, {e.governorate}
+            </p>
+            <p className="machine-loc muted" style={{ margin: '0.2rem 0' }}>
+              <ClockIcon size={15} /> {e.working_days}, {hm(e.open_time)}–{hm(e.close_time)}
+            </p>
+          </div>
         </div>
 
-        <div className="card">
-          <h3>Book this machine</h3>
-          {!slots.length && <Empty>No free time published yet.</Empty>}
-          {slots.length > 0 && (
-            <Form submitLabel="Book and pay" onSubmit={book}>
-              <Field
-                label="From"
-                value={from}
-                onChange={(ev) => { setFrom(ev.target.value); setTo(ev.target.value); }}
-                options={[['', 'Choose start'], ...slots.map((s, i) => [String(i), when(s.start_time)])]}
-              />
-              <Field
-                label="Until"
-                value={to}
-                onChange={(ev) => setTo(ev.target.value)}
-                options={[['', 'Choose end'], ...ends.map((j) => [String(j), when(slots[j].end_time)])]}
-              />
-              <Field label="Pay with" name="method" options={methods} />
-              {hours > 0 && <p>{hours} hours · <span className="price">{money(hours * e.renting_price_per_hour)}</span></p>}
-            </Form>
+        <div className="booking-card">
+          <div>
+            <PriceTag value={e.renting_price_per_hour} unit="/ hour" size="lg" />
+            <div className="muted caption" style={{ marginTop: '0.2rem' }}>
+              Booked in {e.minimum_time_slot}-minute blocks
+            </div>
+          </div>
+
+          {!slots.length ? (
+            <Empty icon={<ClockIcon size={20} />} title="No published slots">
+              This workshop has not opened free hours for this machine yet.
+            </Empty>
+          ) : (
+            <form onSubmit={book} style={{ display: 'grid', gap: '1rem' }}>
+              <div className="field">
+                <span className="field-label">Select day</span>
+                <div className="day-strip" role="tablist" aria-label="Available days">
+                  {days.map((d) => (
+                    <button
+                      key={d.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={d.key === activeDayKey}
+                      className={`day-btn ${d.key === activeDayKey ? 'active' : ''}`}
+                      onClick={() => setSelectedDay(d.key)}
+                    >
+                      <span style={{ fontSize: '0.72rem', opacity: 0.8 }}>{d.weekday}</span>
+                      <strong>{d.date}</strong>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="field">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="field-label">Select contiguous slots</span>
+                  {fromIdx != null && (
+                    <button
+                      type="button"
+                      className="link caption"
+                      onClick={() => { setFromIdx(null); setToIdx(null); }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+                <div className="slot-grid">
+                  {activeDaySlots.map((s) => {
+                    const selected = fromIdx != null && s.index >= fromIdx && s.index <= toIdx;
+                    const disabled = fromIdx != null && s.index > contiguousMax;
+                    return (
+                      <button
+                        key={s.start_time}
+                        type="button"
+                        disabled={disabled}
+                        aria-pressed={selected}
+                        className={`slot-pill ${selected ? 'selected' : ''}`}
+                        onClick={() => clickSlot(s.index)}
+                      >
+                        {timeRange(s.start_time, s.end_time)}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="field-hint">
+                  Pick a start slot, then click a later contiguous slot to extend your booking.
+                </span>
+              </div>
+
+              {hours > 0 && (
+                <div className="cost-box">
+                  <span className="mono caption">{hours} {hours === 1 ? 'hour' : 'hours'}</span>
+                  <PriceTag value={hours * e.renting_price_per_hour} size="md" />
+                </div>
+              )}
+
+              <div className="field">
+                <span className="field-label">Pay with</span>
+                <div className="pay-methods" role="radiogroup" aria-label="Payment method">
+                  {methods.map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      role="radio"
+                      aria-checked={method === val}
+                      className={`pay-card ${method === val ? 'selected' : ''}`}
+                      onClick={() => setMethod(val)}
+                    >
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {formError && (
+                <div className="alert-error" role="alert">
+                  <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              <button type="submit" className="full-width" disabled={busy || hours <= 0}>
+                {busy ? 'Booking…' : 'Book and pay'}
+              </button>
+            </form>
           )}
         </div>
       </div>

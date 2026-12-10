@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
+import { AlertIcon, EditIcon, GearIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
-import { act, money, stars, useLoad } from '../../util.js';
+import Placeholder from '../../components/Placeholder.jsx';
+import Stars from '../../components/Stars.jsx';
+import { toast } from '../../toast.js';
+import useTitle from '../../useTitle.js';
+import { act, money, useLoad } from '../../util.js';
 
 const conditions = [['new', 'New'], ['good', 'Good'], ['fair', 'Fair']];
 const opStatuses = [['operational', 'Working'], ['maintenance', 'In maintenance'], ['out_of_service', 'Out of service']];
@@ -14,36 +20,67 @@ function Jobs({ e, caps, reload }) {
 
   const add = async (v, form) => {
     await api.put(path(v.capability_id), { units_per_hour: Number(v.units_per_hour) });
+    toast.success('Job saved');
     form.reset();
     reload();
   };
 
   return (
     <div className="detail">
-      {e.capabilities.map((c) => (
-        <div key={c.capability_id} className="toolbar" style={{ margin: 0 }}>
-          <span style={{ flex: 1 }}>{c.operation} · {c.material} <small className="muted">({c.units_per_hour} per hour)</small></span>
-          <button className="link danger" onClick={() => act(() => api.del(path(c.capability_id)), reload)}>Remove</button>
+      {e.capabilities.length > 0 ? (
+        <div style={{ display: 'grid', gap: '0.5rem' }}>
+          {e.capabilities.map((c) => (
+            <div
+              key={c.capability_id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                padding: '0.6rem 0.85rem',
+                background: 'var(--bg)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+              }}
+            >
+              <span>
+                <strong>{c.operation}</strong> · {c.material}{' '}
+                <span className="muted caption mono">({c.units_per_hour} / hr)</span>
+              </span>
+              <button
+                type="button"
+                className="danger-outline small"
+                onClick={() => act(() => api.del(path(c.capability_id)), reload, 'Job removed')}
+              >
+                <TrashIcon size={13} /> Remove
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
-      {!e.capabilities.length && <p className="muted">No jobs yet. Add what this machine can make.</p>}
-      <Form submitLabel="Add job" onSubmit={add}>
-        <div className="row">
-          <Field label="Job" name="capability_id" options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? []} />
-          <Field label="Units per hour" name="units_per_hour" type="number" min="0.01" step="0.01" required />
-        </div>
-      </Form>
+      ) : (
+        <p className="muted caption">No jobs yet. Add what this machine can make.</p>
+      )}
+      <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
+        <Form submitLabel="Add job" onSubmit={add}>
+          <div className="row">
+            <Field label="Job" name="capability_id" options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? []} />
+            <Field label="Units per hour" name="units_per_hour" type="number" min="0.01" step="0.01" required />
+          </div>
+        </Form>
+      </div>
     </div>
   );
 }
 
 export default function Equipment() {
+  useTitle('My machines');
   const [list, load, error] = useLoad('/wo/equipment');
   const [workshops] = useLoad('/wo/workshops');
   const [types] = useLoad('/catalog/equipment-types');
   const [caps] = useLoad('/catalog/capabilities');
   const [editing, setEditing] = useState(null);
   const [jobsFor, setJobsFor] = useState(null);
+  const [confirmRemove, setConfirmRemove] = useState(null);
 
   const save = async (v) => {
     const body = {
@@ -53,14 +90,12 @@ export default function Equipment() {
       renting_price_per_hour: Number(v.renting_price_per_hour),
       minimum_time_slot: Number(v.minimum_time_slot),
     };
-    if (editing.eid) await api.put(`/wo/equipment/${editing.eid}`, body);
+    const isEdit = Boolean(editing.eid);
+    if (isEdit) await api.put(`/wo/equipment/${editing.eid}`, body);
     else await api.post('/wo/equipment', body);
+    toast.success(isEdit ? 'Machine updated' : 'Machine added');
     setEditing(null);
     load();
-  };
-
-  const remove = (e) => {
-    if (confirm(`Remove ${e.model} from your listings?`)) act(() => api.del(`/wo/equipment/${e.eid}`), load);
   };
 
   const jobsMachine = list?.find((e) => e.eid === jobsFor);
@@ -68,9 +103,20 @@ export default function Equipment() {
   return (
     <section>
       <PageHead title="My machines" sub="Set prices, condition and the jobs each machine can do.">
-        <button onClick={() => setEditing({})}>+ Add a machine</button>
+        <button type="button" onClick={() => setEditing({})}>
+          <PlusIcon size={16} /> Add a machine
+        </button>
       </PageHead>
-      {error && <p className="error">{error}</p>}
+
+      {error && (
+        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+          <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!list && !error && <div className="skeleton" style={{ height: 220 }} />}
+
       {editing && (
         <Modal title={editing.eid ? `Edit ${editing.model}` : 'New machine'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" onSubmit={save}>
@@ -91,34 +137,100 @@ export default function Equipment() {
           </Form>
         </Modal>
       )}
+
       {jobsMachine && (
         <Modal title={`Jobs ${jobsMachine.model} can do`} onClose={() => setJobsFor(null)}>
           <Jobs e={jobsMachine} caps={caps} reload={load} />
         </Modal>
       )}
-      {list?.length > 0 && (
-        <table>
-          <thead><tr><th>Machine</th><th>Workshop</th><th>Rate</th><th>Status</th><th>Rating</th><th>Jobs</th><th /></tr></thead>
-          <tbody>
-            {list.map((e) => (
-              <tr key={e.eid}>
-                <td><strong>{e.model}</strong><br /><small>{e.type_name} · {e.condition}</small></td>
-                <td>{e.wname}</td>
-                <td>{money(e.renting_price_per_hour)} / h<br /><small>min {e.minimum_time_slot} min</small></td>
-                <td><span className={`badge ${opBadge[e.operational_status]}`}>{opLabel[e.operational_status]}</span></td>
-                <td>{stars(e.avg_rating)}</td>
-                <td><small>{e.capabilities.map((c) => `${c.operation} · ${c.material}`).join(', ') || '—'}</small></td>
-                <td className="actions">
-                  <button className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
-                  <button className="link" onClick={() => setEditing(e)}>Edit</button>
-                  <button className="link danger" onClick={() => remove(e)}>Remove</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      {confirmRemove && (
+        <ConfirmDialog
+          title="Remove machine"
+          message={`Remove ${confirmRemove.model} from your listings?`}
+          confirmLabel="Remove"
+          onConfirm={() => act(() => api.del(`/wo/equipment/${confirmRemove.eid}`), load, 'Machine removed')}
+          onClose={() => setConfirmRemove(null)}
+        />
       )}
-      {list && !list.length && <Empty>No machines yet. Add your first one.</Empty>}
+
+      {list?.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Machine</th>
+                <th>Workshop</th>
+                <th>Rate</th>
+                <th>Status</th>
+                <th>Rating</th>
+                <th>Jobs</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((e) => (
+                <tr key={e.eid}>
+                  <td>
+                    <div className="table-item-cell">
+                      <div className="thumb-44">
+                        <Placeholder name={e.type_name || e.model} kind="machine" ratio="1/1" compact />
+                      </div>
+                      <div>
+                        <strong>{e.model}</strong>
+                        <br />
+                        <small>{e.type_name} · {e.condition}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{e.wname}</td>
+                  <td>
+                    <span className="mono">{money(e.renting_price_per_hour)} / h</span>
+                    <br />
+                    <small className="mono">min {e.minimum_time_slot} min</small>
+                  </td>
+                  <td>
+                    <span className={`badge ${opBadge[e.operational_status]}`}>{opLabel[e.operational_status]}</span>
+                  </td>
+                  <td><Stars rating={e.avg_rating} /></td>
+                  <td>
+                    {e.capabilities.length > 0 ? (
+                      <div className="pill-group">
+                        {e.capabilities.map((c) => (
+                          <span key={c.capability_id} className="pill-neutral">
+                            {c.operation} · {c.material}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
+                  <td className="actions">
+                    <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
+                    <button type="button" className="link" onClick={() => setEditing(e)}>
+                      <EditIcon size={13} /> Edit
+                    </button>
+                    <button type="button" className="link danger" onClick={() => setConfirmRemove(e)}>
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {list && !list.length && (
+        <Empty
+          icon={<GearIcon size={22} />}
+          title="No machines yet"
+          action={<button type="button" onClick={() => setEditing({})}><PlusIcon size={16} /> Add a machine</button>}
+        >
+          Add your first machine so business owners can book it.
+        </Empty>
+      )}
     </section>
   );
 }

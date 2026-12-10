@@ -1,0 +1,84 @@
+:root {
+  /* Core palette */
+  --bg: #F6F7F6;
+  --surface: #FFFFFF;
+  --surface-2: #ECEFED;
+  --surface-glass: rgba(255, 255, 255, 0.94);
+  --dark: #111815;
+  --dark-ink: #F6F7F6;
+  --dark-muted: #A7B3AD;
+  --dark-border: rgba(246, 247, 246, 0.14);
+  --ink: #121A16;
+  --muted: #52605A;
+  --border: #DDE2DF;
+  --border-strong: #C1CAC5;
+
+  /* Primary Deep Forest Green */
+  --accent: #1B4332;
+  --accent-hover: #122E22;
+  --accent-soft: #EAF3EE;
+  --on-accent: #FFFFFF;
+
+  /* Role accents */
+  --role-buyer: #1B4332;
+  --role-buyer-soft: #EAF3EE;
+  --role-brand: #1E3A5F;
+  --role-brand-soft: #EDF2F8;
+  --role-workshop: #5C4128;
+  --role-workshop-soft: #F4EFEA;
+  --role-admin: #334155;
+  --role-admin-soft: #EEF2F6;
+
+  /* Semantic status */
+  --ok: #155E43;
+  --ok-bg: #E7F5EE;
+  --ok-border: #B5E0CB;
+  --warn: #8A4B08;
+  --warn-bg: #FEF4E2;
+  --warn-border: #F5D59B;
+  --danger: #9B1C2E;
+  --danger-bg: #FDECEF;
+  --danger-border: #F4BEC7;
+  --info: #334155;
+  --info-bg: #EEF2F6;
+  --info-border: #CBD5E1;
+
+  --star: #C98A1B;
+  --link: #1B4332;
+
+  /* Placeholder studio palettes */
+  --ph-moss: #EDF1EE;
+  --ph-moss-ink: #1B4332;
+  --ph-sage: #E8EFEA;
+  --ph-sage-ink: #244F3B;
+  --ph-slate: #E9EEF4;
+  --ph-slate-ink: #1E3A5F;
+  --ph-sand: #EFECE6;
+  --ph-sand-ink: #5C4128;
+  --ph-stone: #ECEEEF;
+  --ph-stone-ink: #334155;
+
+  /* Effects & surfaces */
+  --backdrop: rgba(17, 24, 21, 0.48);
+  --focus-ring: 0 0 0 3px rgba(27, 67, 50, 0.22);
+  --skeleton-hi: #E1E6E3;
+  --dot-ink: rgba(18, 26, 22, 0.055);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(18, 26, 22, 0.05), 0 1px 3px rgba(18, 26, 22, 0.04);
+  --shadow-md: 0 4px 12px rgba(18, 26, 22, 0.07), 0 1px 3px rgba(18, 26, 22, 0.04);
+  --shadow-lg: 0 14px 32px rgba(18, 26, 22, 0.11), 0 4px 10px rgba(18, 26, 22, 0.05);
+
+  /* Motion & typography */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
