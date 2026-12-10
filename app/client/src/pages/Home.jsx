@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import {
-  ArrowRightIcon,
   CartIcon,
   ClockIcon,
   GearIcon,
@@ -52,16 +51,15 @@ export default function Home() {
 
       <div className="dash-grid">
         {nav[user.user_type].map(([to, label, text]) => (
-          <Link key={to} to={to} className="dash-card card-interactive">
-            <div className="dash-card-top">
+          <Link key={to} to={to} className={`dash-card ${user.user_type}`}>
+            <div className="dash-card-inner">
               <div className={`role-badge-icon ${user.user_type}`}>
                 {iconFor(to)}
               </div>
-              <ArrowRightIcon size={17} className="dash-card-arrow" />
-            </div>
-            <div>
-              <h3>{label}</h3>
-              <p className="muted caption" style={{ margin: 0 }}>{text}</p>
+              <div className="dash-card-text">
+                <h3>{label}</h3>
+                <p className="dash-card-desc muted caption">{text}</p>
+              </div>
             </div>
           </Link>
         ))}
