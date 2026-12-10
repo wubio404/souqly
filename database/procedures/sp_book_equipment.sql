@@ -25,6 +25,11 @@ BEGIN
     RAISE EXCEPTION 'Equipment is not available for booking';
   END IF;
 
+  -- A direct booking uses the machine's own price; a booking from an offer uses the offered price.
+  IF p_price_per_hour IS NULL THEN
+    p_price_per_hour := v_rate;
+  END IF;
+
   -- Every slot inside the chosen time must be free.
   IF EXISTS (SELECT * FROM availability_slots
              WHERE eid = p_eid AND start_time >= p_start AND end_time <= p_end
@@ -43,7 +48,7 @@ BEGIN
   END IF;
 
   INSERT INTO bookings (business_owner_id, eid, offer_id, start_time, end_time, price_per_hour)
-  VALUES (p_bo_id, p_eid, p_offer_id, p_start, p_end, COALESCE(p_price_per_hour, v_rate))
+  VALUES (p_bo_id, p_eid, p_offer_id, p_start, p_end, p_price_per_hour)
   RETURNING booking_id INTO v_booking_id;
 
   UPDATE availability_slots

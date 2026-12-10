@@ -13,10 +13,11 @@ LANGUAGE sql AS $$
          ROUND(p_quantity / ec.units_per_hour, 2),
          ROUND(p_quantity / ec.units_per_hour * e.renting_price_per_hour, 2),
          -- free hours = total length of the machine's available slots inside the desired window
-         ROUND(COALESCE((SELECT SUM(EXTRACT(EPOCH FROM s.end_time - s.start_time)) / 3600
-                           FROM availability_slots s
-                          WHERE s.eid = e.eid AND s.status = 'available'
-                            AND s.start_time >= p_desired_start AND s.end_time <= p_desired_end), 0), 2),
+         -- (NULL when the machine has no free slots in that window)
+         ROUND((SELECT SUM(EXTRACT(EPOCH FROM s.end_time - s.start_time)) / 3600
+                  FROM availability_slots s
+                 WHERE s.eid = e.eid AND s.status = 'available'
+                   AND s.start_time >= p_desired_start AND s.end_time <= p_desired_end), 2),
          er.avg_rating
   FROM equipment e
   JOIN equipment_capabilities ec ON ec.eid = e.eid

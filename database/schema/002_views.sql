@@ -3,7 +3,7 @@
 
 -- Product_Order.TotalPrice
 CREATE VIEW v_orders AS
-SELECT o.*, COALESCE(SUM(oi.qty * oi.unit_price), 0) AS total_price
+SELECT o.*, SUM(oi.qty * oi.unit_price) AS total_price
 FROM product_orders o
 LEFT JOIN order_items oi ON oi.order_id = o.order_id
 GROUP BY o.order_id;
