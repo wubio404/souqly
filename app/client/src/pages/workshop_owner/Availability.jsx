@@ -1,70 +1,160 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api } from '../../api.js';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
+import { AlertIcon, CheckIcon, ClockIcon, CloseIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
-import { act, useLoad, when } from '../../util.js';
+import { toast } from '../../toast.js';
+import useTitle from '../../useTitle.js';
+import { act, day, useLoad } from '../../util.js';
+
+const timeShort = (d) =>
+  new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function Availability() {
+  useTitle('Availability');
   const [list] = useLoad('/wo/equipment');
   const [eid, setEid] = useState('');
   const [slots, load, error] = useLoad(eid && `/wo/equipment/${eid}/slots`);
   const [msg, setMsg] = useState('');
+  const [confirmRemove, setConfirmRemove] = useState(null);
 
   const publish = async (v) => {
     const r = await api.post(`/wo/equipment/${eid}/slots`, v);
-    setMsg(`${r.created} time slots published.`);
+    const text = `${r.created} time slots published.`;
+    setMsg(text);
+    toast.success(text);
     load();
   };
+
+  const grouped = useMemo(() => {
+    if (!slots?.length) return [];
+    const map = new Map();
+    for (const s of slots) {
+      const dt = new Date(s.start_time);
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      if (!map.has(key)) map.set(key, { key, label: day(s.start_time), items: [] });
+      map.get(key).items.push(s);
+    }
+    return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
+  }, [slots]);
 
   return (
     <section>
       <PageHead title="Availability" sub="Publish when a machine is free. Business owners can only book published time." />
+
       <div className="toolbar">
-        <select value={eid} onChange={(e) => { setEid(e.target.value); setMsg(''); }}>
+        <select value={eid} onChange={(e) => { setEid(e.target.value); setMsg(''); }} aria-label="Choose a machine">
           <option value="">Choose a machine</option>
           {list?.map((e) => <option key={e.eid} value={e.eid}>{e.model} · {e.wname}</option>)}
         </select>
       </div>
-      {!eid && <Empty>Choose a machine to see and publish its free time.</Empty>}
+
+      {!eid && (
+        <Empty icon={<ClockIcon size={22} />} title="Select a machine">
+          Choose a machine above to view and publish its free time slots.
+        </Empty>
+      )}
+
       {eid && (
         <div className="split">
           <div>
-            {error && <p className="error">{error}</p>}
-            {slots?.length > 0 && (
-              <table>
-                <thead><tr><th>Starts</th><th>Ends</th><th>Status</th><th /></tr></thead>
-                <tbody>
-                  {slots.map((s) => (
-                    <tr key={s.slot_id}>
-                      <td>{when(s.start_time)}</td>
-                      <td>{when(s.end_time)}</td>
-                      <td><span className={`badge ${s.status}`}>{s.status}</span>{s.booked_by && <><br /><small>{s.booked_by}</small></>}</td>
-                      <td className="actions">
-                        {s.status === 'available' && <button className="link danger" onClick={() => act(() => api.del(`/wo/slots/${s.slot_id}`), load)}>Remove</button>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {error && (
+              <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+                <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{error}</span>
+              </div>
             )}
-            {slots && !slots.length && <Empty>No upcoming time published.</Empty>}
+
+            {!slots && !error && (
+              <div style={{ display: 'grid', gap: '0.75rem' }}>
+                <div className="skeleton" style={{ height: 96 }} />
+                <div className="skeleton" style={{ height: 96 }} />
+              </div>
+            )}
+
+            {grouped.length > 0 && (
+              <div>
+                <div className="toolbar" style={{ marginBottom: '0.85rem' }}>
+                  <span className="badge available">Available</span>
+                  <span className="badge booked">Booked</span>
+                </div>
+                {grouped.map((g) => (
+                  <div key={g.key} className="avail-day-group">
+                    <div className="avail-day-head">
+                      <span>{g.label}</span>
+                      <span className="muted caption mono">
+                        {g.items.filter((s) => s.status === 'available').length} free · {g.items.length} total
+                      </span>
+                    </div>
+                    <div className="avail-pills">
+                      {g.items.map((s) => {
+                        const booked = s.status !== 'available';
+                        return (
+                          <span key={s.slot_id} className={`avail-slot-pill ${booked ? 'booked' : ''}`}>
+                            <span>
+                              {timeShort(s.start_time)}–{timeShort(s.end_time)}
+                              {s.booked_by ? ` · ${s.booked_by}` : ''}
+                            </span>
+                            {!booked && (
+                              <button
+                                type="button"
+                                className="avail-slot-remove"
+                                aria-label={`Remove slot ${timeShort(s.start_time)} to ${timeShort(s.end_time)}`}
+                                onClick={() => setConfirmRemove(s)}
+                              >
+                                <CloseIcon size={12} />
+                              </button>
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {slots && !slots.length && (
+              <Empty icon={<ClockIcon size={22} />} title="No upcoming time published">
+                Use the publish form to add open hours for this machine.
+              </Empty>
+            )}
           </div>
+
           <div className="card">
             <h3>Publish free time</h3>
-            <p className="muted">Each day in the range is split into blocks of the machine's minimum booking time.</p>
-            {msg && <p className="success">{msg}</p>}
-            <Form submitLabel="Publish" onSubmit={publish}>
-              <div className="row">
-                <Field label="From date" name="from_date" type="date" required />
-                <Field label="To date" name="to_date" type="date" required />
+            <p className="muted caption">Each day in the range is split into blocks of the machine's minimum booking time.</p>
+            {msg && (
+              <div className="alert-success" role="status" style={{ marginTop: '0.75rem' }}>
+                <CheckIcon size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{msg}</span>
               </div>
-              <div className="row">
-                <Field label="Daily from" name="start_time" type="time" required defaultValue="09:00" />
-                <Field label="Daily until" name="end_time" type="time" required defaultValue="17:00" />
-              </div>
-            </Form>
+            )}
+            <div style={{ marginTop: '0.85rem' }}>
+              <Form submitLabel="Publish" onSubmit={publish}>
+                <div className="row">
+                  <Field label="From date" name="from_date" type="date" required />
+                  <Field label="To date" name="to_date" type="date" required />
+                </div>
+                <div className="row">
+                  <Field label="Daily from" name="start_time" type="time" required defaultValue="09:00" />
+                  <Field label="Daily until" name="end_time" type="time" required defaultValue="17:00" />
+                </div>
+              </Form>
+            </div>
           </div>
         </div>
+      )}
+
+      {confirmRemove && (
+        <ConfirmDialog
+          title="Remove time slot"
+          message={`Remove the free slot on ${day(confirmRemove.start_time)} (${timeShort(confirmRemove.start_time)}–${timeShort(confirmRemove.end_time)})?`}
+          confirmLabel="Remove slot"
+          onConfirm={() => act(() => api.del(`/wo/slots/${confirmRemove.slot_id}`), load, 'Slot removed')}
+          onClose={() => setConfirmRemove(null)}
+        />
       )}
     </section>
   );
