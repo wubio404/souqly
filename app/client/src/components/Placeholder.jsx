@@ -1,9 +1,9 @@
 const PALETTES = [
-  ['var(--ph-sand)', 'var(--ph-sand-ink)'],
-  ['var(--ph-clay)', 'var(--ph-clay-ink)'],
+  ['var(--ph-moss)', 'var(--ph-moss-ink)'],
   ['var(--ph-sage)', 'var(--ph-sage-ink)'],
   ['var(--ph-slate)', 'var(--ph-slate-ink)'],
-  ['var(--ph-lilac)', 'var(--ph-lilac-ink)'],
+  ['var(--ph-sand)', 'var(--ph-sand-ink)'],
+  ['var(--ph-stone)', 'var(--ph-stone-ink)'],
 ];
 
 function hashText(str = '') {

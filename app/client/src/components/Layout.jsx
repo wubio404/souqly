@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import { cart } from '../util.js';
-import { CartIcon, ChevronIcon, SearchIcon } from './Icons.jsx';
+import { CartIcon, ChevronIcon } from './Icons.jsx';
 
 export const userTypeLabel = {
   buyer: 'Buyer',
@@ -120,9 +120,7 @@ function AccountMenu({ user, onLogout }) {
 }
 
 function MarketShell({ user, onLogout }) {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [q, setQ] = useState('');
   const [cartCount, setCartCount] = useState(() =>
     cart.get().reduce((sum, item) => sum + (item.qty || 1), 0),
   );
@@ -139,12 +137,6 @@ function MarketShell({ user, onLogout }) {
     };
   }, []);
 
-  const search = (e) => {
-    e.preventDefault();
-    const term = q.trim();
-    navigate(term ? `/brands?q=${encodeURIComponent(term)}` : '/brands');
-  };
-
   const isLanding = !user && pathname === '/';
 
   return (
@@ -152,16 +144,6 @@ function MarketShell({ user, onLogout }) {
       <header className="market-header">
         <div className="market-header-inner">
           <Wordmark />
-          <form className="market-search" onSubmit={search} role="search">
-            <SearchIcon size={16} className="market-search-icon" />
-            <input
-              type="search"
-              aria-label="Search local brands"
-              placeholder="Search local brands..."
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </form>
           <nav className="market-nav" aria-label="Primary">
             <NavLink to="/brands" className="market-nav-link">Shop</NavLink>
             {user ? (

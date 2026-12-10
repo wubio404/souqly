@@ -7,17 +7,6 @@ import PriceTag from '../components/PriceTag.jsx';
 import Stars from '../components/Stars.jsx';
 import useTitle from '../useTitle.js';
 
-const FALLBACK_TYPES = [
-  'Laser cutting',
-  'CNC milling',
-  '3D printing',
-  'Embroidery',
-  'Welding',
-  'Woodworking',
-  'Metal fabrication',
-  'Textile printing',
-];
-
 const ROLES = [
   {
     key: 'buyer',
@@ -25,12 +14,6 @@ const ROLES = [
     icon: <UserIcon size={20} />,
     title: 'Shop local brands',
     promise: 'Discover independent Egyptian makers in one unified cart.',
-    bullets: [
-      'Browse storefronts by craft and category',
-      'Combine items from multiple brands in one checkout',
-      'Track delivery and rate completed orders',
-    ],
-    cta: 'Start shopping',
     to: '/signup?type=buyer',
   },
   {
@@ -39,12 +22,6 @@ const ROLES = [
     icon: <StoreIcon size={20} />,
     title: 'Run a brand',
     promise: 'Book workshop machines by the hour and sell your finished goods.',
-    bullets: [
-      'Search machines by capability, city and hourly rate',
-      'Post production job requests to receive workshop offers',
-      'Manage your storefronts, stock and customer orders',
-    ],
-    cta: 'Launch a brand',
     to: '/signup?type=business_owner',
   },
   {
@@ -53,54 +30,17 @@ const ROLES = [
     icon: <GearIcon size={20} />,
     title: 'List your workshop',
     promise: 'Turn idle machine hours into steady bookings from local brands.',
-    bullets: [
-      'Publish machines, supported jobs and hourly rates',
-      'Open bookable time slots on your own schedule',
-      'Respond to job requests and manage bookings cleanly',
-    ],
-    cta: 'List machines',
     to: '/signup?type=workshop_owner',
-  },
-];
-
-const STEPS = [
-  {
-    num: '01',
-    title: 'Workshops publish free hours',
-    body: 'Workshop owners list machines, supported operations and open hourly slots.',
-  },
-  {
-    num: '02',
-    title: 'Brands book or request jobs',
-    body: 'Brand owners reserve contiguous hours directly or invite offers for custom work.',
-  },
-  {
-    num: '03',
-    title: 'Goods hit storefronts',
-    body: 'Finished small-batch products go straight into local brand catalogs.',
-  },
-  {
-    num: '04',
-    title: 'Buyers order and rate',
-    body: 'Shoppers fill one cart across brands, pay and review delivered orders.',
   },
 ];
 
 export default function Landing() {
   useTitle('Make it, rent it, sell it');
-  const [types, setTypes] = useState(FALLBACK_TYPES);
   const [brands, setBrands] = useState(undefined);
   const [equipment, setEquipment] = useState(undefined);
 
   useEffect(() => {
     let alive = true;
-    api.get('/catalog/equipment-types')
-      .then((res) => {
-        if (alive && Array.isArray(res) && res.length) {
-          setTypes(res.map((t) => (typeof t === 'string' ? t : t.type_name)).filter(Boolean));
-        }
-      })
-      .catch(() => {});
 
     api.get('/catalog/brands')
       .then((res) => {
@@ -178,19 +118,6 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="cap-band" aria-label="Machine capabilities">
-        <div className="cap-track">
-          {types.map((t, i) => (
-            <span key={`a-${i}`} className="cap-pill">{t}</span>
-          ))}
-          <span className="cap-track-dup" style={{ display: 'contents' }} aria-hidden="true">
-            {types.map((t, i) => (
-              <span key={`b-${i}`} className="cap-pill">{t}</span>
-            ))}
-          </span>
-        </div>
-      </section>
-
       <section className="landing-section">
         <div className="landing-container">
           <div className="section-head">
@@ -201,39 +128,13 @@ export default function Landing() {
           </div>
           <div className="roles-grid">
             {ROLES.map((r) => (
-              <article key={r.key} className={`role-entry-card ${r.cls}`}>
+              <Link key={r.key} to={r.to} className={`role-entry-card card-interactive ${r.cls}`}>
                 <div className={`role-badge-icon ${r.key}`}>{r.icon}</div>
                 <div>
                   <h3>{r.title}</h3>
                   <p className="muted">{r.promise}</p>
                 </div>
-                <ul className="role-bullets">
-                  {r.bullets.map((b) => <li key={b}>{b}</li>)}
-                </ul>
-                <Link to={r.to} className="button secondary">
-                  {r.cta} <ArrowRightIcon size={16} />
-                </Link>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section" style={{ paddingTop: 0 }}>
-        <div className="landing-container">
-          <div className="section-head">
-            <div>
-              <h2>How it works</h2>
-              <p className="muted">From idle workshop capacity to your doorstep.</p>
-            </div>
-          </div>
-          <div className="steps-grid">
-            {STEPS.map((s) => (
-              <div key={s.num} className="how-card">
-                <div className="how-num">{s.num}</div>
-                <h3>{s.title}</h3>
-                <p className="muted">{s.body}</p>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
