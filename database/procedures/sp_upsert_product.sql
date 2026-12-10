@@ -6,7 +6,7 @@ RETURNS INT LANGUAGE plpgsql AS $$
 DECLARE v_pid INT;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM storefronts WHERE store_id = p_store_id AND owner_id = p_owner_id) THEN
-    RAISE EXCEPTION 'Storefront not found' USING ERRCODE = 'P0001';
+    RAISE EXCEPTION 'Storefront not found';
   END IF;
 
   IF p_pid IS NULL THEN
@@ -20,7 +20,7 @@ BEGIN
     WHERE pid = p_pid AND store_id = p_store_id
     RETURNING pid INTO v_pid;
     IF v_pid IS NULL THEN
-      RAISE EXCEPTION 'Product not found' USING ERRCODE = 'P0001';
+      RAISE EXCEPTION 'Product not found';
     END IF;
   END IF;
 

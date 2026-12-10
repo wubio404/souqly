@@ -1,22 +1,27 @@
--- Simple: buyer cancels an order before shipping; restores stock and refunds.
+-- Buyer cancels an order before it is shipped: puts the stock back and refunds a paid payment.
 CREATE OR REPLACE PROCEDURE sp_cancel_order(p_buyer_id INT, p_order_id INT)
 LANGUAGE plpgsql AS $$
-DECLARE v_status VARCHAR;
+DECLARE
+  v_status VARCHAR;
 BEGIN
-  SELECT status INTO v_status FROM product_orders
-  WHERE order_id = p_order_id AND buyer_id = p_buyer_id FOR UPDATE;
+  SELECT status INTO v_status
+  FROM product_orders
+  WHERE order_id = p_order_id AND buyer_id = p_buyer_id;
 
   IF v_status IS NULL THEN
-    RAISE EXCEPTION 'Order not found' USING ERRCODE = 'P0001';
-  ELSIF v_status NOT IN ('pending','paid') THEN
-    RAISE EXCEPTION 'Order can no longer be cancelled (status: %)', v_status USING ERRCODE = 'P0001';
+    RAISE EXCEPTION 'Order not found';
+  END IF;
+  IF v_status NOT IN ('pending', 'paid') THEN
+    RAISE EXCEPTION 'This order can no longer be cancelled';
   END IF;
 
   UPDATE product_orders SET status = 'cancelled' WHERE order_id = p_order_id;
 
-  UPDATE products p SET stock_qty = p.stock_qty + oi.qty
-  FROM order_items oi WHERE oi.order_id = p_order_id AND oi.pid = p.pid;
+  -- Give back the stock of every product in the order.
+  UPDATE products
+  SET stock_qty = stock_qty + (SELECT oi.qty FROM order_items oi
+                               WHERE oi.order_id = p_order_id AND oi.pid = products.pid)
+  WHERE pid IN (SELECT pid FROM order_items WHERE order_id = p_order_id);
 
-  UPDATE payments SET status = CASE WHEN status = 'paid' THEN 'refunded' ELSE status END
-  WHERE order_id = p_order_id;
+  UPDATE payments SET status = 'refunded' WHERE order_id = p_order_id AND status = 'paid';
 END $$;
