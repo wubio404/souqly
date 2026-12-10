@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AlertIcon, EyeIcon, EyeOffIcon } from './Icons.jsx';
 
-export function Field({ label, hint, error, options, textarea, type, className = '', ...props }) {
+export function Field({ label, hint, error, options, textarea, type, className = '', id, ...props }) {
   const [revealed, setRevealed] = useState(false);
+  const autoId = useId();
+  const inputId = id || autoId;
   const isPassword = type === 'password';
   const actualType = isPassword && revealed ? 'text' : type;
 
-  let input = <input type={actualType} aria-invalid={error ? 'true' : undefined} {...props} />;
+  let input = <input id={inputId} type={actualType} aria-invalid={error ? 'true' : undefined} {...props} />;
   if (options) {
     input = (
-      <select aria-invalid={error ? 'true' : undefined} {...props}>
+      <select id={inputId} aria-invalid={error ? 'true' : undefined} {...props}>
         {options.map(([value, text]) => (
           <option key={value} value={value}>{text}</option>
         ))}
@@ -17,30 +19,30 @@ export function Field({ label, hint, error, options, textarea, type, className =
     );
   }
   if (textarea) {
-    input = <textarea rows={3} aria-invalid={error ? 'true' : undefined} {...props} />;
+    input = <textarea id={inputId} rows={3} aria-invalid={error ? 'true' : undefined} {...props} />;
   }
 
   return (
-    <label className={`field ${className}`}>
-      <span className="field-label">{label}</span>
+    <div className={`field ${className}`}>
+      <label className="field-label" htmlFor={inputId}>{label}</label>
       {isPassword ? (
-        <span className="input-password-wrap">
+        <div className="pw-input-wrap">
           {input}
           <button
             type="button"
-            className="icon-btn password-toggle"
+            className="icon-btn pw-toggle"
             aria-label={revealed ? 'Hide password' : 'Show password'}
             onClick={() => setRevealed((v) => !v)}
           >
             {revealed ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
           </button>
-        </span>
+        </div>
       ) : (
         input
       )}
       {hint && !error && <span className="field-hint">{hint}</span>}
       {error && <span className="field-error">{error}</span>}
-    </label>
+    </div>
   );
 }
 

@@ -324,6 +324,7 @@ textarea[aria-invalid='true'] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.9rem;
+  align-items: start;
 }
 
 /* Alerts */

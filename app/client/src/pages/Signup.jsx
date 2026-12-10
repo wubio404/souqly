@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import { Field } from '../components/Form.jsx';
-import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, GearIcon, ShieldIcon, StoreIcon, UserIcon } from '../components/Icons.jsx';
+import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, GearIcon, StoreIcon, UserIcon } from '../components/Icons.jsx';
 import { AuthPage } from '../components/Page.jsx';
 import { toast } from '../toast.js';
 import useTitle from '../useTitle.js';
@@ -10,20 +10,20 @@ import useTitle from '../useTitle.js';
 const ROLES = [
   {
     key: 'buyer',
-    title: 'I want to shop',
-    line: 'Buy from local makers. One cart, many brands.',
+    title: 'Buyer',
+    line: 'I want to shop',
     icon: <UserIcon size={20} />,
   },
   {
     key: 'business_owner',
-    title: 'I run a brand',
-    line: 'Rent machines by the hour, make your products, sell them in your own storefront.',
+    title: 'Business Owner',
+    line: 'I run a brand',
     icon: <StoreIcon size={20} />,
   },
   {
     key: 'workshop_owner',
-    title: 'I have machines',
-    line: 'List your machines, publish free hours, get booked by brands.',
+    title: 'Workshop Owner',
+    line: 'I have machines',
     icon: <GearIcon size={20} />,
   },
 ];
@@ -41,27 +41,41 @@ function formatWorkingDays(selected) {
   return ordered.join(', ');
 }
 
+function hhmm(t) {
+  return t ? String(t).trim().slice(0, 5) : '';
+}
+
 function toPayload(v) {
   const base = {
     user_type: v.user_type,
-    email: v.email,
+    email: v.email.trim(),
     password: v.password,
-    fname: v.fname,
-    lname: v.lname,
-    phone_number: v.phone_number,
+    fname: v.fname.trim(),
+    lname: v.lname.trim(),
+    phone_number: v.phone_number?.trim() || undefined,
   };
-  const address = { street: v.street, city: v.city, governorate: v.governorate };
+  const address = {
+    street: v.street.trim(),
+    city: v.city.trim(),
+    governorate: v.governorate.trim(),
+  };
   if (v.user_type === 'buyer') return { ...base, ...address };
   if (v.user_type === 'business_owner') {
-    return { ...base, storefront: { brand_name: v.brand_name, description: v.description } };
+    return {
+      ...base,
+      storefront: {
+        brand_name: v.brand_name.trim(),
+        description: v.description?.trim() || undefined,
+      },
+    };
   }
   return {
     ...base,
     workshop: {
-      wname: v.wname,
+      wname: v.wname.trim(),
       ...address,
-      open_time: v.open_time,
-      close_time: v.close_time,
+      open_time: hhmm(v.open_time),
+      close_time: hhmm(v.close_time),
       working_days: formatWorkingDays(v.working_days),
     },
   };
@@ -107,7 +121,7 @@ export default function Signup() {
     : [
         'Account type',
         'Your details',
-        values.user_type === 'business_owner' ? 'First brand' : 'First workshop',
+        values.user_type === 'business_owner' ? 'Brand' : 'Workshop',
       ];
 
   const setField = (name) => (e) => {
@@ -169,9 +183,17 @@ export default function Signup() {
   const handleStep3Submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (values.user_type === 'workshop_owner' && !values.working_days.length) {
-      setError('Select at least one working day.');
-      return;
+    if (values.user_type === 'workshop_owner') {
+      if (!values.working_days.length) {
+        setError('Select at least one working day.');
+        return;
+      }
+      const open = hhmm(values.open_time);
+      const close = hhmm(values.close_time);
+      if (open && close && close <= open) {
+        setError('Closing time must be after opening time.');
+        return;
+      }
     }
     await submitAll();
   };
@@ -229,23 +251,6 @@ export default function Signup() {
                   </button>
                 );
               })}
-
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="role-select-card admin-invite"
-              >
-                <div className="role-badge-icon admin">
-                  <ShieldIcon size={20} />
-                </div>
-                <div>
-                  <h3 style={{ margin: '0 0 0.25rem' }}>Admin</h3>
-                  <p className="muted caption" style={{ margin: 0 }}>
-                    Admin — by invitation only from an existing administrator.
-                  </p>
-                </div>
-              </button>
             </div>
 
             <div className="wizard-foot">
@@ -328,10 +333,6 @@ export default function Signup() {
           <form className="form" onSubmit={handleStep3Submit}>
             {values.user_type === 'business_owner' ? (
               <>
-                <h3 style={{ margin: 0 }}>Your first brand</h3>
-                <p className="muted caption" style={{ margin: 0 }}>
-                  Every brand owner starts with one storefront and can add more later.
-                </p>
                 <Field
                   label="Brand name"
                   name="brand_name"
@@ -350,7 +351,6 @@ export default function Signup() {
               </>
             ) : (
               <>
-                <h3 style={{ margin: 0 }}>Your first workshop</h3>
                 <Field
                   label="Workshop name"
                   name="wname"
@@ -386,9 +386,6 @@ export default function Signup() {
                       );
                     })}
                   </div>
-                  <span className="field-hint">
-                    Saved as: {formatWorkingDays(values.working_days) || 'None selected'}
-                  </span>
                 </div>
               </>
             )}

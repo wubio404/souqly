@@ -25,21 +25,37 @@
 }
 
 /* Password field toggle */
-.input-password-wrap {
+.pw-input-wrap {
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
 }
 
-.input-password-wrap input {
-  padding-right: 2.75rem;
+.pw-input-wrap input {
+  width: 100%;
+  padding-right: 44px;
 }
 
-.password-toggle {
+.pw-toggle,
+button.icon-btn.pw-toggle {
   position: absolute;
-  right: 0.35rem;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-height: 28px;
+  width: 28px;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+}
+
+button.icon-btn.pw-toggle:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.96);
 }
 
 /* Placeholder */
