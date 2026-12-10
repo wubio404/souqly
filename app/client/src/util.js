@@ -1,22 +1,27 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import { toast } from './toast.js';
 
 export function useLoad(path) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const load = () => {
-    if (path) api.get(path).then(setData).catch((e) => setError(e.message));
+    if (path) {
+      setError('');
+      api.get(path).then(setData).catch((e) => setError(e.message));
+    }
   };
   useEffect(load, [path]);
   return [data, load, error];
 }
 
-export async function act(fn, then) {
+export async function act(fn, then, successMessage) {
   try {
     await fn();
+    if (successMessage) toast.success(successMessage);
     if (then) then();
   } catch (e) {
-    alert(e.message);
+    toast.error(e.message || 'Action failed');
   }
 }
 
@@ -37,7 +42,14 @@ export const methods = [['card', 'Card'], ['cash', 'Cash'], ['wallet', 'Wallet']
 
 export const cart = {
   get: () => JSON.parse(localStorage.getItem('cart') || '[]'),
-  set: (items) => localStorage.setItem('cart', JSON.stringify(items)),
+  set(items) {
+    localStorage.setItem('cart', JSON.stringify(items));
+    window.dispatchEvent(new CustomEvent('cart:change', { detail: items }));
+  },
+  clear() {
+    localStorage.removeItem('cart');
+    window.dispatchEvent(new CustomEvent('cart:change', { detail: [] }));
+  },
   add(product, brand_name, qty) {
     const items = cart.get();
     const found = items.find((i) => i.pid === product.pid);

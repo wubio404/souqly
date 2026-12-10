@@ -1,8 +1,13 @@
+import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
+import { CloseIcon, SearchIcon } from './Icons.jsx';
+import Placeholder from './Placeholder.jsx';
+
 export function PageHead({ title, sub, children }) {
   return (
     <div className="page-head">
       <div>
-        <h1>{title}</h1>
+        <h1 tabIndex={-1}>{title}</h1>
         {sub && <p>{sub}</p>}
       </div>
       {children}
@@ -10,47 +15,89 @@ export function PageHead({ title, sub, children }) {
   );
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({ title, onClose, children }) {
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    const prev = document.activeElement;
+    const box = boxRef.current;
+    if (box) {
+      const first = box.querySelector(FOCUSABLE);
+      (first || box).focus();
+    }
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && box) {
+        const list = [...box.querySelectorAll(FOCUSABLE)];
+        if (!list.length) return;
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (prev && typeof prev.focus === 'function') prev.focus();
+    };
+  }, [onClose]);
+
   return (
-    <div className="modal" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <button className="link close" onClick={onClose}>✕</button>
-        <h2>{title}</h2>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="modal-box" ref={boxRef} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{title}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
+            <CloseIcon size={18} />
+          </button>
+        </div>
         {children}
       </div>
     </div>
   );
 }
 
-export function Empty({ children }) {
-  return <div className="empty">{children}</div>;
-}
-
-export function Thumb({ name }) {
-  const hue = [...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
+export function Empty({ icon, title, action, children }) {
   return (
-    <div className="thumb" style={{ background: `hsl(${hue} 70% 93%)`, color: `hsl(${hue} 45% 38%)` }}>
-      {name[0].toUpperCase()}
+    <div className="empty">
+      <div className="empty-icon">{icon || <SearchIcon size={22} />}</div>
+      {title && <h3>{title}</h3>}
+      {children && <p>{children}</p>}
+      {action}
     </div>
   );
 }
 
-export function AuthPage({ children }) {
+export function Thumb({ name, kind = 'brand' }) {
+  return <Placeholder name={name} kind={kind} ratio="4/3" />;
+}
+
+export function AuthPage({ wide = false, children }) {
   return (
-    <div className="auth-page">
-      <div className="auth-side">
-        <div className="logo">SOUQ<span>LY</span></div>
-        <div>
-          <h2>Make it, rent it, sell it.</h2>
-          <ul>
-            <li>Workshops rent out idle machines by the hour</li>
-            <li>Brands book machines and get offers for their jobs</li>
-            <li>Buyers shop local brands in one cart</li>
-          </ul>
-        </div>
-        <small>Cairo University · Team 16</small>
-      </div>
-      <div className="auth-main">{children}</div>
+    <div className="auth-shell">
+      <header className="auth-top">
+        <Link to="/" className="wordmark">
+          <span className="wordmark-mark" aria-hidden="true" />
+          SOUQLY
+        </Link>
+      </header>
+      <main className="auth-center">
+        <div className={`auth-card-shell ${wide ? 'wide' : ''}`}>{children}</div>
+      </main>
     </div>
   );
 }

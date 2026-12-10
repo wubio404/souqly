@@ -1,24 +1,50 @@
 import { useState } from 'react';
+import { AlertIcon, EyeIcon, EyeOffIcon } from './Icons.jsx';
 
-export function Field({ label, options, textarea, ...props }) {
-  let input = <input {...props} />;
+export function Field({ label, hint, error, options, textarea, type, className = '', ...props }) {
+  const [revealed, setRevealed] = useState(false);
+  const isPassword = type === 'password';
+  const actualType = isPassword && revealed ? 'text' : type;
+
+  let input = <input type={actualType} aria-invalid={error ? 'true' : undefined} {...props} />;
   if (options) {
     input = (
-      <select {...props}>
-        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      <select aria-invalid={error ? 'true' : undefined} {...props}>
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>{text}</option>
+        ))}
       </select>
     );
   }
-  if (textarea) input = <textarea rows={3} {...props} />;
+  if (textarea) {
+    input = <textarea rows={3} aria-invalid={error ? 'true' : undefined} {...props} />;
+  }
+
   return (
-    <label className="field">
-      <span>{label}</span>
-      {input}
+    <label className={`field ${className}`}>
+      <span className="field-label">{label}</span>
+      {isPassword ? (
+        <span className="input-password-wrap">
+          {input}
+          <button
+            type="button"
+            className="icon-btn password-toggle"
+            aria-label={revealed ? 'Hide password' : 'Show password'}
+            onClick={() => setRevealed((v) => !v)}
+          >
+            {revealed ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+          </button>
+        </span>
+      ) : (
+        input
+      )}
+      {hint && !error && <span className="field-hint">{hint}</span>}
+      {error && <span className="field-error">{error}</span>}
     </label>
   );
 }
 
-export function Form({ onSubmit, submitLabel, children }) {
+export function Form({ onSubmit, submitLabel, submitClass = '', children }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -38,8 +64,15 @@ export function Form({ onSubmit, submitLabel, children }) {
   return (
     <form className="form" onSubmit={handle}>
       {children}
-      {error && <p className="error">{error}</p>}
-      <button disabled={busy}>{busy ? 'Please wait…' : submitLabel}</button>
+      {error && (
+        <div className="alert-error" role="alert">
+          <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{error}</span>
+        </div>
+      )}
+      <button className={submitClass} disabled={busy}>
+        {busy ? 'Please wait…' : submitLabel}
+      </button>
     </form>
   );
 }
