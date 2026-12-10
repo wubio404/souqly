@@ -1,6 +1,7 @@
 import { useAuth } from '../auth.jsx';
-import Report from '../components/Report.jsx';
 import { PageHead } from '../components/Page.jsx';
+import Report from '../components/Report.jsx';
+import useTitle from '../useTitle.js';
 
 const managerial = [
   ['users-by-role', 'Users by role'],
@@ -30,6 +31,7 @@ const detailed = {
 };
 
 export default function Reports() {
+  useTitle('Reports');
   const { user } = useAuth();
   const stats = user.user_type === 'admin' ? managerial : user.user_type === 'workshop_owner' ? [managerial[6]] : [];
 
@@ -38,11 +40,15 @@ export default function Reports() {
       <PageHead title="Reports" sub="Click a column header to sort a table." />
       {stats.length > 0 && (
         <div className="grid wide">
-          {stats.map(([name, title]) => <Report key={name} name={name} title={title} />)}
+          {stats.map(([name, title]) => (
+            <Report key={name} name={name} title={title} role={user.user_type} />
+          ))}
         </div>
       )}
       <h2>Detailed reports</h2>
-      {detailed[user.user_type].map(([name, title]) => <Report key={name} name={name} title={title} detailed />)}
+      {detailed[user.user_type].map(([name, title]) => (
+        <Report key={name} name={name} title={title} detailed role={user.user_type} />
+      ))}
     </section>
   );
 }

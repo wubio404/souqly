@@ -1,20 +1,64 @@
 import { useState } from 'react';
-import { day, useLoad } from '../util.js';
+import { day, money, useLoad } from '../util.js';
+import { AlertIcon, ChevronIcon, StarIcon } from './Icons.jsx';
 
-const label = (key) => key.replaceAll('_', ' ');
+const label = (key) =>
+  key
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 
-const show = (v) => {
+function formatValue(key, v) {
   if (v == null) return '—';
-  if (typeof v === 'number') return v.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  if (/^\d{4}-\d{2}-\d{2}T/.test(v)) return day(v);
-  return String(v);
-};
+  const col = key.toLowerCase();
 
-function Stats({ row }) {
+  if (col === 'avg_rating' || col.endsWith('_rating')) {
+    const n = Number(v);
+    if (!Number.isNaN(n)) {
+      return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+          <StarIcon size={14} filled className="star-on" />
+          <span className="mono">{n.toFixed(1)}</span>
+        </span>
+      );
+    }
+  }
+
+  if (col.includes('price') || col.includes('revenue') || col.includes('total') || col.includes('amount')) {
+    if (!Number.isNaN(Number(v)) && v !== '') {
+      return <span className="mono">{money(v)}</span>;
+    }
+  }
+
+  if (col.endsWith('pct') || col.endsWith('rate')) {
+    const n = Number(v);
+    if (!Number.isNaN(n) && v !== '') {
+      return (
+        <span className="mono">
+          {n.toLocaleString(undefined, { maximumFractionDigits: 2 })}%
+        </span>
+      );
+    }
+  }
+
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}(T|\s|$)/.test(v)) {
+    return <span className="mono">{day(v)}</span>;
+  }
+
+  if (typeof v === 'number') {
+    return <span className="mono">{v.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>;
+  }
+
+  return String(v);
+}
+
+function Stats({ row, role }) {
   return (
-    <div className="stats">
+    <div className="report-tiles">
       {Object.entries(row).map(([k, v]) => (
-        <div key={k} className="stat"><strong>{show(v)}</strong><span>{label(k)}</span></div>
+        <div key={k} className={`stat-tile ${role || ''}`}>
+          <span className="stat-tile-label">{label(k)}</span>
+          <div className="stat-tile-val">{formatValue(k, v)}</div>
+        </div>
       ))}
     </div>
   );
@@ -36,39 +80,81 @@ function Table({ rows, filter }) {
 
   const sortBy = (c) => {
     if (c === sort) setDesc(!desc);
-    else setSort(c);
+    else {
+      setSort(c);
+      setDesc(true);
+    }
   };
 
   return (
     <>
-      {filter && <input className="filter" placeholder="Filter rows" value={q} onChange={(e) => setQ(e.target.value)} />}
-      <table>
-        <thead>
-          <tr>
-            {cols.map((c) => (
-              <th key={c} className="sortable" onClick={() => sortBy(c)}>
-                {label(c)} {sort === c ? (desc ? '▼' : '▲') : ''}
-              </th>
+      {filter && (
+        <input
+          className="filter"
+          placeholder="Filter rows"
+          aria-label="Filter report rows"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      )}
+      <div className="table-wrap" style={{ marginBottom: 0 }}>
+        <table>
+          <thead>
+            <tr>
+              {cols.map((c) => (
+                <th
+                  key={c}
+                  className="sortable"
+                  aria-sort={sort === c ? (desc ? 'descending' : 'ascending') : 'none'}
+                  onClick={() => sortBy(c)}
+                >
+                  <span className="sort-btn-inner">
+                    <span>{label(c)}</span>
+                    <ChevronIcon
+                      size={14}
+                      direction={sort === c && !desc ? 'up' : 'down'}
+                      className={sort === c ? '' : 'sort-icon-idle'}
+                    />
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r, i) => (
+              <tr key={i}>
+                {cols.map((c) => (
+                  <td key={c}>{formatValue(c, r[c])}</td>
+                ))}
+              </tr>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c}>{show(r[c])}</td>)}</tr>)}
-        </tbody>
-      </table>
+            {!shown.length && (
+              <tr>
+                <td colSpan={cols.length} className="muted">No matching rows.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
 
-export default function Report({ name, title, detailed }) {
+export default function Report({ name, title, detailed, role }) {
   const [rows, , error] = useLoad(`/reports/${name}`);
 
   return (
     <div className="card">
-      <h3>{title}</h3>
-      {error && <p className="error">{error}</p>}
-      {rows && !rows.length && <p className="muted">No data yet.</p>}
-      {rows?.length === 1 && !detailed && <Stats row={rows[0]} />}
+      <h3 style={{ marginBottom: '0.85rem' }}>{title}</h3>
+      {error && (
+        <div className="alert-error" role="alert">
+          <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{error}</span>
+        </div>
+      )}
+      {!rows && !error && <div className="skeleton" style={{ height: 96 }} />}
+      {rows && !rows.length && <p className="muted caption" style={{ margin: 0 }}>No data yet.</p>}
+      {rows?.length === 1 && !detailed && <Stats row={rows[0]} role={role} />}
       {rows?.length > 0 && (detailed || rows.length > 1) && <Table rows={rows} filter={detailed} />}
     </div>
   );

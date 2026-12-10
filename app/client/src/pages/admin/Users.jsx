@@ -1,74 +1,171 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../../api.js';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import { Field, Form } from '../../components/Form.jsx';
 import { userTypeLabel } from '../../components/Layout.jsx';
-import { PageHead } from '../../components/Page.jsx';
+import { AlertIcon, SearchIcon, UserIcon } from '../../components/Icons.jsx';
+import { Empty, Modal, PageHead } from '../../components/Page.jsx';
+import { toast } from '../../toast.js';
+import useTitle from '../../useTitle.js';
+import { act, day, useLoad } from '../../util.js';
 
 const typeOptions = [['', 'All user types'], ...Object.entries(userTypeLabel)];
 
 export default function Users() {
+  useTitle('Users');
   const [q, setQ] = useState('');
   const [userType, setUserType] = useState('');
-  const [users, setUsers] = useState([]);
-  const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [users, load, error] = useLoad(`/admin/users?${new URLSearchParams({ q: searchTerm, user_type: userType })}`);
+  const [suspending, setSuspending] = useState(null);
+  const [banning, setBanning] = useState(null);
 
-  const load = () => api.get(`/admin/users?${new URLSearchParams({ q, user_type: userType })}`).then(setUsers).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, [userType]);
-
-  const setStatus = async (u, status) => {
-    let body = { account_status: status };
-    if (status === 'suspended') {
-      const days = Number(prompt(`Suspend ${u.name} for how many days?`, '7'));
-      if (!days || days < 1) return;
-      body.suspended_until = new Date(Date.now() + days * 864e5).toISOString();
-    }
-    setError('');
-    try {
-      await api.patch(`/admin/users/${u.user_id}/status`, body);
-      load();
-    } catch (e) {
-      setError(e.message);
-    }
+  const suspend = async (v) => {
+    const days = Number(v.days);
+    if (!days || days < 1) throw new Error('Enter at least 1 day');
+    const suspended_until = new Date(Date.now() + days * 864e5).toISOString();
+    await api.patch(`/admin/users/${suspending.user_id}/status`, {
+      account_status: 'suspended',
+      suspended_until,
+    });
+    toast.success(`${suspending.name} suspended for ${days} ${days === 1 ? 'day' : 'days'}`);
+    setSuspending(null);
+    load();
   };
+
+  const reactivate = (u) =>
+    act(
+      () => api.patch(`/admin/users/${u.user_id}/status`, { account_status: 'active' }),
+      load,
+      `${u.name} reactivated`,
+    );
 
   return (
     <section>
       <PageHead title="Users" sub="Search accounts, suspend or ban them." />
-      <form className="toolbar" onSubmit={(e) => { e.preventDefault(); load(); }}>
-        <input placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={userType} onChange={(e) => setUserType(e.target.value)}>
+
+      <form
+        className="toolbar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearchTerm(q);
+        }}
+      >
+        <div className="shop-search-inline">
+          <SearchIcon size={16} className="shop-search-ico" />
+          <input
+            type="search"
+            aria-label="Search name or email"
+            placeholder="Search name or email"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <select aria-label="Filter by user type" value={userType} onChange={(e) => setUserType(e.target.value)}>
           {typeOptions.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
-        <button>Search</button>
+        <button type="submit">Search</button>
       </form>
-      {error && <p className="error">{error}</p>}
-      <table>
-        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Type</th><th>Status</th><th /></tr></thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.user_id}>
-              <td>{u.name}</td>
-              <td>{u.email}</td>
-              <td>{u.phone_number}</td>
-              <td>{userTypeLabel[u.user_type]}</td>
-              <td>
-                <span className={`badge ${u.account_status}`}>{u.account_status}</span>
-                {u.account_status === 'suspended' && <small> until {new Date(u.suspended_until).toLocaleDateString()}</small>}
-              </td>
-              <td className="actions">
-                {u.account_status === 'active' ? (
-                  <>
-                    <button className="link" onClick={() => setStatus(u, 'suspended')}>Suspend</button>
-                    <button className="link danger" onClick={() => setStatus(u, 'banned')}>Ban</button>
-                  </>
-                ) : (
-                  <button className="link" onClick={() => setStatus(u, 'active')}>Reactivate</button>
-                )}
-              </td>
-            </tr>
-          ))}
-          {!users.length && <tr><td colSpan={6} className="muted">No users found.</td></tr>}
-        </tbody>
-      </table>
+
+      {error && (
+        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+          <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!users && !error && <div className="skeleton" style={{ height: 220 }} />}
+
+      {users?.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.user_id}>
+                  <td><strong>{u.name}</strong></td>
+                  <td className="mono caption">{u.email}</td>
+                  <td className="mono caption">{u.phone_number || '—'}</td>
+                  <td><span className="pill-neutral">{userTypeLabel[u.user_type]}</span></td>
+                  <td>
+                    <span className={`badge ${u.account_status}`}>{u.account_status}</span>
+                    {u.account_status === 'suspended' && u.suspended_until && (
+                      <>
+                        <br />
+                        <small className="mono">until {day(u.suspended_until)}</small>
+                      </>
+                    )}
+                  </td>
+                  <td className="actions">
+                    {u.account_status === 'active' ? (
+                      <>
+                        <button type="button" className="secondary small" onClick={() => setSuspending(u)}>
+                          Suspend
+                        </button>
+                        <button type="button" className="danger-outline small" onClick={() => setBanning(u)}>
+                          Ban
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="secondary small" onClick={() => reactivate(u)}>
+                        Reactivate
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {users && !users.length && (
+        <Empty icon={<UserIcon size={22} />} title="No users found">
+          Try a different search term or user type filter.
+        </Empty>
+      )}
+
+      {suspending && (
+        <Modal title={`Suspend ${suspending.name}`} onClose={() => setSuspending(null)}>
+          <Form submitLabel="Suspend user" onSubmit={suspend}>
+            <Field
+              label="Suspension length (days)"
+              name="days"
+              type="number"
+              min="1"
+              step="1"
+              required
+              defaultValue="7"
+              hint={`The account will stay suspended until ${day(Date.now() + 7 * 864e5)} (or the chosen number of days).`}
+            />
+          </Form>
+        </Modal>
+      )}
+
+      {banning && (
+        <ConfirmDialog
+          title="Ban user"
+          message={`Ban ${banning.name} (${banning.email})? They will no longer be able to log in.`}
+          confirmLabel="Ban user"
+          onConfirm={() =>
+            act(
+              () => api.patch(`/admin/users/${banning.user_id}/status`, { account_status: 'banned' }),
+              load,
+              `${banning.name} banned`,
+            )
+          }
+          onClose={() => setBanning(null)}
+        />
+      )}
     </section>
   );
 }

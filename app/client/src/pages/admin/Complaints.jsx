@@ -1,67 +1,129 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
-import { Empty, PageHead } from '../../components/Page.jsx';
+import { AlertIcon, ShieldIcon } from '../../components/Icons.jsx';
+import { Empty, Modal, PageHead } from '../../components/Page.jsx';
+import { toast } from '../../toast.js';
+import useTitle from '../../useTitle.js';
 import { day, useLoad, when } from '../../util.js';
 
-const statuses = [['open', 'Open'], ['resolved', 'Resolved'], ['dismissed', 'Dismissed'], ['', 'All']];
+const statuses = [
+  ['open', 'Open'],
+  ['resolved', 'Resolved'],
+  ['dismissed', 'Dismissed'],
+  ['', 'All'],
+];
 
-function Decide({ c, onDone }) {
-  const submit = async (v) => {
+export default function Complaints() {
+  useTitle('Complaints');
+  const [status, setStatus] = useState('open');
+  const [list, load, error] = useLoad(`/admin/complaints?status=${status}`);
+  const [deciding, setDeciding] = useState(null);
+
+  const submitDecision = async (v) => {
     const days = Number(v.suspend_days);
-    await api.patch(`/admin/complaints/${c.complaint_id}`, {
+    await api.patch(`/admin/complaints/${deciding.complaint_id}`, {
       status: v.status,
       action_taken: v.action_taken || undefined,
       resolution_note: v.resolution_note || undefined,
       suspend_until: v.status === 'resolved' && days > 0 ? new Date(Date.now() + days * 864e5).toISOString() : undefined,
     });
-    onDone();
+    toast.success('Complaint updated');
+    setDeciding(null);
+    load();
   };
-
-  return (
-    <details className="pop">
-      <summary>Decide</summary>
-      <Form submitLabel="Save decision" onSubmit={submit}>
-        <div className="row">
-          <Field label="Decision" name="status" options={[['resolved', 'Uphold complaint'], ['dismissed', 'Dismiss']]} />
-          <Field label={`Suspend ${c.business_owner_name} (days)`} name="suspend_days" type="number" min="0" defaultValue="0" />
-        </div>
-        <Field label="Action taken" name="action_taken" />
-        <Field label="Note" name="resolution_note" textarea />
-      </Form>
-    </details>
-  );
-}
-
-export default function Complaints() {
-  const [status, setStatus] = useState('open');
-  const [list, load, error] = useLoad(`/admin/complaints?status=${status}`);
 
   return (
     <section>
       <PageHead title="Complaints" sub="Filed by workshop owners about completed bookings." />
+
       <div className="tabs">
-        {statuses.map(([v, t]) => <button key={v} className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>{t}</button>)}
+        {statuses.map(([v, t]) => (
+          <button key={v} type="button" className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>
+            {t}
+          </button>
+        ))}
       </div>
-      {error && <p className="error">{error}</p>}
-      {list?.map((c) => (
-        <div key={c.complaint_id} className="card">
-          <div className="page-head" style={{ marginBottom: '0.5rem' }}>
-            <div>
-              <h3>{c.type.replaceAll('_', ' ')}: {c.filed_by} against {c.business_owner_name}</h3>
-              <small className="muted">Filed {day(c.filed_at)} · {c.model}, {when(c.start_time)} – {when(c.end_time)} · account {c.business_owner_status}</small>
-            </div>
-            <span className={`badge ${c.status}`}>{c.status}</span>
-          </div>
-          <p>{c.description}</p>
-          {c.status === 'open' ? (
-            <Decide c={c} onDone={load} />
-          ) : (
-            <p className="muted">Handled by {c.handled_by}: {c.action_taken ?? 'no action'}. {c.resolution_note}</p>
-          )}
+
+      {error && (
+        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+          <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{error}</span>
         </div>
+      )}
+
+      {!list && !error && (
+        <div style={{ display: 'grid', gap: '1rem' }}>
+          <div className="skeleton" style={{ height: 140 }} />
+          <div className="skeleton" style={{ height: 140 }} />
+        </div>
+      )}
+
+      {list?.map((c) => (
+        <article key={c.complaint_id} className="admin-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+            <div>
+              <h3 style={{ margin: '0 0 0.25rem', textTransform: 'capitalize' }}>
+                {c.type.replaceAll('_', ' ')}: {c.filed_by} against {c.business_owner_name}
+              </h3>
+              <div className="muted caption">
+                Filed {day(c.filed_at)} · {c.model}, <span className="mono">{when(c.start_time)} – {when(c.end_time)}</span>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <span className={`badge ${c.business_owner_status}`}>Account {c.business_owner_status}</span>
+              <span className={`badge ${c.status}`}>{c.status}</span>
+            </div>
+          </div>
+
+          <p style={{ margin: 0 }}>{c.description}</p>
+
+          <div className="order-card-foot">
+            {c.status === 'open' ? (
+              <>
+                <span className="muted caption">Awaiting admin review</span>
+                <button type="button" className="small" onClick={() => setDeciding(c)}>
+                  Decide
+                </button>
+              </>
+            ) : (
+              <span className="muted caption">
+                Handled by <strong>{c.handled_by}</strong>: {c.action_taken ?? 'no action'}.
+                {c.resolution_note ? ` ${c.resolution_note}` : ''}
+              </span>
+            )}
+          </div>
+        </article>
       ))}
-      {list && !list.length && <Empty>No complaints here.</Empty>}
+
+      {list && !list.length && (
+        <Empty icon={<ShieldIcon size={22} />} title="No complaints here">
+          Complaints matching this status will appear here.
+        </Empty>
+      )}
+
+      {deciding && (
+        <Modal title={`Review complaint against ${deciding.business_owner_name}`} onClose={() => setDeciding(null)}>
+          <Form submitLabel="Save decision" onSubmit={submitDecision}>
+            <div className="row">
+              <Field
+                label="Decision"
+                name="status"
+                options={[['resolved', 'Uphold complaint'], ['dismissed', 'Dismiss']]}
+              />
+              <Field
+                label={`Suspend ${deciding.business_owner_name} (days)`}
+                name="suspend_days"
+                type="number"
+                min="0"
+                defaultValue="0"
+              />
+            </div>
+            <Field label="Action taken" name="action_taken" />
+            <Field label="Note" name="resolution_note" textarea />
+          </Form>
+        </Modal>
+      )}
     </section>
   );
 }

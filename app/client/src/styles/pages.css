@@ -1148,3 +1148,36 @@
   align-items: center;
   gap: 0.35rem;
 }
+
+.card .report-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin-bottom: 0;
+}
+
+/* Admin console accents (Step 7) */
+.console-shell .tabs button.on {
+  color: var(--role-admin);
+  border: 1px solid var(--role-admin-soft);
+}
+
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--role-admin);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 1.35rem;
+  margin-bottom: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.sort-btn-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sort-icon-idle {
+  opacity: 0.38;
+}
