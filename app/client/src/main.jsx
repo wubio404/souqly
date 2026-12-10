@@ -1,6 +1,6 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
@@ -49,10 +49,33 @@ function IndexRoute() {
   return user ? <Home /> : <Landing />;
 }
 
+function RouteChangeHandler() {
+  const { pathname } = useLocation();
+  const prev = useRef(pathname);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (prev.current !== pathname) {
+      prev.current = pathname;
+      const raf = requestAnimationFrame(() => {
+        const heading = document.querySelector('main h1, h1');
+        if (heading) {
+          if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+          heading.focus({ preventScroll: true });
+        }
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [pathname]);
+
+  return null;
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>
       <BrowserRouter>
+        <RouteChangeHandler />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
