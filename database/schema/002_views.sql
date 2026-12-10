@@ -16,9 +16,8 @@ SELECT b.*,
        ROUND(EXTRACT(EPOCH FROM b.end_time - b.start_time) / 3600 * b.price_per_hour, 2) AS total_price
 FROM bookings b;
 
--- Business_Owner.TrustScore: average rating from workshop owners (3 if none) × 20,
--- minus 10 for every upheld (resolved) complaint, never below 0.
-CREATE VIEW v_business_owner_trust AS
+-- Business owner numbers: bookings, completed, cancelled, upheld complaints, average rating.
+CREATE VIEW v_business_owner_stats AS
 SELECT bo.user_id                AS business_owner_id,
        u.fname || ' ' || u.lname AS name,
        (SELECT COUNT(*) FROM bookings b
@@ -30,14 +29,15 @@ SELECT bo.user_id                AS business_owner_id,
        (SELECT COUNT(*) FROM complaints c JOIN bookings b ON b.booking_id = c.booking_id
          WHERE b.business_owner_id = bo.user_id AND c.status = 'resolved')      AS upheld_complaints,
        (SELECT ROUND(AVG(r.rating), 2) FROM reviews r JOIN bookings b ON b.booking_id = r.booking_id
-         WHERE b.business_owner_id = bo.user_id AND r.kind = 'business_owner') AS avg_rating,
-       GREATEST(0, ROUND(
-         COALESCE((SELECT AVG(r.rating) FROM reviews r JOIN bookings b ON b.booking_id = r.booking_id
-                    WHERE b.business_owner_id = bo.user_id AND r.kind = 'business_owner'), 3) * 20
-         - 10 * (SELECT COUNT(*) FROM complaints c JOIN bookings b ON b.booking_id = c.booking_id
-                  WHERE b.business_owner_id = bo.user_id AND c.status = 'resolved'))) AS trust_score
+         WHERE b.business_owner_id = bo.user_id AND r.kind = 'business_owner') AS avg_rating
 FROM business_owners bo
 JOIN users u ON u.user_id = bo.user_id;
+
+-- Business_Owner.TrustScore = average rating × 20 − 10 per upheld complaint.
+-- An owner with no reviews yet counts as an average of 3.
+CREATE VIEW v_business_owner_trust AS
+SELECT s.*, ROUND(COALESCE(s.avg_rating, 3) * 20 - 10 * s.upheld_complaints) AS trust_score
+FROM v_business_owner_stats s;
 
 -- Equipment.AvgRating
 CREATE VIEW v_equipment_rating AS
