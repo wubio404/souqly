@@ -1,50 +1,59 @@
--- Complex: business owner books contiguous available slots [p_start, p_end) of one equipment.
--- p_offer_id/p_price_per_hour are set when the booking comes from an accepted offer.
+-- Business owner books one machine from p_start to p_end. The time must be exactly covered by
+-- free availability slots. p_offer_id / p_price_per_hour are only given when the booking comes
+-- from an accepted offer (see sp_accept_offer). Returns the new booking_id.
 CREATE OR REPLACE FUNCTION sp_book_equipment(
-  p_bo_id INT, p_eid INT, p_start TIMESTAMPTZ, p_end TIMESTAMPTZ,
+  p_bo_id INT, p_eid INT, p_start TIMESTAMP, p_end TIMESTAMP,
   p_method VARCHAR DEFAULT 'card', p_offer_id INT DEFAULT NULL, p_price_per_hour NUMERIC DEFAULT NULL)
 RETURNS INT LANGUAGE plpgsql AS $$
 DECLARE
   v_rate       NUMERIC;
-  v_slots      INT;
-  v_free       INT;
+  v_first      TIMESTAMP;
+  v_last       TIMESTAMP;
   v_covered    INTERVAL;
-  v_min        TIMESTAMPTZ;
-  v_max        TIMESTAMPTZ;
   v_booking_id INT;
+  v_amount     NUMERIC;
 BEGIN
   IF p_end <= p_start THEN
-    RAISE EXCEPTION 'End time must be after start time' USING ERRCODE = 'P0001';
+    RAISE EXCEPTION 'End time must be after start time';
   END IF;
 
-  SELECT renting_price_per_hour INTO v_rate FROM equipment
+  -- The machine must be listed and working.
+  SELECT renting_price_per_hour INTO v_rate
+  FROM equipment
   WHERE eid = p_eid AND status = 'listed' AND operational_status = 'operational';
   IF v_rate IS NULL THEN
-    RAISE EXCEPTION 'Equipment is not available for booking' USING ERRCODE = 'P0001';
+    RAISE EXCEPTION 'Equipment is not available for booking';
   END IF;
 
-  PERFORM 1 FROM availability_slots
-  WHERE eid = p_eid AND start_time >= p_start AND end_time <= p_end FOR UPDATE;
+  -- Every slot inside the chosen time must be free.
+  IF EXISTS (SELECT * FROM availability_slots
+             WHERE eid = p_eid AND start_time >= p_start AND end_time <= p_end
+               AND status <> 'available') THEN
+    RAISE EXCEPTION 'Selected time is not fully available';
+  END IF;
 
-  SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'available'), SUM(end_time - start_time),
-         MIN(start_time), MAX(end_time)
-  INTO v_slots, v_free, v_covered, v_min, v_max
+  -- The free slots must cover the whole chosen time with no gaps.
+  SELECT MIN(start_time), MAX(end_time), SUM(end_time - start_time)
+  INTO v_first, v_last, v_covered
   FROM availability_slots
   WHERE eid = p_eid AND start_time >= p_start AND end_time <= p_end;
 
-  IF v_slots = 0 OR v_free < v_slots OR v_min <> p_start OR v_max <> p_end OR v_covered <> p_end - p_start THEN
-    RAISE EXCEPTION 'Selected time is not fully available' USING ERRCODE = 'P0001';
+  IF v_first IS NULL OR v_first <> p_start OR v_last <> p_end OR v_covered <> p_end - p_start THEN
+    RAISE EXCEPTION 'Selected time is not fully available';
   END IF;
 
   INSERT INTO bookings (business_owner_id, eid, offer_id, start_time, end_time, price_per_hour)
   VALUES (p_bo_id, p_eid, p_offer_id, p_start, p_end, COALESCE(p_price_per_hour, v_rate))
   RETURNING booking_id INTO v_booking_id;
 
-  UPDATE availability_slots SET booking_id = v_booking_id, status = 'booked'
+  UPDATE availability_slots
+  SET booking_id = v_booking_id, status = 'booked'
   WHERE eid = p_eid AND start_time >= p_start AND end_time <= p_end;
 
+  SELECT total_price INTO v_amount FROM v_bookings WHERE booking_id = v_booking_id;
+
   INSERT INTO payments (kind, booking_id, amount, method)
-  SELECT 'booking', booking_id, total_price, p_method FROM v_bookings WHERE booking_id = v_booking_id;
+  VALUES ('booking', v_booking_id, v_amount, p_method);
 
   RETURN v_booking_id;
 END $$;

@@ -1,44 +1,58 @@
--- Complex: buyer checkout. p_items = [{"pid": 1, "qty": 2}, ...]. Returns order_id.
+-- Buyer checkout. p_items is the cart sent by the app: [{"pid": 1, "qty": 2}, ...].
+-- Creates the order, its items and its payment, and takes the quantities out of stock.
+-- If any product is unavailable the whole call fails and nothing is saved. Returns order_id.
 CREATE OR REPLACE FUNCTION sp_place_order(p_buyer_id INT, p_items JSONB, p_method VARCHAR)
 RETURNS INT LANGUAGE plpgsql AS $$
 DECLARE
   v_order_id INT;
-  v_total    NUMERIC(12,2);
-  v_bad      TEXT;
+  v_item     RECORD;
+  v_name     VARCHAR;
+  v_price    NUMERIC;
+  v_stock    INT;
+  v_listed   BOOLEAN;
+  v_total    NUMERIC;
 BEGIN
   IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
-    RAISE EXCEPTION 'Cart is empty' USING ERRCODE = 'P0001';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM buyers WHERE user_id = p_buyer_id) THEN
-    RAISE EXCEPTION 'Buyer not found' USING ERRCODE = 'P0001';
+    RAISE EXCEPTION 'Cart is empty';
   END IF;
 
-  CREATE TEMP TABLE _cart ON COMMIT DROP AS
-  SELECT (i->>'pid')::INT AS pid, SUM((i->>'qty')::INT) AS qty
-  FROM jsonb_array_elements(p_items) i GROUP BY 1;
-
-  PERFORM 1 FROM products p JOIN _cart c USING (pid) FOR UPDATE OF p;
-
-  SELECT string_agg(COALESCE(p.pname, 'unknown product'), ', ') INTO v_bad
-  FROM _cart c LEFT JOIN products p USING (pid)
-  WHERE p.pid IS NULL OR NOT p.is_listed OR p.stock_qty < c.qty OR c.qty <= 0;
-  IF v_bad IS NOT NULL THEN
-    RAISE EXCEPTION 'Unavailable or insufficient stock: %', v_bad USING ERRCODE = 'P0001';
+  -- Cash is paid on delivery, so a cash order starts as pending.
+  IF p_method = 'cash' THEN
+    INSERT INTO product_orders (buyer_id, status) VALUES (p_buyer_id, 'pending')
+    RETURNING order_id INTO v_order_id;
+  ELSE
+    INSERT INTO product_orders (buyer_id, status) VALUES (p_buyer_id, 'paid')
+    RETURNING order_id INTO v_order_id;
   END IF;
 
-  INSERT INTO product_orders (buyer_id, status) VALUES (p_buyer_id, 'paid') RETURNING order_id INTO v_order_id;
+  -- jsonb_to_recordset turns the cart list into rows with a pid and a qty column.
+  FOR v_item IN SELECT * FROM jsonb_to_recordset(p_items) AS cart(pid INT, qty INT) LOOP
+    SELECT pname, price, stock_qty, is_listed INTO v_name, v_price, v_stock, v_listed
+    FROM products
+    WHERE pid = v_item.pid;
 
-  INSERT INTO order_items (order_id, pid, qty, unit_price)
-  SELECT v_order_id, c.pid, c.qty, p.price FROM _cart c JOIN products p USING (pid);
+    IF v_name IS NULL OR NOT v_listed THEN
+      RAISE EXCEPTION 'A product in your cart is no longer available';
+    END IF;
+    IF v_stock < v_item.qty THEN
+      RAISE EXCEPTION 'Not enough stock for %', v_name;
+    END IF;
 
-  UPDATE products p SET stock_qty = p.stock_qty - c.qty FROM _cart c WHERE c.pid = p.pid;
+    INSERT INTO order_items (order_id, pid, qty, unit_price)
+    VALUES (v_order_id, v_item.pid, v_item.qty, v_price);
+
+    UPDATE products SET stock_qty = stock_qty - v_item.qty WHERE pid = v_item.pid;
+  END LOOP;
 
   SELECT SUM(qty * unit_price) INTO v_total FROM order_items WHERE order_id = v_order_id;
-  INSERT INTO payments (kind, order_id, amount, method, status, payment_date)
-  VALUES ('order', v_order_id, v_total, p_method,
-          CASE WHEN p_method = 'cash' THEN 'pending' ELSE 'paid' END,
-          CASE WHEN p_method = 'cash' THEN NULL ELSE now() END);
 
-  DROP TABLE _cart;
+  IF p_method = 'cash' THEN
+    INSERT INTO payments (kind, order_id, amount, method, status)
+    VALUES ('order', v_order_id, v_total, p_method, 'pending');
+  ELSE
+    INSERT INTO payments (kind, order_id, amount, method, status, payment_date)
+    VALUES ('order', v_order_id, v_total, p_method, 'paid', CURRENT_TIMESTAMP);
+  END IF;
+
   RETURN v_order_id;
 END $$;
