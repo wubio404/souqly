@@ -58,6 +58,11 @@ button.icon-btn.pw-toggle:active:not(:disabled) {
   transform: translateY(-50%) scale(0.96);
 }
 
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
 /* Placeholder */
 .placeholder {
   position: relative;
