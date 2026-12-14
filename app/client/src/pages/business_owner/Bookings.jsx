@@ -4,24 +4,44 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { AlertIcon, ClockIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import RateForm from '../../components/RateForm.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
+import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, money, useLoad, when } from '../../util.js';
+import { money, useLoad, when } from '../../util.js';
 
 export default function Bookings() {
   useTitle('My bookings');
   const [bookings, load, error] = useLoad('/bo/bookings');
+  useRefreshOnFocus(load);
+
   const [cancelling, setCancelling] = useState(null);
+  const [actionError, setActionError] = useState('');
+
+  const cancelBooking = async () => {
+    setActionError('');
+    try {
+      await api.post(`/bo/bookings/${cancelling.booking_id}/cancel`);
+      toast.success('Booking cancelled');
+      load();
+    } catch (e) {
+      const msg = e.message || 'Action failed';
+      setActionError(msg);
+      toast.error(msg);
+    }
+  };
 
   return (
     <section>
       <PageHead title="My bookings" />
 
-      {error && (
+      {(error || actionError) && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{error}</span>
+          <span>{actionError || error}</span>
         </div>
       )}
+
+      {!bookings && !error && <div className="skeleton" style={{ height: 180 }} />}
 
       {bookings?.length > 0 && (
         <div className="table-wrap">
@@ -32,6 +52,7 @@ export default function Bookings() {
                 <th>Workshop</th>
                 <th>When</th>
                 <th>Cost</th>
+                <th>Payment</th>
                 <th>Status</th>
                 <th />
               </tr>
@@ -40,9 +61,18 @@ export default function Bookings() {
               {bookings.map((b) => (
                 <tr key={b.booking_id}>
                   <td><strong>{b.model}</strong><br /><small>{b.type_name}</small></td>
-                  <td>{b.wname}, {b.city}<br /><small>{b.workshop_owner_name} · {b.workshop_owner_phone}</small></td>
+                  <td>
+                    {b.wname}, {b.city}
+                    <br />
+                    <small>{b.workshop_owner_name}{b.workshop_owner_phone ? ` · ${b.workshop_owner_phone}` : ''}</small>
+                  </td>
                   <td className="mono">{when(b.start_time)}<br /><small>{b.duration} hours</small></td>
-                  <td className="mono">{money(b.total_price)}<br /><small>payment {b.payment_status}</small></td>
+                  <td className="mono">{money(b.total_price)}</td>
+                  <td>
+                    <span className={`badge ${b.payment_status || 'pending'}`}>
+                      {b.payment_status || 'pending'}
+                    </span>
+                  </td>
                   <td><span className={`badge ${b.status}`}>{b.status}</span></td>
                   <td className="actions">
                     {['pending', 'accepted'].includes(b.status) && (
@@ -51,7 +81,7 @@ export default function Bookings() {
                       </button>
                     )}
                     {b.status === 'completed' && !b.reviewed && (
-                      <RateForm path={`/bo/bookings/${b.booking_id}/review`} label="Rate machine" onDone={load} />
+                      <RateForm path={`/bo/bookings/${b.booking_id}/review`} label="Rate Machine" onDone={load} />
                     )}
                     {b.reviewed && <span className="badge active">Rated</span>}
                   </td>
@@ -71,7 +101,7 @@ export default function Bookings() {
           title="Cancel booking"
           message={`Cancel your booking of ${cancelling.model}?`}
           confirmLabel="Cancel booking"
-          onConfirm={() => act(() => api.post(`/bo/bookings/${cancelling.booking_id}/cancel`), load, 'Booking cancelled')}
+          onConfirm={cancelBooking}
           onClose={() => setCancelling(null)}
         />
       )}

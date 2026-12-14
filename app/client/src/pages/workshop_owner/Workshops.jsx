@@ -5,6 +5,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ClockIcon, EditIcon, MapPinIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, hm, useLoad } from '../../util.js';
@@ -12,6 +13,7 @@ import { act, hm, useLoad } from '../../util.js';
 export default function Workshops() {
   useTitle('My workshops');
   const [workshops, load, error] = useLoad('/wo/workshops');
+  useRefreshOnFocus(load);
   const [editing, setEditing] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 

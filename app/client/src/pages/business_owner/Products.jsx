@@ -5,6 +5,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ArrowLeftIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, money, num, useLoad } from '../../util.js';
@@ -13,6 +14,7 @@ export default function Products() {
   const { id } = useParams();
   const [data, load, error] = useLoad(`/bo/storefronts/${id}/products`);
   const [categories, loadCategories] = useLoad('/catalog/product-types');
+  useRefreshOnFocus(load);
   const [editing, setEditing] = useState(null);
   const [catType, setCatType] = useState('');
 

@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { AlertIcon, TruckIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, day, useLoad } from '../../util.js';
 
@@ -12,6 +13,7 @@ export default function Orders() {
   useTitle('Customer orders');
   const [status, setStatus] = useState('');
   const [orders, load, error] = useLoad(`/bo/orders?status=${status}`);
+  useRefreshOnFocus(load);
 
   const move = (o, next) =>
     act(() => api.patch(`/bo/orders/${o.order_id}/status`, { status: next }), load, `Order marked ${next}`);

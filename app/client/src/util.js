@@ -5,14 +5,21 @@ import { toast } from './toast.js';
 export function useLoad(path) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [status, setStatus] = useState(null);
   const load = () => {
     if (path) {
       setError('');
-      api.get(path).then(setData).catch((e) => setError(e.message));
+      setStatus(null);
+      api.get(path)
+        .then(setData)
+        .catch((e) => {
+          setStatus(e.status ?? null);
+          setError(e.message);
+        });
     }
   };
   useEffect(load, [path]);
-  return [data, load, error];
+  return [data, load, error, status];
 }
 
 export async function act(fn, then, successMessage) {

@@ -5,6 +5,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, iso, local, money, useLoad, when } from '../../util.js';
@@ -20,6 +21,7 @@ export default function Requests() {
     load();
     loadOffers();
   };
+  useRefreshOnFocus(reload);
 
   const submitOffer = async (v) => {
     const msg = v.message?.trim();

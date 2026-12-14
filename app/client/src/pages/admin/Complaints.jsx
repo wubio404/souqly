@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ShieldIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { day, useLoad, when } from '../../util.js';
@@ -17,7 +18,8 @@ const statuses = [
 export default function Complaints() {
   useTitle('Complaints');
   const [status, setStatus] = useState('open');
-  const [list, load, error] = useLoad(`/admin/complaints?status=${status}`);
+  const [list, load, error, errorStatus] = useLoad(`/admin/complaints?status=${status}`);
+  useRefreshOnFocus(load);
   const [deciding, setDeciding] = useState(null);
 
   const submitDecision = async (v) => {
@@ -48,9 +50,9 @@ export default function Complaints() {
       </div>
 
       {error && (
-        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+        <div className={errorStatus === 404 ? 'alert-info' : 'alert-error'} role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{error}</span>
+          <span>{errorStatus === 404 ? 'This section is waiting for the backend endpoint.' : error}</span>
         </div>
       )}
 

@@ -7,6 +7,7 @@ import { Empty, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import RateForm from '../../components/RateForm.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, day, money, useLoad } from '../../util.js';
 
@@ -124,6 +125,7 @@ function OrderCard({ o, reload }) {
 export default function Orders() {
   useTitle('My orders');
   const [orders, load, error] = useLoad('/buyer/orders');
+  useRefreshOnFocus(load);
 
   return (
     <section>

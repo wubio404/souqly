@@ -6,9 +6,10 @@ import { AlertIcon, ClockIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import RateForm from '../../components/RateForm.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, useLoad, when } from '../../util.js';
+import { useLoad, when } from '../../util.js';
 
 const tabs = [
   ['pending', 'New requests', ['pending']],
@@ -27,22 +28,52 @@ const problems = [
 export default function Bookings() {
   useTitle('Bookings');
   const [bookings, load, error] = useLoad('/wo/bookings');
+  useRefreshOnFocus(load);
+
   const [tab, setTab] = useState('pending');
   const [completing, setCompleting] = useState(null);
   const [complaining, setComplaining] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const [busyId, setBusyId] = useState(null);
 
   const inTab = (key) => bookings?.filter((b) => tabs.find((t) => t[0] === key)[2].includes(b.status)) ?? [];
   const shown = inTab(tab);
 
-  const respond = (b, decision) =>
-    act(
-      () => api.post(`/wo/bookings/${b.booking_id}/respond`, { decision }),
-      load,
-      decision === 'accepted' ? 'Booking accepted' : 'Booking rejected',
-    );
+  const respond = async (b, decision) => {
+    setActionError('');
+    setBusyId(b.booking_id);
+    try {
+      await api.post(`/wo/bookings/${b.booking_id}/respond`, { decision });
+      toast.success(decision === 'accepted' ? 'Booking accepted' : 'Booking rejected');
+      load();
+    } catch (e) {
+      const msg = e.message || 'Action failed';
+      setActionError(msg);
+      toast.error(msg);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const completeBooking = async () => {
+    setActionError('');
+    try {
+      await api.post(`/wo/bookings/${completing.booking_id}/complete`);
+      toast.success('Booking marked completed');
+      load();
+    } catch (e) {
+      const msg = e.message || 'Action failed';
+      setActionError(msg);
+      toast.error(msg);
+    }
+  };
 
   const submitComplaint = async (v) => {
-    await api.post(`/wo/bookings/${complaining.booking_id}/complaint`, v);
+    setActionError('');
+    await api.post(`/wo/bookings/${complaining.booking_id}/complaint`, {
+      type: v.type,
+      description: v.description.trim(),
+    });
     toast.success('Complaint filed');
     setComplaining(null);
     load();
@@ -60,10 +91,10 @@ export default function Bookings() {
         ))}
       </div>
 
-      {error && (
+      {(error || actionError) && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{error}</span>
+          <span>{actionError || error}</span>
         </div>
       )}
 
@@ -114,25 +145,35 @@ export default function Bookings() {
                 <div className="actions">
                   {b.status === 'pending' && (
                     <>
-                      <button type="button" className="danger-outline small" onClick={() => respond(b, 'rejected')}>
+                      <button
+                        type="button"
+                        className="danger-outline small"
+                        disabled={busyId === b.booking_id}
+                        onClick={() => respond(b, 'rejected')}
+                      >
                         Reject
                       </button>
-                      <button type="button" className="small" onClick={() => respond(b, 'accepted')}>
+                      <button
+                        type="button"
+                        className="small"
+                        disabled={busyId === b.booking_id}
+                        onClick={() => respond(b, 'accepted')}
+                      >
                         Accept
                       </button>
                     </>
                   )}
                   {b.status === 'accepted' && (
                     <button type="button" className="small" onClick={() => setCompleting(b)}>
-                      Mark completed
+                      Mark Completed
                     </button>
                   )}
                   {b.status === 'completed' && !b.reviewed && (
-                    <RateForm path={`/wo/bookings/${b.booking_id}/review`} label="Rate business owner" onDone={load} />
+                    <RateForm path={`/wo/bookings/${b.booking_id}/review`} label="Rate Business Owner" onDone={load} />
                   )}
                   {b.status === 'completed' && !b.complained && (
                     <button type="button" className="secondary small" onClick={() => setComplaining(b)}>
-                      File a complaint
+                      File Complaint
                     </button>
                   )}
                   {b.status === 'completed' && b.reviewed && <span className="badge active">Rated</span>}
@@ -152,15 +193,15 @@ export default function Bookings() {
         <ConfirmDialog
           title="Complete booking"
           message={`Mark the booking of ${completing.model} by ${completing.business_owner_name} as completed?`}
-          confirmLabel="Mark completed"
+          confirmLabel="Mark Completed"
           danger={false}
-          onConfirm={() => act(() => api.post(`/wo/bookings/${completing.booking_id}/complete`), load, 'Booking marked completed')}
+          onConfirm={completeBooking}
           onClose={() => setCompleting(null)}
         />
       )}
 
       {complaining && (
-        <Modal title={`File a complaint — ${complaining.model}`} onClose={() => setComplaining(null)}>
+        <Modal title={`File Complaint — ${complaining.model}`} onClose={() => setComplaining(null)}>
           <Form submitLabel="Send complaint" onSubmit={submitComplaint}>
             <Field label="Problem" name="type" options={problems} />
             <Field label="What happened?" name="description" textarea required />

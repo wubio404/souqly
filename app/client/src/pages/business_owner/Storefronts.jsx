@@ -6,6 +6,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, EditIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, useLoad } from '../../util.js';
@@ -13,6 +14,7 @@ import { act, useLoad } from '../../util.js';
 export default function Storefronts() {
   useTitle('My brands');
   const [stores, load, error] = useLoad('/bo/storefronts');
+  useRefreshOnFocus(load);
   const [editing, setEditing] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 

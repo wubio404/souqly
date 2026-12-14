@@ -6,6 +6,7 @@ import { Empty } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { hm, methods, useLoad } from '../../util.js';
@@ -31,7 +32,8 @@ function timeRange(startIso, endIso) {
 export default function BookEquipment() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [e, , error] = useLoad(`/catalog/equipment/${id}`);
+  const [e, load, error] = useLoad(`/catalog/equipment/${id}`);
+  useRefreshOnFocus(load);
   const [selectedDay, setSelectedDay] = useState('');
   const [fromIdx, setFromIdx] = useState(null);
   const [toIdx, setToIdx] = useState(null);

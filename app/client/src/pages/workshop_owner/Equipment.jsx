@@ -6,6 +6,7 @@ import { AlertIcon, EditIcon, GearIcon, PlusIcon, TrashIcon } from '../../compon
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, money, useLoad } from '../../util.js';
@@ -75,6 +76,7 @@ function Jobs({ e, caps, reload }) {
 export default function Equipment() {
   useTitle('My machines');
   const [list, load, error] = useLoad('/wo/equipment');
+  useRefreshOnFocus(load);
   const [workshops] = useLoad('/wo/workshops');
   const [types] = useLoad('/catalog/equipment-types');
   const [caps] = useLoad('/catalog/capabilities');

@@ -5,11 +5,13 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { AlertIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, methods, money, useLoad, when } from '../../util.js';
 
 function Offers({ request, reload }) {
   const [offers, load] = useLoad(`/bo/requests/${request.request_id}/offers`);
+  useRefreshOnFocus(load);
   const [method, setMethod] = useState('card');
   const [accepting, setAccepting] = useState(null);
 
@@ -124,6 +126,7 @@ function Request({ r, reload }) {
 export default function Requests() {
   useTitle('My requests');
   const [requests, load, error] = useLoad('/bo/requests');
+  useRefreshOnFocus(load);
 
   return (
     <section>

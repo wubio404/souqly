@@ -4,6 +4,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, CheckIcon, ClockIcon, CloseIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, day, useLoad } from '../../util.js';
@@ -16,6 +17,7 @@ export default function Availability() {
   const [list] = useLoad('/wo/equipment');
   const [eid, setEid] = useState('');
   const [slots, load, error] = useLoad(eid && `/wo/equipment/${eid}/slots`);
+  useRefreshOnFocus(load);
   const [msg, setMsg] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(null);
 

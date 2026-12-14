@@ -7,13 +7,15 @@ import { AlertIcon, ArrowLeftIcon, CartIcon } from '../../components/Icons.jsx';
 import { Empty, Modal } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { cart, useLoad } from '../../util.js';
 
 export default function Brand() {
   const { id } = useParams();
   const { user } = useAuth();
-  const [brand, , error] = useLoad(`/catalog/brands/${id}`);
+  const [brand, load, error] = useLoad(`/catalog/brands/${id}`);
+  useRefreshOnFocus(load);
 
   const [inStockOnly, setInStockOnly] = useState(false);
   const [minPrice, setMinPrice] = useState('');
