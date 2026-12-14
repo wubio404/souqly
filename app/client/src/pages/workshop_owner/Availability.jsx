@@ -20,7 +20,12 @@ export default function Availability() {
   const [confirmRemove, setConfirmRemove] = useState(null);
 
   const publish = async (v) => {
-    const r = await api.post(`/wo/equipment/${eid}/slots`, v);
+    const r = await api.post(`/wo/equipment/${eid}/slots`, {
+      from_date: v.from_date,
+      to_date: v.to_date,
+      start_time: v.start_time.slice(0, 5),
+      end_time: v.end_time.slice(0, 5),
+    });
     const text = `${r.created} time slots published.`;
     setMsg(text);
     toast.success(text);
@@ -41,7 +46,7 @@ export default function Availability() {
 
   return (
     <section>
-      <PageHead title="Availability" sub="Publish when a machine is free. Business owners can only book published time." />
+      <PageHead title="Availability" />
 
       <div className="toolbar">
         <select value={eid} onChange={(e) => { setEid(e.target.value); setMsg(''); }} aria-label="Choose a machine">
@@ -51,9 +56,7 @@ export default function Availability() {
       </div>
 
       {!eid && (
-        <Empty icon={<ClockIcon size={22} />} title="Select a machine">
-          Choose a machine above to view and publish its free time slots.
-        </Empty>
+        <Empty icon={<ClockIcon size={22} />} title="Select a machine" />
       )}
 
       {eid && (
@@ -116,15 +119,12 @@ export default function Availability() {
             )}
 
             {slots && !slots.length && (
-              <Empty icon={<ClockIcon size={22} />} title="No upcoming time published">
-                Use the publish form to add open hours for this machine.
-              </Empty>
+              <Empty icon={<ClockIcon size={22} />} title="No upcoming time published" />
             )}
           </div>
 
           <div className="card">
             <h3>Publish free time</h3>
-            <p className="muted caption">Each day in the range is split into blocks of the machine's minimum booking time.</p>
             {msg && (
               <div className="alert-success" role="status" style={{ marginTop: '0.75rem' }}>
                 <CheckIcon size={16} style={{ flexShrink: 0, marginTop: 2 }} />

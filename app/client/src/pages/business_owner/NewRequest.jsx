@@ -22,18 +22,24 @@ export default function NewRequest() {
   const [draft, setDraft] = useState(null);
   const [recs, setRecs] = useState(null);
 
-  const toBody = (v) => ({
-    request_purpose: purpose,
-    type_id: purpose === 'equipment' ? Number(v.type_id) : undefined,
-    equipment_name: v.equipment_name || undefined,
-    capability_id: purpose === 'production' ? Number(v.capability_id) : undefined,
-    quantity: num(v.quantity),
-    unit: v.unit || undefined,
-    max_budget_per_hour: num(v.max_budget_per_hour),
-    description: v.description || undefined,
-    desired_start: iso(v.desired_start),
-    desired_end: iso(v.desired_end),
-  });
+  const toBody = (v) => {
+    const eqName = v.equipment_name?.trim();
+    const desc = v.description?.trim();
+    const unit = v.unit?.trim();
+    const budget = num(v.max_budget_per_hour);
+    const qty = num(v.quantity);
+    return {
+      request_purpose: purpose,
+      ...(purpose === 'equipment' ? { type_id: Number(v.type_id) } : { capability_id: Number(v.capability_id) }),
+      ...(eqName ? { equipment_name: eqName } : {}),
+      ...(qty != null ? { quantity: qty } : {}),
+      ...(unit ? { unit } : {}),
+      ...(budget != null ? { max_budget_per_hour: budget } : {}),
+      ...(desc ? { description: desc } : {}),
+      desired_start: iso(v.desired_start),
+      desired_end: iso(v.desired_end),
+    };
+  };
 
   const post = async (body) => {
     try {
@@ -61,7 +67,7 @@ export default function NewRequest() {
 
   return (
     <section>
-      <PageHead title="New request" sub="Describe what you need. We suggest machines, or workshops send you offers." />
+      <PageHead title="New request" />
       <div className="split">
         <div className="card">
           <Form submitLabel={purpose === 'production' ? 'Find machines' : 'Post request'} onSubmit={submit}>
@@ -92,9 +98,7 @@ export default function NewRequest() {
 
         <div>
           {!recs && (
-            <Empty icon={<GearIcon size={22} />} title="Recommended machines appear here">
-              Fill out a production job on the left to see matching machines with estimated hours and cost.
-            </Empty>
+            <Empty icon={<GearIcon size={22} />} title="Recommended machines" />
           )}
 
           {recs && (
@@ -128,15 +132,10 @@ export default function NewRequest() {
                   ))}
                 </div>
               ) : (
-                <Empty title="No machine matches right now">
-                  Post your request so workshops can respond with custom offers.
-                </Empty>
+                <Empty title="No machine matches right now" />
               )}
 
               <div className="card" style={{ margin: 0 }}>
-                <p style={{ margin: '0 0 0.75rem' }}>
-                  Nothing fits? Send this job request and workshops will reply with offers.
-                </p>
                 <button type="button" onClick={() => post(draft)}>
                   Send request
                 </button>

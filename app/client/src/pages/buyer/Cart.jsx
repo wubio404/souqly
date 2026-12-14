@@ -59,16 +59,14 @@ export default function Cart() {
 
   return (
     <section>
-      <PageHead title="Your cart" sub="Items can come from several brands in one order." />
+      <PageHead title="Your cart" />
 
       {!items.length && (
         <Empty
           icon={<CartIcon size={22} />}
           title="Your cart is empty"
           action={<Link to="/brands" className="button">Start shopping</Link>}
-        >
-          Browse local brands and add small-batch goods to check out together.
-        </Empty>
+        />
       )}
 
       {items.length > 0 && (

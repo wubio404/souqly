@@ -6,6 +6,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, EditIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, useLoad } from '../../util.js';
 
@@ -16,8 +17,15 @@ export default function Storefronts() {
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const save = async (v) => {
-    if (editing.store_id) await api.put(`/bo/storefronts/${editing.store_id}`, v);
-    else await api.post('/bo/storefronts', v);
+    const desc = v.description?.trim();
+    const body = {
+      brand_name: v.brand_name.trim(),
+      ...(desc ? { description: desc } : {}),
+    };
+    const isEdit = Boolean(editing.store_id);
+    if (isEdit) await api.put(`/bo/storefronts/${editing.store_id}`, body);
+    else await api.post('/bo/storefronts', body);
+    toast.success(isEdit ? 'Brand updated' : 'Brand created');
     setEditing(null);
     load();
   };
@@ -26,8 +34,8 @@ export default function Storefronts() {
 
   return (
     <section>
-      <PageHead title="My brands" sub="Each brand is a storefront buyers can shop from.">
-        <button onClick={() => setEditing({})}>
+      <PageHead title="My brands">
+        <button type="button" onClick={() => setEditing({})}>
           <PlusIcon size={16} /> Add a brand
         </button>
       </PageHead>
@@ -64,7 +72,7 @@ export default function Storefronts() {
             <Placeholder name={s.brand_name} kind="brand" ratio="4/3" label="Storefront" />
             <div>
               <h3 style={{ margin: '0 0 0.25rem' }}>{s.brand_name}</h3>
-              <p className="muted caption" style={{ margin: 0 }}>{s.description || 'No description yet.'}</p>
+              {s.description && <p className="muted caption" style={{ margin: 0 }}>{s.description}</p>}
             </div>
             <div className="stat-pills-row">
               <span className="stat-pill"><strong>{s.available_products}</strong> in stock</span>
@@ -83,16 +91,12 @@ export default function Storefronts() {
                   type="button"
                   className="danger-outline small"
                   disabled={onlyOne}
-                  title={onlyOne ? 'Every brand owner keeps at least one brand.' : 'Delete brand'}
                   onClick={() => setConfirmDelete(s)}
                 >
                   <TrashIcon size={14} /> Delete
                 </button>
               </div>
             </div>
-            {onlyOne && (
-              <span className="muted caption">Every brand owner keeps at least one storefront.</span>
-            )}
           </article>
         ))}
 

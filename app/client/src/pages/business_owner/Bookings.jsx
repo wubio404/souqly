@@ -14,7 +14,7 @@ export default function Bookings() {
 
   return (
     <section>
-      <PageHead title="My bookings" sub="Machines you booked. Cancel before they start, rate them after." />
+      <PageHead title="My bookings" />
 
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
@@ -63,9 +63,7 @@ export default function Bookings() {
       )}
 
       {bookings && !bookings.length && (
-        <Empty icon={<ClockIcon size={22} />} title="No bookings yet">
-          Booked machine sessions will appear here.
-        </Empty>
+        <Empty icon={<ClockIcon size={22} />} title="No bookings yet" />
       )}
 
       {cancelling && (

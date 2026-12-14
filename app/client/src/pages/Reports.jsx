@@ -37,7 +37,7 @@ export default function Reports() {
 
   return (
     <section>
-      <PageHead title="Reports" sub="Click a column header to sort a table." />
+      <PageHead title="Reports" />
       {stats.length > 0 && (
         <div className="grid wide">
           {stats.map(([name, title]) => (

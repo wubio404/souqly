@@ -17,8 +17,20 @@ export default function Workshops() {
 
   const save = async (v) => {
     const isEdit = Boolean(editing.workshop_id);
-    if (isEdit) await api.put(`/wo/workshops/${editing.workshop_id}`, v);
-    else await api.post('/wo/workshops', v);
+    const open = v.open_time ? v.open_time.slice(0, 5) : undefined;
+    const close = v.close_time ? v.close_time.slice(0, 5) : undefined;
+    const days = v.working_days?.trim();
+    const body = {
+      wname: v.wname.trim(),
+      street: v.street.trim(),
+      city: v.city.trim(),
+      governorate: v.governorate.trim(),
+      ...(open ? { open_time: open } : {}),
+      ...(close ? { close_time: close } : {}),
+      ...(days ? { working_days: days } : {}),
+    };
+    if (isEdit) await api.put(`/wo/workshops/${editing.workshop_id}`, body);
+    else await api.post('/wo/workshops', body);
     toast.success(isEdit ? 'Workshop updated' : 'Workshop added');
     setEditing(null);
     load();
@@ -28,7 +40,7 @@ export default function Workshops() {
 
   return (
     <section>
-      <PageHead title="My workshops" sub="Where your machines are and when you are open.">
+      <PageHead title="My workshops">
         <button type="button" onClick={() => setEditing({})}>
           <PlusIcon size={16} /> Add a workshop
         </button>
@@ -66,7 +78,6 @@ export default function Workshops() {
               name="working_days"
               required
               defaultValue={editing.working_days ?? 'Sun-Thu'}
-              hint="For example Sun-Thu or Sun, Tue, Thu"
             />
           </Form>
         </Modal>
@@ -123,15 +134,11 @@ export default function Workshops() {
                     type="button"
                     className="danger-outline small"
                     disabled={onlyOne}
-                    title={onlyOne ? 'Every workshop owner keeps at least one workshop.' : 'Delete workshop'}
                     onClick={() => setConfirmDelete(w)}
                   >
                     <TrashIcon size={14} /> Delete
                   </button>
                 </div>
-                {onlyOne && (
-                  <span className="muted caption">Every workshop owner keeps at least one workshop.</span>
-                )}
               </article>
             );
           })}
@@ -142,9 +149,7 @@ export default function Workshops() {
         <Empty
           title="No workshops yet"
           action={<button type="button" onClick={() => setEditing({})}><PlusIcon size={16} /> Add a workshop</button>}
-        >
-          Add a workshop location to list your machines and availability.
-        </Empty>
+        />
       )}
     </section>
   );

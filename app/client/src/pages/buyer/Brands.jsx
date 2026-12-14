@@ -68,9 +68,6 @@ export default function Brands() {
         <div className="shop-head-top">
           <div>
             <h1 tabIndex={-1}>Shop local brands</h1>
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Handmade and small-batch products from Egyptian makers.
-            </p>
           </div>
           <form className="shop-search-inline" onSubmit={search}>
             <SearchIcon size={16} className="shop-search-ico" />
@@ -126,9 +123,7 @@ export default function Brands() {
                   </button>
                 )
               }
-            >
-              Try removing a category filter or searching with a broader term.
-            </Empty>
+            />
           )}
         </>
       )}

@@ -51,7 +51,7 @@ export default function Equipment() {
 
   return (
     <section>
-      <PageHead title="Find machines" sub="Rent workshop machines by the hour for your production runs." />
+      <PageHead title="Find machines" />
 
       <div className="shop-layout">
         <FilterRail hasActive={hasFilters} onReset={reset}>
@@ -148,9 +148,7 @@ export default function Equipment() {
                       </button>
                     )
                   }
-                >
-                  Try broadening the city, capability or hourly price filter.
-                </Empty>
+                />
               )}
             </>
           )}

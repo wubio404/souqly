@@ -50,7 +50,7 @@ export default function Bookings() {
 
   return (
     <section>
-      <PageHead title="Bookings" sub="Accept new bookings, finish active ones, and rate business owners." />
+      <PageHead title="Bookings" />
 
       <div className="tabs">
         {tabs.map(([key, label]) => (
@@ -145,9 +145,7 @@ export default function Bookings() {
       ))}
 
       {bookings && !shown.length && (
-        <Empty icon={<ClockIcon size={22} />} title="Nothing here">
-          Bookings matching this tab will appear here.
-        </Empty>
+        <Empty icon={<ClockIcon size={22} />} title="Nothing here" />
       )}
 
       {completing && (

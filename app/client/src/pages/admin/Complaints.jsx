@@ -22,11 +22,13 @@ export default function Complaints() {
 
   const submitDecision = async (v) => {
     const days = Number(v.suspend_days);
+    const actionTaken = v.action_taken?.trim();
+    const note = v.resolution_note?.trim();
     await api.patch(`/admin/complaints/${deciding.complaint_id}`, {
       status: v.status,
-      action_taken: v.action_taken || undefined,
-      resolution_note: v.resolution_note || undefined,
-      suspend_until: v.status === 'resolved' && days > 0 ? new Date(Date.now() + days * 864e5).toISOString() : undefined,
+      ...(actionTaken ? { action_taken: actionTaken } : {}),
+      ...(note ? { resolution_note: note } : {}),
+      ...(v.status === 'resolved' && days > 0 ? { suspend_until: new Date(Date.now() + days * 864e5).toISOString() } : {}),
     });
     toast.success('Complaint updated');
     setDeciding(null);
@@ -35,7 +37,7 @@ export default function Complaints() {
 
   return (
     <section>
-      <PageHead title="Complaints" sub="Filed by workshop owners about completed bookings." />
+      <PageHead title="Complaints" />
 
       <div className="tabs">
         {statuses.map(([v, t]) => (
@@ -80,12 +82,11 @@ export default function Complaints() {
 
           <div className="order-card-foot">
             {c.status === 'open' ? (
-              <>
-                <span className="muted caption">Awaiting admin review</span>
+              <div style={{ marginLeft: 'auto' }}>
                 <button type="button" className="small" onClick={() => setDeciding(c)}>
                   Decide
                 </button>
-              </>
+              </div>
             ) : (
               <span className="muted caption">
                 Handled by <strong>{c.handled_by}</strong>: {c.action_taken ?? 'no action'}.
@@ -97,9 +98,7 @@ export default function Complaints() {
       ))}
 
       {list && !list.length && (
-        <Empty icon={<ShieldIcon size={22} />} title="No complaints here">
-          Complaints matching this status will appear here.
-        </Empty>
+        <Empty icon={<ShieldIcon size={22} />} title="No complaints here" />
       )}
 
       {deciding && (

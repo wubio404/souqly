@@ -18,7 +18,7 @@ export default function Orders() {
 
   return (
     <section>
-      <PageHead title="Customer orders" sub="Orders that include your products. Ship them, then mark them delivered." />
+      <PageHead title="Customer orders" />
       <div className="tabs">
         {statuses.map(([v, t]) => (
           <button key={v} type="button" className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>
@@ -77,9 +77,7 @@ export default function Orders() {
       ))}
 
       {orders && !orders.length && (
-        <Empty icon={<TruckIcon size={22} />} title="No orders here">
-          Customer orders matching this status will appear here.
-        </Empty>
+        <Empty icon={<TruckIcon size={22} />} title="No orders here" />
       )}
     </section>
   );

@@ -201,8 +201,7 @@ export default function Signup() {
   return (
     <AuthPage wide>
       <div className="auth-box">
-        <h1 className="auth-title">Create your account</h1>
-        <p className="auth-sub">Join SOUQLY in under a minute.</p>
+        <h1 className="auth-title" tabIndex={-1} style={{ marginBottom: '1.25rem' }}>Create your account</h1>
 
         <div className="wizard-steps" aria-label="Signup progress">
           {stepLabels.map((label, idx) => {
@@ -283,7 +282,7 @@ export default function Signup() {
                 label="Password"
                 name="password"
                 type="password"
-                hint="Minimum 8 characters"
+                hint="Min. 8 characters"
                 value={values.password}
                 onChange={setField('password')}
                 required

@@ -42,7 +42,7 @@ export default function Users() {
 
   return (
     <section>
-      <PageHead title="Users" sub="Search accounts, suspend or ban them." />
+      <PageHead title="Users" />
 
       <form
         className="toolbar"
@@ -129,9 +129,7 @@ export default function Users() {
       )}
 
       {users && !users.length && (
-        <Empty icon={<UserIcon size={22} />} title="No users found">
-          Try a different search term or user type filter.
-        </Empty>
+        <Empty icon={<UserIcon size={22} />} title="No users found" />
       )}
 
       {suspending && (
@@ -145,7 +143,6 @@ export default function Users() {
               step="1"
               required
               defaultValue="7"
-              hint={`The account will stay suspended until ${day(Date.now() + 7 * 864e5)} (or the chosen number of days).`}
             />
           </Form>
         </Modal>

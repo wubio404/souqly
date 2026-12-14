@@ -19,7 +19,7 @@ export default function CreateAdmin() {
 
   return (
     <section>
-      <PageHead title="Create admin" sub="The new admin can change this password after logging in." />
+      <PageHead title="Create admin" />
       {created && (
         <div className="alert-success narrow" role="status">
           <CheckIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -39,7 +39,7 @@ export default function CreateAdmin() {
             type="password"
             required
             minLength={8}
-            hint="Minimum 8 characters."
+            hint="Min. 8 characters"
           />
         </Form>
       </div>

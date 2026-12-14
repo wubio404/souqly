@@ -32,7 +32,7 @@ export default function Listings() {
 
   return (
     <section>
-      <PageHead title="Listings" sub="Unlist products or machines that break the rules." />
+      <PageHead title="Listings" />
 
       <div className="tabs">
         <button type="button" className={tab === 'products' ? 'on' : ''} onClick={() => setTab('products')}>
@@ -133,9 +133,7 @@ export default function Listings() {
       )}
 
       {tab === 'products' && products && !products.length && (
-        <Empty icon={<StoreIcon size={22} />} title="No products found">
-          No listed or unlisted products matched your search.
-        </Empty>
+        <Empty icon={<StoreIcon size={22} />} title="No products found" />
       )}
 
       {tab === 'machines' && !equipment && !equipError && <div className="skeleton" style={{ height: 220 }} />}
@@ -191,9 +189,7 @@ export default function Listings() {
       )}
 
       {tab === 'machines' && equipment && !equipment.length && (
-        <Empty icon={<StoreIcon size={22} />} title="No machines found">
-          No machines matched your search.
-        </Empty>
+        <Empty icon={<StoreIcon size={22} />} title="No machines found" />
       )}
     </section>
   );

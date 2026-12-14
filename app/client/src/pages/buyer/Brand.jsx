@@ -173,7 +173,7 @@ export default function Brand() {
             </div>
           ) : (
             <Empty
-              title={brand.products.length ? 'No products match your filters.' : 'This brand has no products yet.'}
+              title={brand.products.length ? 'No products match your filters.' : 'No products listed yet.'}
               action={
                 hasFilters && (
                   <button type="button" className="secondary" onClick={resetFilters}>
@@ -181,11 +181,7 @@ export default function Brand() {
                   </button>
                 )
               }
-            >
-              {brand.products.length
-                ? 'Try clearing price limits or category checkboxes.'
-                : 'Check back soon for new small-batch releases.'}
-            </Empty>
+            />
           )}
         </div>
       </div>

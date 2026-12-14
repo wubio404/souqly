@@ -127,7 +127,7 @@ export default function Orders() {
 
   return (
     <section>
-      <PageHead title="My orders" sub="Inspect items, cancel eligible orders or leave a rating." />
+      <PageHead title="My orders" />
 
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
@@ -150,9 +150,7 @@ export default function Orders() {
           icon={<TruckIcon size={22} />}
           title="No orders yet"
           action={<Link to="/brands" className="button">Browse local brands</Link>}
-        >
-          Your placed orders and delivery updates will appear here.
-        </Empty>
+        />
       )}
     </section>
   );
