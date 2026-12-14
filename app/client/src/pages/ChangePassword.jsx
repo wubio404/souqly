@@ -18,7 +18,7 @@ export default function ChangePassword() {
 
   return (
     <section>
-      <PageHead title="Change password" sub="Use at least 8 characters." />
+      <PageHead title="Change password" />
       {done && (
         <div className="alert-success narrow" role="status">
           <CheckIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -28,7 +28,7 @@ export default function ChangePassword() {
       <div className="card narrow">
         <Form submitLabel="Update password" onSubmit={submit}>
           <Field label="Current password" name="current_password" type="password" required />
-          <Field label="New password" name="new_password" type="password" required minLength={8} hint="Minimum 8 characters." />
+          <Field label="New password" name="new_password" type="password" required minLength={8} hint="Min. 8 characters" />
           <Field label="Confirm new password" name="confirm" type="password" required minLength={8} />
         </Form>
       </div>
