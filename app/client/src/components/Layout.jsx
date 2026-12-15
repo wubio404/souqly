@@ -99,6 +99,11 @@ function AccountMenu({ user, onLogout }) {
               Account &amp; Address
             </Link>
           )}
+          {user.user_type === 'business_owner' && (
+            <Link to="/bo/profile" role="menuitem" onClick={() => setOpen(false)}>
+              Account &amp; Trust score
+            </Link>
+          )}
           <Link to="/account/password" role="menuitem" onClick={() => setOpen(false)}>
             Change password
           </Link>

@@ -6,6 +6,7 @@ import { AlertIcon, ClockIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import RateForm from '../../components/RateForm.jsx';
+import ReviewBadge, { extractReceivedReview } from '../../components/ReviewBadge.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -105,85 +106,90 @@ export default function Bookings() {
         </div>
       )}
 
-      {shown.map((b) => (
-        <article key={b.booking_id} className="order-card">
-          <div className="order-card-head">
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-                <strong>{b.model}</strong>
-                {b.from_offer && <span className="pill-neutral">From your offer</span>}
-              </div>
-              <div className="muted caption">{b.wname}</div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-              <PriceTag value={b.total_price} />
-              <span className={`badge ${b.status}`}>{b.status}</span>
-            </div>
-          </div>
-
-          <div className="order-card-body">
-            <div style={{ display: 'grid', gap: '0.35rem' }}>
+      {shown.map((b) => {
+        const review = extractReceivedReview(b, 'wo_booking');
+        return (
+          <article key={b.booking_id} className="order-card">
+            <div className="order-card-head">
               <div>
-                <strong>{b.business_owner_name}</strong>{' '}
-                <span className="pill-subtle">Trust score {b.trust_score}/100</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                  <strong>{b.model}</strong>
+                  {b.from_offer && <span className="pill-neutral">From your offer</span>}
+                </div>
+                <div className="muted caption">{b.wname}</div>
               </div>
-              {tab === 'accepted' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+                <PriceTag value={b.total_price} />
+                <span className={`badge ${b.status}`}>{b.status}</span>
+              </div>
+            </div>
+
+            <div className="order-card-body">
+              <div style={{ display: 'grid', gap: '0.35rem' }}>
+                <div>
+                  <strong>{b.business_owner_name}</strong>{' '}
+                  <span className="pill-subtle">Trust score {b.trust_score}/100</span>
+                </div>
+                {tab === 'accepted' && (
+                  <div className="muted caption mono">
+                    {b.business_owner_phone} · {b.business_owner_email}
+                  </div>
+                )}
                 <div className="muted caption mono">
-                  {b.business_owner_phone} · {b.business_owner_email}
+                  {when(b.start_time)} · {b.duration} hours
+                </div>
+              </div>
+
+              {review && <ReviewBadge review={review} />}
+
+              {(b.status === 'pending' || b.status === 'accepted' || b.status === 'completed') && (
+                <div className="order-card-foot">
+                  <span className="muted caption">
+                    {b.complained ? 'Complaint filed' : b.reviewed ? 'Rated' : 'Booking actions'}
+                  </span>
+                  <div className="actions">
+                    {b.status === 'pending' && (
+                      <>
+                        <button
+                          type="button"
+                          className="danger-outline small"
+                          disabled={busyId === b.booking_id}
+                          onClick={() => respond(b, 'rejected')}
+                        >
+                          Reject
+                        </button>
+                        <button
+                          type="button"
+                          className="small"
+                          disabled={busyId === b.booking_id}
+                          onClick={() => respond(b, 'accepted')}
+                        >
+                          Accept
+                        </button>
+                      </>
+                    )}
+                    {b.status === 'accepted' && (
+                      <button type="button" className="small" onClick={() => setCompleting(b)}>
+                        Mark Completed
+                      </button>
+                    )}
+                    {b.status === 'completed' && !b.reviewed && (
+                      <RateForm path={`/wo/bookings/${b.booking_id}/review`} label="Rate Business Owner" onDone={load} />
+                    )}
+                    {b.status === 'completed' && !b.complained && (
+                      <button type="button" className="secondary small" onClick={() => setComplaining(b)}>
+                        File Complaint
+                      </button>
+                    )}
+                    {b.status === 'completed' && b.reviewed && <span className="badge active">Rated</span>}
+                    {b.complained && <span className="badge pending">Complaint filed</span>}
+                  </div>
                 </div>
               )}
-              <div className="muted caption mono">
-                {when(b.start_time)} · {b.duration} hours
-              </div>
             </div>
-
-            {(b.status === 'pending' || b.status === 'accepted' || b.status === 'completed') && (
-              <div className="order-card-foot">
-                <span className="muted caption">
-                  {b.complained ? 'Complaint filed' : b.reviewed ? 'Rated' : 'Booking actions'}
-                </span>
-                <div className="actions">
-                  {b.status === 'pending' && (
-                    <>
-                      <button
-                        type="button"
-                        className="danger-outline small"
-                        disabled={busyId === b.booking_id}
-                        onClick={() => respond(b, 'rejected')}
-                      >
-                        Reject
-                      </button>
-                      <button
-                        type="button"
-                        className="small"
-                        disabled={busyId === b.booking_id}
-                        onClick={() => respond(b, 'accepted')}
-                      >
-                        Accept
-                      </button>
-                    </>
-                  )}
-                  {b.status === 'accepted' && (
-                    <button type="button" className="small" onClick={() => setCompleting(b)}>
-                      Mark Completed
-                    </button>
-                  )}
-                  {b.status === 'completed' && !b.reviewed && (
-                    <RateForm path={`/wo/bookings/${b.booking_id}/review`} label="Rate Business Owner" onDone={load} />
-                  )}
-                  {b.status === 'completed' && !b.complained && (
-                    <button type="button" className="secondary small" onClick={() => setComplaining(b)}>
-                      File Complaint
-                    </button>
-                  )}
-                  {b.status === 'completed' && b.reviewed && <span className="badge active">Rated</span>}
-                  {b.complained && <span className="badge pending">Complaint filed</span>}
-                </div>
-              </div>
-            )}
-          </div>
-        </article>
-      ))}
+          </article>
+        );
+      })}
 
       {bookings && !shown.length && (
         <Empty icon={<ClockIcon size={22} />} title="Nothing here" />

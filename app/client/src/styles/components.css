@@ -136,7 +136,7 @@ input[type="password"]::-ms-clear {
 }
 
 .stars-val {
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--ink);
 }
@@ -358,6 +358,8 @@ input[type="password"]::-ms-clear {
   margin: 0;
   font-size: 1.12rem;
   font-weight: 600;
+  min-width: 0;
+  flex: 1;
 }
 
 .machine-title a {

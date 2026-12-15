@@ -24,6 +24,7 @@ import BookEquipment from './pages/business_owner/BookEquipment.jsx';
 import NewRequest from './pages/business_owner/NewRequest.jsx';
 import BoRequests from './pages/business_owner/Requests.jsx';
 import BoBookings from './pages/business_owner/Bookings.jsx';
+import BoProfile from './pages/business_owner/Profile.jsx';
 import Workshops from './pages/workshop_owner/Workshops.jsx';
 import WoEquipment from './pages/workshop_owner/Equipment.jsx';
 import Availability from './pages/workshop_owner/Availability.jsx';
@@ -99,6 +100,7 @@ createRoot(document.getElementById('root')).render(
               <Route path="bo/requests/new" element={only(bo, <NewRequest />)} />
               <Route path="bo/requests" element={only(bo, <BoRequests />)} />
               <Route path="bo/bookings" element={only(bo, <BoBookings />)} />
+              <Route path="bo/profile" element={only(bo, <BoProfile />)} />
 
               <Route path="wo/workshops" element={only(wo, <Workshops />)} />
               <Route path="wo/equipment" element={only(wo, <WoEquipment />)} />

@@ -108,20 +108,22 @@ export default function Users() {
                     )}
                   </td>
                   <td className="actions">
-                    {u.account_status === 'active' ? (
-                      <>
-                        <button type="button" className="secondary small" onClick={() => setSuspending(u)}>
-                          Suspend
+                    <div className="row-actions">
+                      {u.account_status === 'active' ? (
+                        <>
+                          <button type="button" className="secondary small" onClick={() => setSuspending(u)}>
+                            Suspend
+                          </button>
+                          <button type="button" className="danger-outline small" onClick={() => setBanning(u)}>
+                            Ban
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" className="secondary small" onClick={() => reactivate(u)}>
+                          Reactivate
                         </button>
-                        <button type="button" className="danger-outline small" onClick={() => setBanning(u)}>
-                          Ban
-                        </button>
-                      </>
-                    ) : (
-                      <button type="button" className="secondary small" onClick={() => reactivate(u)}>
-                        Reactivate
-                      </button>
-                    )}
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

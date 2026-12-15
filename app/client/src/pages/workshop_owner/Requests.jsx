@@ -134,13 +134,15 @@ export default function Requests() {
                   <td>{o.business_owner_name}</td>
                   <td>{o.model}</td>
                   <td className="mono">{when(o.proposed_start)}<br /><small>to {when(o.proposed_end)}</small></td>
-                  <td className="mono">{money(o.proposed_price_per_hour)} / h</td>
+                  <td className="mono"><PriceTag value={o.proposed_price_per_hour} unit="/ hr" size="sm" /></td>
                   <td><span className={`badge ${o.status}`}>{o.status}</span></td>
                   <td className="actions">
                     {o.status === 'pending' && (
-                      <button type="button" className="danger-outline small" onClick={() => setWithdrawing(o)}>
-                        Withdraw
-                      </button>
+                      <div className="row-actions">
+                        <button type="button" className="danger-outline small" onClick={() => setWithdrawing(o)}>
+                          Withdraw
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>

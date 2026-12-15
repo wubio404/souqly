@@ -5,11 +5,12 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, EditIcon, GearIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, money, useLoad } from '../../util.js';
+import { act, useLoad } from '../../util.js';
 
 const conditions = [['new', 'New'], ['good', 'Good'], ['fair', 'Fair']];
 const opStatuses = [['operational', 'Working'], ['maintenance', 'In maintenance'], ['out_of_service', 'Out of service']];
@@ -191,7 +192,7 @@ export default function Equipment() {
                   </td>
                   <td>{e.wname}</td>
                   <td>
-                    <span className="mono">{money(e.renting_price_per_hour)} / h</span>
+                    <PriceTag value={e.renting_price_per_hour} unit="/ hr" size="sm" />
                     <br />
                     <small className="mono">min {e.minimum_time_slot} min</small>
                   </td>
@@ -213,13 +214,15 @@ export default function Equipment() {
                     )}
                   </td>
                   <td className="actions">
-                    <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
-                    <button type="button" className="link" onClick={() => setEditing(e)}>
-                      <EditIcon size={13} /> Edit
-                    </button>
-                    <button type="button" className="link danger" onClick={() => setConfirmRemove(e)}>
-                      Remove
-                    </button>
+                    <div className="row-actions">
+                      <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
+                      <button type="button" className="link" onClick={() => setEditing(e)}>
+                        <EditIcon size={13} /> Edit
+                      </button>
+                      <button type="button" className="link danger" onClick={() => setConfirmRemove(e)}>
+                        Remove
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

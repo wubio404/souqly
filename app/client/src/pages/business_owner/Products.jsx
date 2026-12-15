@@ -5,10 +5,11 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ArrowLeftIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import PriceTag from '../../components/PriceTag.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, money, num, useLoad } from '../../util.js';
+import { act, num, useLoad } from '../../util.js';
 
 export default function Products() {
   const { id } = useParams();
@@ -169,10 +170,11 @@ export default function Products() {
                     </div>
                   </td>
                   <td>{p.type || '—'}</td>
-                  <td className="mono">{money(p.price)}</td>
+                  <td><PriceTag value={p.price} size="sm" /></td>
                   <td>
-                    <span className="mono">{p.stock_qty}</span>{' '}
-                    {p.stock_qty <= 5 && p.stock_qty > 0 && <span className="badge pending">Low</span>}
+                    <span className={`badge ${p.stock_qty <= 0 ? 'removed' : p.stock_qty <= 5 ? 'pending' : 'available'}`}>
+                      {p.stock_qty <= 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock: ${p.stock_qty}` : `${p.stock_qty} in stock`}
+                    </span>
                   </td>
                   <td>
                     <span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>
@@ -180,10 +182,12 @@ export default function Products() {
                     </span>
                   </td>
                   <td className="actions">
-                    <button type="button" className="link" onClick={() => openModal(p)}>Edit</button>
-                    {p.is_listed
-                      ? <button type="button" className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
-                      : <button type="button" className="link" onClick={() => setListed(p, true)}>List again</button>}
+                    <div className="row-actions">
+                      <button type="button" className="link" onClick={() => openModal(p)}>Edit</button>
+                      {p.is_listed
+                        ? <button type="button" className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
+                        : <button type="button" className="link" onClick={() => setListed(p, true)}>List again</button>}
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -131,10 +131,10 @@ function Offers({ request, reload }) {
                 <td><span className={`badge ${o.status}`}>{o.status}</span></td>
                 <td className="actions">
                   {o.status === 'pending' && request.status === 'open' && (
-                    <>
+                    <div className="row-actions">
                       <button type="button" className="small" onClick={() => setAccepting(o)}>Accept</button>
                       <button type="button" className="link danger" onClick={() => act(() => api.post(`/bo/offers/${o.offer_id}/reject`), done, 'Offer rejected')}>Reject</button>
-                    </>
+                    </div>
                   )}
                 </td>
               </tr>

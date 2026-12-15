@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import {
   CartIcon,
@@ -11,6 +13,7 @@ import {
   UserIcon,
 } from '../components/Icons.jsx';
 import { nav } from '../components/Layout.jsx';
+import { extractReceivedReview } from '../components/ReviewBadge.jsx';
 import useTitle from '../useTitle.js';
 
 const subtitleFor = {
@@ -35,6 +38,36 @@ const iconFor = (to) => {
 export default function Home() {
   useTitle('Home');
   const { user } = useAuth();
+  const [alerts, setAlerts] = useState({});
+
+  useEffect(() => {
+    let alive = true;
+    setAlerts({});
+
+    if (user?.user_type === 'business_owner') {
+      Promise.all([
+        api.get('/bo/orders').catch(() => []),
+        api.get('/bo/bookings').catch(() => []),
+      ]).then(([orders, bookings]) => {
+        if (!alive) return;
+        setAlerts({
+          '/bo/orders': Array.isArray(orders) && orders.some((o) => extractReceivedReview(o, 'bo_order')),
+          '/bo/bookings': Array.isArray(bookings) && bookings.some((b) => extractReceivedReview(b, 'bo_booking')),
+        });
+      });
+    } else if (user?.user_type === 'workshop_owner') {
+      api.get('/wo/bookings')
+        .then((bookings) => {
+          if (!alive) return;
+          setAlerts({
+            '/wo/bookings': Array.isArray(bookings) && bookings.some((b) => extractReceivedReview(b, 'wo_booking')),
+          });
+        })
+        .catch(() => {});
+    }
+
+    return () => { alive = false; };
+  }, [user?.user_id, user?.user_type]);
 
   return (
     <section className="home-section">
@@ -54,6 +87,9 @@ export default function Home() {
             </span>
             <span className="dash-card-divider" aria-hidden="true" />
             <span className="dash-card-title">{label}</span>
+            {alerts[to] && (
+              <span className="notif-dot dash-card-dot" aria-label="New reviews received" title="Review received" />
+            )}
           </Link>
         ))}
       </div>

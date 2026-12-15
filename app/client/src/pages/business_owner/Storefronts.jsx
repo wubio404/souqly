@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
@@ -6,6 +6,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, EditIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -14,9 +15,32 @@ import { act, useLoad } from '../../util.js';
 export default function Storefronts() {
   useTitle('My brands');
   const [stores, load, error] = useLoad('/bo/storefronts');
-  useRefreshOnFocus(load);
+  const [catalogBrands, setCatalogBrands] = useState([]);
   const [editing, setEditing] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+
+  const loadRatings = () => {
+    api.get('/catalog/brands')
+      .then((res) => setCatalogBrands(Array.isArray(res) ? res : []))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadRatings();
+  }, []);
+
+  useRefreshOnFocus(() => {
+    load();
+    loadRatings();
+  });
+
+  const ratingByStore = useMemo(() => {
+    const map = new Map();
+    for (const b of catalogBrands) {
+      map.set(Number(b.store_id), { avg_rating: b.avg_rating, reviews: b.reviews });
+    }
+    return map;
+  }, [catalogBrands]);
 
   const save = async (v) => {
     const desc = v.description?.trim();
@@ -30,6 +54,7 @@ export default function Storefronts() {
     toast.success(isEdit ? 'Brand updated' : 'Brand created');
     setEditing(null);
     load();
+    loadRatings();
   };
 
   const onlyOne = (stores?.length ?? 0) <= 1;
@@ -69,38 +94,42 @@ export default function Storefronts() {
       )}
 
       <div className="market-grid">
-        {stores?.map((s) => (
-          <article key={s.store_id} className="owner-card">
-            <Placeholder name={s.brand_name} kind="brand" ratio="4/3" label="Storefront" />
-            <div>
-              <h3 style={{ margin: '0 0 0.25rem' }}>{s.brand_name}</h3>
-              {s.description && <p className="muted caption" style={{ margin: 0 }}>{s.description}</p>}
-            </div>
-            <div className="stat-pills-row">
-              <span className="stat-pill"><strong>{s.available_products}</strong> in stock</span>
-              <span className="stat-pill"><strong>{s.out_of_stock_products}</strong> sold out</span>
-              <span className="stat-pill"><strong>{s.total_orders}</strong> orders</span>
-            </div>
-            <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
-              <Link to={`/bo/brands/${s.store_id}`} className="button small">
-                Open products
-              </Link>
-              <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                <button type="button" className="secondary small" onClick={() => setEditing(s)}>
-                  <EditIcon size={14} /> Edit
-                </button>
-                <button
-                  type="button"
-                  className="danger-outline small"
-                  disabled={onlyOne}
-                  onClick={() => setConfirmDelete(s)}
-                >
-                  <TrashIcon size={14} /> Delete
-                </button>
+        {stores?.map((s) => {
+          const r = ratingByStore.get(Number(s.store_id));
+          return (
+            <article key={s.store_id} className="owner-card">
+              <Placeholder name={s.brand_name} kind="brand" ratio="4/3" label="Storefront" />
+              <div>
+                <h3 style={{ margin: '0 0 0.25rem' }}>{s.brand_name}</h3>
+                {s.description && <p className="muted caption" style={{ margin: '0 0 0.45rem' }}>{s.description}</p>}
+                <Stars rating={r?.avg_rating ?? s.avg_rating ?? null} count={r?.reviews ?? s.reviews} />
               </div>
-            </div>
-          </article>
-        ))}
+              <div className="stat-pills-row">
+                <span className="stat-pill"><strong>{s.available_products}</strong> in stock</span>
+                <span className="stat-pill"><strong>{s.out_of_stock_products}</strong> sold out</span>
+                <span className="stat-pill"><strong>{s.total_orders}</strong> orders</span>
+              </div>
+              <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+                <Link to={`/bo/brands/${s.store_id}`} className="button small">
+                  Open products
+                </Link>
+                <div className="row-actions">
+                  <button type="button" className="secondary small" onClick={() => setEditing(s)}>
+                    <EditIcon size={14} /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="danger-outline small"
+                    disabled={onlyOne}
+                    onClick={() => setConfirmDelete(s)}
+                  >
+                    <TrashIcon size={14} /> Delete
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
 
         {stores && (
           <button type="button" className="add-dashed-card" onClick={() => setEditing({})}>

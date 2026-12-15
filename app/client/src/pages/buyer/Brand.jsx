@@ -194,7 +194,7 @@ export default function Brand() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
               <PriceTag value={detail.price} size="lg" />
               <span className={`badge ${detail.stock_qty <= 0 ? 'removed' : detail.stock_qty <= 5 ? 'pending' : 'available'}`}>
-                {detail.stock_qty <= 0 ? 'Out of stock' : `${detail.stock_qty} in stock`}
+                {detail.stock_qty <= 0 ? 'Out of stock' : detail.stock_qty <= 5 ? `Low stock: ${detail.stock_qty}` : `${detail.stock_qty} in stock`}
               </span>
             </div>
             {(detail.type || detail.weight) && (

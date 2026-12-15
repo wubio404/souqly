@@ -3,9 +3,10 @@ import { api } from '../../api.js';
 import { AlertIcon, SearchIcon, StoreIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import PriceTag from '../../components/PriceTag.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
-import { act, money, useLoad } from '../../util.js';
+import { act, useLoad } from '../../util.js';
 
 export default function Listings() {
   useTitle('Listings');
@@ -113,23 +114,29 @@ export default function Listings() {
                   </td>
                   <td>{p.brand_name}</td>
                   <td>{p.owner_name}</td>
-                  <td className="mono">{money(p.price)}</td>
-                  <td className="mono">{p.stock_qty}</td>
+                  <td><PriceTag value={p.price} size="sm" /></td>
+                  <td>
+                    <span className={`badge ${p.stock_qty <= 0 ? 'removed' : p.stock_qty <= 5 ? 'pending' : 'available'}`}>
+                      {p.stock_qty <= 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock: ${p.stock_qty}` : `${p.stock_qty} in stock`}
+                    </span>
+                  </td>
                   <td>
                     <span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>
                       {p.is_listed ? 'listed' : 'unlisted'}
                     </span>
                   </td>
                   <td className="actions">
-                    {p.is_listed ? (
-                      <button type="button" className="danger-outline small" onClick={() => setListed(p, false)}>
-                        Unlist
-                      </button>
-                    ) : (
-                      <button type="button" className="secondary small" onClick={() => setListed(p, true)}>
-                        Relist
-                      </button>
-                    )}
+                    <div className="row-actions">
+                      {p.is_listed ? (
+                        <button type="button" className="danger-outline small" onClick={() => setListed(p, false)}>
+                          Unlist
+                        </button>
+                      ) : (
+                        <button type="button" className="secondary small" onClick={() => setListed(p, true)}>
+                          Relist
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -174,18 +181,20 @@ export default function Listings() {
                   </td>
                   <td>{e.wname}, {e.city}</td>
                   <td>{e.owner_name}</td>
-                  <td className="mono">{money(e.renting_price_per_hour)} / h</td>
+                  <td><PriceTag value={e.renting_price_per_hour} unit="/ hr" size="sm" /></td>
                   <td><span className={`badge ${e.status}`}>{e.status}</span></td>
                   <td className="actions">
-                    {e.status === 'listed' ? (
-                      <button type="button" className="danger-outline small" onClick={() => setStatus(e, 'removed')}>
-                        Unlist
-                      </button>
-                    ) : (
-                      <button type="button" className="secondary small" onClick={() => setStatus(e, 'listed')}>
-                        Relist
-                      </button>
-                    )}
+                    <div className="row-actions">
+                      {e.status === 'listed' ? (
+                        <button type="button" className="danger-outline small" onClick={() => setStatus(e, 'removed')}>
+                          Unlist
+                        </button>
+                      ) : (
+                        <button type="button" className="secondary small" onClick={() => setStatus(e, 'listed')}>
+                          Relist
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

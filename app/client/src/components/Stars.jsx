@@ -2,7 +2,7 @@ import { StarIcon } from './Icons.jsx';
 
 export default function Stars({ rating, count }) {
   if (rating == null) {
-    return <span className="stars-empty muted">Not rated yet</span>;
+    return <span className="stars-empty muted">No ratings yet</span>;
   }
   const value = Number(rating);
   const rounded = Math.round(value);

@@ -547,6 +547,14 @@ main > section > h2 {
   align-items: center;
 }
 
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
 /* Badges (semantic status pills with 6px dot) */
 .badge {
   display: inline-flex;
@@ -616,6 +624,7 @@ main > section > h2 {
 
 /* Tables */
 .table-wrap {
+  width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -646,9 +655,17 @@ table {
 th,
 td {
   text-align: left;
-  padding: 0.875rem 1rem;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
+}
+
+td.actions,
+th:last-child:empty {
+  display: table-cell;
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
 }
 
 tr:last-child td {
@@ -966,6 +983,11 @@ details.pop[open] > summary {
   table {
     display: block;
     overflow-x: auto;
+  }
+
+  .table-wrap table {
+    display: table;
+    width: 100%;
   }
 }
 

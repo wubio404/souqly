@@ -167,7 +167,7 @@ export function ProductCard({ product, canBuy = false, isGuest = false, onSelect
         <div className="product-price-row">
           <PriceTag value={product.price} size="lg" />
           <span className={`badge ${outOfStock ? 'removed' : lowStock ? 'pending' : 'available'}`}>
-            {outOfStock ? 'Out of stock' : lowStock ? `Only ${stock} left` : 'In stock'}
+            {outOfStock ? 'Out of stock' : lowStock ? `Low stock: ${stock}` : `${stock} in stock`}
           </span>
         </div>
 
