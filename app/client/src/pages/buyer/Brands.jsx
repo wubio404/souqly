@@ -105,7 +105,7 @@ export default function Brands() {
             sort={sort}
             onSortChange={setSort}
             sortOptions={[
-              ['featured', 'Featured'],
+              ['featured', 'Top rated'],
               ['rating', 'Highest rated'],
               ['products', 'Most products'],
               ['name', 'Name: A to Z'],

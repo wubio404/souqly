@@ -85,8 +85,8 @@ export default function Landing() {
           </div>
           <div className="roles-grid">
             {ROLES.map((r) => (
-              <Link key={r.key} to={r.to} className={`role-entry-card card-interactive ${r.cls}`}>
-                <div className={`role-badge-icon ${r.key}`}>{r.icon}</div>
+              <Link key={r.key} to={r.to} className="role-entry-card card-interactive">
+                <div className="role-outline-circle">{r.icon}</div>
                 <div>
                   <h3>{r.title}</h3>
                   <p className="muted">{r.promise}</p>

@@ -25,15 +25,15 @@ export default function CreateAdmin() {
   };
 
   return (
-    <section>
+    <section className="centered-form-page">
       <PageHead title="Create admin" />
       {created && (
-        <div className="alert-success narrow" role="status">
+        <div className="alert-success" role="status">
           <CheckIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>Admin “{created}” created.</span>
         </div>
       )}
-      <div className="admin-card narrow">
+      <div className="admin-card">
         <Form submitLabel="Create admin" onSubmit={submit}>
           <div className="row">
             <Field label="First name" name="fname" required />

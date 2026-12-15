@@ -237,7 +237,7 @@ export default function Signup() {
                       setValues((prev) => ({ ...prev, user_type: r.key }));
                     }}
                   >
-                    <div className={`role-badge-icon ${r.key}`}>{r.icon}</div>
+                    <div className="role-outline-circle">{r.icon}</div>
                     {selected && (
                       <span className="role-check-badge" aria-hidden="true">
                         <CheckIcon size={13} />

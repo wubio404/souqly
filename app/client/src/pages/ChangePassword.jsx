@@ -17,15 +17,15 @@ export default function ChangePassword() {
   };
 
   return (
-    <section>
+    <section className="centered-form-page">
       <PageHead title="Change password" />
       {done && (
-        <div className="alert-success narrow" role="status">
+        <div className="alert-success" role="status">
           <CheckIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>Password updated.</span>
         </div>
       )}
-      <div className="card narrow">
+      <div className="card">
         <Form submitLabel="Update password" onSubmit={submit}>
           <Field label="Current password" name="current_password" type="password" required />
           <Field label="New password" name="new_password" type="password" required minLength={8} hint="Min. 8 characters" />

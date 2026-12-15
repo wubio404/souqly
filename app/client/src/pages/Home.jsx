@@ -10,18 +10,26 @@ import {
   TruckIcon,
   UserIcon,
 } from '../components/Icons.jsx';
-import { nav, userTypeLabel } from '../components/Layout.jsx';
+import { nav } from '../components/Layout.jsx';
 import useTitle from '../useTitle.js';
 
+const subtitleFor = {
+  buyer: 'Browse local brands, manage your cart, and track orders.',
+  business_owner: 'Manage your storefronts, customer orders, and machine bookings.',
+  workshop_owner: 'Manage your workshops, machines, availability, and bookings.',
+  admin: 'Moderate users, complaints, listings, and platform reports.',
+};
+
 const iconFor = (to) => {
-  if (to.includes('cart')) return <CartIcon size={19} />;
-  if (to.includes('profile')) return <MapPinIcon size={19} />;
-  if (to.includes('orders')) return <TruckIcon size={19} />;
-  if (to.includes('brands')) return <StoreIcon size={19} />;
-  if (to.includes('equipment') || to.includes('workshops')) return <GearIcon size={19} />;
-  if (to.includes('availability') || to.includes('bookings')) return <ClockIcon size={19} />;
-  if (to.includes('admin')) return <ShieldIcon size={19} />;
-  return <UserIcon size={19} />;
+  const props = { size: 19, strokeWidth: 1.6 };
+  if (to.includes('cart')) return <CartIcon {...props} />;
+  if (to.includes('profile')) return <MapPinIcon {...props} />;
+  if (to.includes('orders')) return <TruckIcon {...props} />;
+  if (to.includes('brands')) return <StoreIcon {...props} />;
+  if (to.includes('equipment') || to.includes('workshops')) return <GearIcon {...props} />;
+  if (to.includes('availability') || to.includes('bookings')) return <ClockIcon {...props} />;
+  if (to.includes('admin')) return <ShieldIcon {...props} />;
+  return <UserIcon {...props} />;
 };
 
 export default function Home() {
@@ -29,30 +37,23 @@ export default function Home() {
   const { user } = useAuth();
 
   return (
-    <section>
-      <div className="home-welcome">
-        <div>
-          <div className="home-welcome-meta">
-            <span className={`role-pill ${user.user_type}`}>
-              {userTypeLabel[user.user_type]}
-            </span>
-          </div>
-          <h1 tabIndex={-1}>Welcome back, {user.fname}</h1>
-        </div>
+    <section className="home-section">
+      <div className="home-greeting">
+        <h1 className="home-title" tabIndex={-1}>Welcome back, {user.fname}</h1>
+        <p className="home-sub">
+          <span className="home-sub-bar" aria-hidden="true" />
+          <span>{subtitleFor[user.user_type]}</span>
+        </p>
       </div>
 
       <div className="dash-grid">
-        {nav[user.user_type].map(([to, label, text]) => (
-          <Link key={to} to={to} className={`dash-card ${user.user_type}`}>
-            <div className="dash-card-inner">
-              <div className={`role-badge-icon ${user.user_type}`}>
-                {iconFor(to)}
-              </div>
-              <div className="dash-card-text">
-                <h3>{label}</h3>
-                <p className="dash-card-desc muted caption">{text}</p>
-              </div>
-            </div>
+        {nav[user.user_type].map(([to, label]) => (
+          <Link key={to} to={to} className="dash-card">
+            <span className="dash-card-icon" aria-hidden="true">
+              {iconFor(to)}
+            </span>
+            <span className="dash-card-divider" aria-hidden="true" />
+            <span className="dash-card-title">{label}</span>
           </Link>
         ))}
       </div>

@@ -29,24 +29,24 @@ export default function Profile() {
   };
 
   return (
-    <section>
+    <section className="centered-form-page">
       <PageHead title="Account & Address" />
       {error && (
-        <div className="alert-error narrow" role="alert" style={{ marginBottom: '1rem' }}>
+        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>{error}</span>
         </div>
       )}
-      {!p && !error && <div className="skeleton narrow" style={{ height: 280 }} />}
+      {!p && !error && <div className="skeleton" style={{ height: 280 }} />}
       {p && (
         <>
           {done && (
-            <div className="alert-success narrow" role="status">
+            <div className="alert-success" role="status">
               <CheckIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
               <span>Account details saved.</span>
             </div>
           )}
-          <div className="card narrow">
+          <div className="card">
             <div
               style={{
                 display: 'grid',

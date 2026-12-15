@@ -13,13 +13,6 @@ export const userTypeLabel = {
   admin: 'Admin',
 };
 
-const roleShellLabel = {
-  buyer: 'Buyer',
-  business_owner: 'Brand Owner',
-  workshop_owner: 'Workshop Owner',
-  admin: 'Admin',
-};
-
 export const nav = {
   guest: [['/brands', 'Shop', 'Browse local brands and products']],
   buyer: [
@@ -32,7 +25,6 @@ export const nav = {
     ['/bo/brands', 'My brands', 'Your storefronts and products'],
     ['/bo/orders', 'Customer orders', 'Ship and deliver customer orders'],
     ['/equipment', 'Find machines', 'Search machines by type, job, city and rate'],
-    ['/bo/requests/new', 'New request', 'Post a job or find matching machines'],
     ['/bo/requests', 'My requests', 'Review offers from workshops'],
     ['/bo/bookings', 'My bookings', 'Machines you booked'],
     ['/reports', 'Reports', 'Sales and storefront metrics'],
@@ -214,9 +206,6 @@ function WorkbenchShell({ user, onLogout }) {
         <div className="workbench-bar">
           <div className="workbench-brand">
             <Wordmark />
-            <span className={`role-pill ${user.user_type}`}>
-              {roleShellLabel[user.user_type]}
-            </span>
           </div>
           <div className="header-right">
             <ThemeToggle />
