@@ -13,10 +13,32 @@ import useTitle from '../../useTitle.js';
 import { useLoad, when } from '../../util.js';
 
 const tabs = [
-  ['pending', 'New requests', ['pending']],
-  ['accepted', 'Active', ['accepted']],
-  ['history', 'History', ['completed', 'cancelled', 'rejected']],
+  ['all', 'All', null],
+  ['pending', 'Pending', ['pending']],
+  ['accepted', 'Accepted', ['accepted']],
+  ['completed', 'Completed', ['completed']],
+  ['closed', 'Rejected / Cancelled', ['rejected', 'cancelled']],
 ];
+
+function bookingPriority(b) {
+  if (b.status === 'pending') return 1;
+  if (b.status === 'accepted') return 2;
+  if (b.status === 'completed' && !b.reviewed) return 3;
+  if (b.status === 'completed') return 4;
+  return 5;
+}
+
+function sortWoBookings(list) {
+  return [...list].sort((a, b) => {
+    const pa = bookingPriority(a);
+    const pb = bookingPriority(b);
+    if (pa !== pb) return pa - pb;
+    if (pa <= 2) {
+      return new Date(a.start_time) - new Date(b.start_time) || b.booking_id - a.booking_id;
+    }
+    return new Date(b.start_time) - new Date(a.start_time) || b.booking_id - a.booking_id;
+  });
+}
 
 const problems = [
   ['damage', 'Damaged machine'],
@@ -31,14 +53,20 @@ export default function Bookings() {
   const [bookings, load, error] = useLoad('/wo/bookings');
   useRefreshOnFocus(load);
 
-  const [tab, setTab] = useState('pending');
+  const [tab, setTab] = useState(null);
   const [completing, setCompleting] = useState(null);
   const [complaining, setComplaining] = useState(null);
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState(null);
 
-  const inTab = (key) => bookings?.filter((b) => tabs.find((t) => t[0] === key)[2].includes(b.status)) ?? [];
-  const shown = inTab(tab);
+  const ordered = bookings ? sortWoBookings(bookings) : null;
+  const inTab = (key) => {
+    if (!ordered) return [];
+    const statuses = tabs.find((t) => t[0] === key)?.[2];
+    return statuses ? ordered.filter((b) => statuses.includes(b.status)) : ordered;
+  };
+  const activeTab = tab ?? (inTab('pending').length > 0 ? 'pending' : 'all');
+  const shown = inTab(activeTab);
 
   const respond = async (b, decision) => {
     setActionError('');
@@ -86,7 +114,7 @@ export default function Bookings() {
 
       <div className="tabs">
         {tabs.map(([key, label]) => (
-          <button key={key} type="button" className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
+          <button key={key} type="button" className={activeTab === key ? 'on' : ''} onClick={() => setTab(key)}>
             {label} ({inTab(key).length})
           </button>
         ))}
@@ -130,7 +158,7 @@ export default function Bookings() {
                   <strong>{b.business_owner_name}</strong>{' '}
                   <span className="pill-subtle">Trust score {b.trust_score}/100</span>
                 </div>
-                {tab === 'accepted' && (
+                {activeTab === 'accepted' && (
                   <div className="muted caption mono">
                     {b.business_owner_phone} · {b.business_owner_email}
                   </div>

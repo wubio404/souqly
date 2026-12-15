@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ShieldIcon } from '../../components/Icons.jsx';
@@ -8,19 +8,51 @@ import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { day, useLoad, when } from '../../util.js';
 
-const statuses = [
-  ['open', 'Open'],
-  ['resolved', 'Resolved'],
-  ['dismissed', 'Dismissed'],
-  ['', 'All'],
+const tabs = [
+  ['open', 'Open', ['open', 'pending']],
+  ['resolved', 'Resolved', ['resolved']],
+  ['dismissed', 'Dismissed', ['dismissed']],
+  ['all', 'All', null],
 ];
+
+function complaintPriority(c) {
+  if (c.status === 'open' || c.status === 'pending') return 1;
+  if (c.status === 'in_progress' || c.status === 'under_review') return 2;
+  return 3;
+}
+
+function sortComplaints(list) {
+  return [...list].sort((a, b) => {
+    const pa = complaintPriority(a);
+    const pb = complaintPriority(b);
+    if (pa !== pb) return pa - pb;
+    if (pa === 1) {
+      return new Date(a.filed_at) - new Date(b.filed_at) || a.complaint_id - b.complaint_id;
+    }
+    return new Date(b.filed_at) - new Date(a.filed_at) || b.complaint_id - a.complaint_id;
+  });
+}
 
 export default function Complaints() {
   useTitle('Complaints');
-  const [status, setStatus] = useState('open');
-  const [list, load, error, errorStatus] = useLoad(`/admin/complaints?status=${status}`);
+  const [tab, setTab] = useState(null);
+  const [rawList, load, error, errorStatus] = useLoad('/admin/complaints');
   useRefreshOnFocus(load);
   const [deciding, setDeciding] = useState(null);
+
+  const ordered = useMemo(
+    () => (Array.isArray(rawList) ? sortComplaints(rawList) : null),
+    [rawList],
+  );
+
+  const inTab = (key) => {
+    if (!ordered) return [];
+    const allowed = tabs.find((t) => t[0] === key)?.[2];
+    return allowed ? ordered.filter((c) => allowed.includes(c.status)) : ordered;
+  };
+
+  const activeTab = tab ?? (inTab('open').length > 0 ? 'open' : 'all');
+  const shown = inTab(activeTab);
 
   const submitDecision = async (v) => {
     const days = Number(v.suspend_days);
@@ -42,9 +74,9 @@ export default function Complaints() {
       <PageHead title="Complaints" />
 
       <div className="tabs">
-        {statuses.map(([v, t]) => (
-          <button key={v} type="button" className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>
-            {t}
+        {tabs.map(([v, t]) => (
+          <button key={v} type="button" className={activeTab === v ? 'on' : ''} onClick={() => setTab(v)}>
+            {t} ({inTab(v).length})
           </button>
         ))}
       </div>
@@ -56,26 +88,28 @@ export default function Complaints() {
         </div>
       )}
 
-      {!list && !error && (
+      {!ordered && !error && (
         <div style={{ display: 'grid', gap: '1rem' }}>
           <div className="skeleton" style={{ height: 140 }} />
           <div className="skeleton" style={{ height: 140 }} />
         </div>
       )}
 
-      {list?.map((c) => (
+      {shown.map((c) => (
         <article key={c.complaint_id} className="admin-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
             <div>
               <h3 style={{ margin: '0 0 0.25rem', textTransform: 'capitalize' }}>
-                {c.type.replaceAll('_', ' ')}: {c.filed_by} against {c.business_owner_name}
+                {String(c.type || '').replaceAll('_', ' ')}: {c.filed_by} against {c.business_owner_name}
               </h3>
               <div className="muted caption">
                 Filed {day(c.filed_at)} · {c.model}, <span className="mono">{when(c.start_time)} – {when(c.end_time)}</span>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span className={`badge ${c.business_owner_status}`}>Account {c.business_owner_status}</span>
+              {c.business_owner_status && (
+                <span className={`badge ${c.business_owner_status}`}>Account {c.business_owner_status}</span>
+              )}
               <span className={`badge ${c.status}`}>{c.status}</span>
             </div>
           </div>
@@ -83,7 +117,7 @@ export default function Complaints() {
           <p style={{ margin: 0 }}>{c.description}</p>
 
           <div className="order-card-foot">
-            {c.status === 'open' ? (
+            {c.status === 'open' || c.status === 'pending' ? (
               <div style={{ marginLeft: 'auto' }}>
                 <button type="button" className="small" onClick={() => setDeciding(c)}>
                   Decide
@@ -91,7 +125,7 @@ export default function Complaints() {
               </div>
             ) : (
               <span className="muted caption">
-                Handled by <strong>{c.handled_by}</strong>: {c.action_taken ?? 'no action'}.
+                Handled by <strong>{c.handled_by || 'Admin'}</strong>: {c.action_taken ?? 'no action'}.
                 {c.resolution_note ? ` ${c.resolution_note}` : ''}
               </span>
             )}
@@ -99,7 +133,7 @@ export default function Complaints() {
         </article>
       ))}
 
-      {list && !list.length && (
+      {ordered && !shown.length && (
         <Empty icon={<ShieldIcon size={22} />} title="No complaints here" />
       )}
 

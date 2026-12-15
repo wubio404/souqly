@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
@@ -10,6 +10,29 @@ import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, day, money, useLoad } from '../../util.js';
+
+const tabs = [
+  ['all', 'All', null],
+  ['active', 'Active', ['pending', 'paid', 'shipped']],
+  ['delivered', 'Delivered', ['delivered']],
+  ['cancelled', 'Cancelled', ['cancelled']],
+];
+
+function buyerOrderPriority(o) {
+  if (o.status === 'pending' || o.status === 'paid' || o.status === 'shipped') return 1;
+  if (o.status === 'delivered' && !o.rated) return 2;
+  if (o.status === 'delivered') return 3;
+  return 4;
+}
+
+function sortBuyerOrders(list) {
+  return [...list].sort((a, b) => {
+    const pa = buyerOrderPriority(a);
+    const pb = buyerOrderPriority(b);
+    if (pa !== pb) return pa - pb;
+    return new Date(b.order_date) - new Date(a.order_date) || b.order_id - a.order_id;
+  });
+}
 
 function OrderDetail({ id, reload }) {
   const [o, load] = useLoad(`/buyer/orders/${id}`);
@@ -100,8 +123,11 @@ function OrderCard({ o, reload }) {
             {day(o.order_date)} · {o.item_count} {o.item_count === 1 ? 'item' : 'items'}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <PriceTag value={o.total_price} />
+          {o.status === 'delivered' && !o.rated && (
+            <span className="badge pending">Needs rating</span>
+          )}
           <span className={`badge ${o.status}`}>{o.status}</span>
           <button
             type="button"
@@ -126,10 +152,29 @@ export default function Orders() {
   useTitle('My orders');
   const [orders, load, error] = useLoad('/buyer/orders');
   useRefreshOnFocus(load);
+  const [tab, setTab] = useState('all');
+
+  const ordered = useMemo(() => (orders ? sortBuyerOrders(orders) : null), [orders]);
+
+  const inTab = (key) => {
+    if (!ordered) return [];
+    const allowed = tabs.find((t) => t[0] === key)?.[2];
+    return allowed ? ordered.filter((o) => allowed.includes(o.status)) : ordered;
+  };
+
+  const shown = inTab(tab);
 
   return (
     <section>
       <PageHead title="My orders" />
+
+      <div className="tabs">
+        {tabs.map(([key, label]) => (
+          <button key={key} type="button" className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
+            {label} ({inTab(key).length})
+          </button>
+        ))}
+      </div>
 
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
@@ -145,13 +190,13 @@ export default function Orders() {
         </div>
       )}
 
-      {orders?.map((o) => <OrderCard key={o.order_id} o={o} reload={load} />)}
+      {shown.map((o) => <OrderCard key={o.order_id} o={o} reload={load} />)}
 
-      {orders && !orders.length && (
+      {ordered && !shown.length && (
         <Empty
           icon={<TruckIcon size={22} />}
-          title="No orders yet"
-          action={<Link to="/brands" className="button">Browse local brands</Link>}
+          title={ordered.length ? 'Nothing in this tab' : 'No orders yet'}
+          action={!ordered.length && <Link to="/brands" className="button">Browse local brands</Link>}
         />
       )}
     </section>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { AlertIcon, ClockIcon } from '../../components/Icons.jsx';
@@ -11,13 +11,52 @@ import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { useLoad, when } from '../../util.js';
 
+const tabs = [
+  ['all', 'All', null],
+  ['pending', 'Pending', ['pending']],
+  ['accepted', 'Accepted', ['accepted']],
+  ['completed', 'Completed', ['completed']],
+  ['closed', 'Cancelled / Rejected', ['cancelled', 'rejected']],
+];
+
+function bookingPriority(b) {
+  if (b.status === 'pending') return 1;
+  if (b.status === 'accepted') return 2;
+  if (b.status === 'completed' && !b.reviewed) return 3;
+  if (b.status === 'completed') return 4;
+  return 5;
+}
+
+function sortBoBookings(list) {
+  return [...list].sort((a, b) => {
+    const pa = bookingPriority(a);
+    const pb = bookingPriority(b);
+    if (pa !== pb) return pa - pb;
+    if (pa <= 2) {
+      return new Date(a.start_time) - new Date(b.start_time) || b.booking_id - a.booking_id;
+    }
+    return new Date(b.start_time) - new Date(a.start_time) || b.booking_id - a.booking_id;
+  });
+}
+
 export default function Bookings() {
   useTitle('My bookings');
   const [bookings, load, error] = useLoad('/bo/bookings');
   useRefreshOnFocus(load);
 
+  const [tab, setTab] = useState('all');
   const [cancelling, setCancelling] = useState(null);
   const [actionError, setActionError] = useState('');
+
+  const ordered = useMemo(() => (bookings ? sortBoBookings(bookings) : null), [bookings]);
+
+  const inTab = (key) => {
+    if (!ordered) return [];
+    const allowed = tabs.find((t) => t[0] === key)?.[2];
+    return allowed ? ordered.filter((b) => allowed.includes(b.status)) : ordered;
+  };
+
+  const shown = inTab(tab);
 
   const cancelBooking = async () => {
     setActionError('');
@@ -36,6 +75,14 @@ export default function Bookings() {
     <section>
       <PageHead title="My bookings" />
 
+      <div className="tabs">
+        {tabs.map(([key, label]) => (
+          <button key={key} type="button" className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
+            {label} ({inTab(key).length})
+          </button>
+        ))}
+      </div>
+
       {(error || actionError) && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -45,7 +92,7 @@ export default function Bookings() {
 
       {!bookings && !error && <div className="skeleton" style={{ height: 180 }} />}
 
-      {bookings?.length > 0 && (
+      {shown.length > 0 && (
         <div className="table-wrap">
           <table>
             <thead>
@@ -60,7 +107,7 @@ export default function Bookings() {
               </tr>
             </thead>
             <tbody>
-              {bookings.map((b) => {
+              {shown.map((b) => {
                 const review = extractReceivedReview(b, 'bo_booking');
                 return (
                   <tr key={b.booking_id}>
@@ -104,8 +151,8 @@ export default function Bookings() {
         </div>
       )}
 
-      {bookings && !bookings.length && (
-        <Empty icon={<ClockIcon size={22} />} title="No bookings yet" />
+      {ordered && !shown.length && (
+        <Empty icon={<ClockIcon size={22} />} title={ordered.length ? 'Nothing in this tab' : 'No bookings yet'} />
       )}
 
       {cancelling && (
