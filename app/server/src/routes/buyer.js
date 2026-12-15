@@ -22,11 +22,11 @@ router.param('id', (req, res, next, v) => {
 ///////////////////////////////////////////////////////////////////////////////////////////////
 router.get('/profile', async (req, res) => {
   const { rows } = await query(
-    `SELECT u.fname, u.lname, u.phone_number, b.street, b.city, b.governorate
-     FROM users u JOIN buyers b ON b.user_id = u.user_id
-     WHERE u.user_id = $1`,
-    [req.user.user_id],
-  );
+                                `SELECT u.fname, u.lname, u.phone_number, b.street, b.city, b.governorate
+                                FROM users u JOIN buyers b ON b.user_id = u.user_id
+                                WHERE u.user_id = $1`,
+                                [req.user.user_id],
+                              );
   res.json(rows[0]);
 });
 
@@ -47,48 +47,67 @@ router.post('/orders', async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
+//get all buyer's orders info
+//here i sort orders by both date and id for cases were two orders share the same date
 router.get('/orders', async (req, res) => {
   const { rows } = await query(
-    `SELECT o.order_id, o.order_date, o.status, o.total_price, x.brands, x.item_count,
-            EXISTS (SELECT 1 FROM reviews r WHERE r.order_id = o.order_id AND r.kind = 'product') AS rated
-     FROM v_orders o
-     CROSS JOIN LATERAL (
-       SELECT string_agg(DISTINCT s.brand_name, ', ' ORDER BY s.brand_name) AS brands,
-              COALESCE(SUM(oi.qty), 0) AS item_count
-       FROM order_items oi
-       JOIN products p    ON p.pid = oi.pid
-       JOIN storefronts s ON s.store_id = p.store_id
-       WHERE oi.order_id = o.order_id
-     ) x
-     WHERE o.buyer_id = $1
-     ORDER BY o.order_date DESC, o.order_id DESC`,
-    [req.user.user_id],
-  );
+                                `SELECT o.order_id, o.order_date,o.status, o.total_price,
+
+                                (SELECT string_agg(DISTINCT s.brand_name, ', ' ORDER BY s.brand_name)
+                                FROM order_items oi
+                                JOIN products p ON p.pid = oi.pid
+                                JOIN storefronts s ON s.store_id = p.store_id
+                                WHERE oi.order_id = o.order_id) AS brands,
+
+                                (SELECT SUM(oi.qty)
+                                FROM order_items oi
+                                WHERE oi.order_id = o.order_id) AS item_count
+
+                                FROM v_orders o
+                                WHERE o.buyer_id = $1
+                                ORDER BY o.order_date DESC, o.order_id DESC;`,
+                                [req.user.user_id],
+                              );
   res.json(rows);
 });
 
+//getting a buyer's order items and reviews with order id
 router.get('/orders/:id', async (req, res) => {
   const id = Number(req.params.id);
   const { rows } = await query(
-    `SELECT o.order_id, o.order_date, o.status, o.delivered_at, o.total_price, p.method, p.status AS payment_status
-     FROM v_orders o LEFT JOIN payments p ON p.order_id = o.order_id
-     WHERE o.order_id = $1 AND o.buyer_id = $2`,
-    [id, req.user.user_id],
-  );
+                                `SELECT o.order_id, o.order_date, o.status, o.delivered_at, o.total_price, p.method, p.status AS payment_status
+                                FROM v_orders o LEFT JOIN payments p ON p.order_id = o.order_id
+                                WHERE o.order_id = $1 AND o.buyer_id = $2`,
+                                [id, req.user.user_id],
+                              );
   if (!rows[0]) throw new HttpError(404, 'Order not found');
   const [items, rev] = await Promise.all([
     query(
-      `SELECT p.pname, s.brand_name, oi.qty, oi.unit_price
-       FROM order_items oi
-       JOIN products p    ON p.pid = oi.pid
-       JOIN storefronts s ON s.store_id = p.store_id
-       WHERE oi.order_id = $1
-       ORDER BY s.brand_name, p.pname`,
-      [id],
-    ),
+          `SELECT p.pname, s.brand_name, oi.qty, oi.unit_price
+          FROM order_items oi
+          JOIN products p    ON p.pid = oi.pid
+          JOIN storefronts s ON s.store_id = p.store_id
+          WHERE oi.order_id = $1
+          ORDER BY s.brand_name, p.pname`,
+          [id],
+          ),
     query(`SELECT rating, comment FROM reviews WHERE order_id = $1 AND kind = 'product'`, [id]),
   ]);
-  res.json({ ...rows[0], items: items.rows, review: rev.rows[0] ?? null });
+
+  //check if there is a review or not
+  let review_temp;
+if(!rev.rows[0])
+{
+  review_temp=null; //no review
+}
+else{
+  review_temp=rev.rows[0];
+}
+
+  res.json({ ...rows[0], 
+            items: items.rows, 
+            review: review_temp 
+          });
 });
 
 router.post('/orders/:id/cancel', async (req, res) => {
@@ -99,14 +118,11 @@ router.post('/orders/:id/cancel', async (req, res) => {
 router.post('/orders/:id/review', async (req, res) => {
   const id = Number(req.params.id);
   const b = validateRating(req.body);
-  const { rows } = await query('SELECT status FROM product_orders WHERE order_id = $1 AND buyer_id = $2', [id, req.user.user_id]);
-  if (!rows[0]) throw new HttpError(404, 'Order not found');
-  if (rows[0].status !== 'delivered') throw new HttpError(400, 'You can rate an order after it is delivered');
   const ins = await query(
-    `INSERT INTO reviews (kind, reviewer_id, order_id, rating, comment) VALUES ('product', $1, $2, $3, $4)
-     ON CONFLICT DO NOTHING RETURNING review_id`,
-    [req.user.user_id, id, b.rating, b.comment || null],
-  );
+                            `INSERT INTO reviews (kind, reviewer_id, order_id, rating, comment) VALUES ('product', $1, $2, $3, $4)
+                            ON CONFLICT DO NOTHING RETURNING review_id`,
+                            [req.user.user_id, id, b.rating, b.comment || null],
+                          );
   if (!ins.rows[0]) throw new HttpError(409, 'You already rated this order');
   res.status(201).json(ins.rows[0]);
 });
