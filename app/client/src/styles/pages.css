@@ -987,11 +987,16 @@
 .rec-identity {
   display: grid;
   gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
 }
 
 .rec-model {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  min-width: 0;
   color: var(--ink);
   margin: 0;
 }
@@ -1009,6 +1014,7 @@
   flex-wrap: wrap;
   font-size: 0.86rem;
   color: var(--muted);
+  margin-top: 4px;
 }
 
 .rec-status {
@@ -1016,6 +1022,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 0.35rem;
+  flex-shrink: 0;
 }
 
 .match-badge {
@@ -1361,6 +1368,21 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
+}
+
+.table-item-cell > div:last-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.machine-name-cell {
+  min-width: 220px;
+  white-space: normal;
+}
+
+.machine-condition-cell {
+  white-space: nowrap;
 }
 
 .stat-pills-row {

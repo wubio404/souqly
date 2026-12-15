@@ -49,10 +49,12 @@ export function MachineCard({ machine, variant = 'grid', action }) {
             <h3 className="machine-title">
               <Link to={`/equipment/${machine.eid}`}>{machine.model}</Link>
             </h3>
-            <div className="pill-group">
-              {machine.type_name && <span className="pill-neutral">{machine.type_name}</span>}
-              {machine.condition && <span className="pill-neutral">{machine.condition} condition</span>}
-            </div>
+            {(machine.type_name || machine.condition) && (
+              <div className="machine-pills-row">
+                {machine.type_name && <span className="pill-neutral">{machine.type_name}</span>}
+                {machine.condition && <span className="pill-neutral">{machine.condition} condition</span>}
+              </div>
+            )}
           </div>
           <p className="machine-loc muted">
             <MapPinIcon size={15} />
@@ -97,10 +99,13 @@ export function MachineCard({ machine, variant = 'grid', action }) {
     <Link to={`/equipment/${machine.eid}`} className="market-card card-interactive">
       <Placeholder name={machine.type_name || machine.model} kind="machine" ratio="4/3" label={machine.type_name} />
       <div className="market-card-body">
-        <div className="pill-group">
-          {machine.condition && <span className="pill-neutral">{machine.condition}</span>}
-        </div>
         <h3 className="market-card-title">{machine.model}</h3>
+        {(machine.type_name || machine.condition) && (
+          <div className="machine-pills-row">
+            {machine.type_name && <span className="pill-neutral">{machine.type_name}</span>}
+            {machine.condition && <span className="pill-neutral">{machine.condition} condition</span>}
+          </div>
+        )}
         <p className="machine-loc muted caption">
           <MapPinIcon size={14} />
           <span>{machine.wname}{machine.city ? `, ${machine.city}` : ''}</span>

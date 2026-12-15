@@ -37,7 +37,12 @@ function RecommendationCard({ r, exact, reason }) {
       <div className="rec-top">
         <div className="rec-identity">
           <h3 className="rec-model">{r.model}</h3>
-          <div className="rec-type">{r.type_name}</div>
+          {(r.type_name || r.condition) && (
+            <div className="machine-pills-row">
+              {r.type_name && <span className="pill-neutral">{r.type_name}</span>}
+              {r.condition && <span className="pill-neutral">{r.condition} condition</span>}
+            </div>
+          )}
           <div className="rec-workshop">
             <span>{r.wname}{r.city ? `, ${r.city}` : ''}</span>
             <Stars rating={r.avg_rating} />

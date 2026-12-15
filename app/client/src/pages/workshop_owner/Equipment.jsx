@@ -167,6 +167,7 @@ export default function Equipment() {
             <thead>
               <tr>
                 <th>Machine</th>
+                <th>Condition</th>
                 <th>Workshop</th>
                 <th>Rate</th>
                 <th>Status</th>
@@ -178,7 +179,7 @@ export default function Equipment() {
             <tbody>
               {list.map((e) => (
                 <tr key={e.eid}>
-                  <td>
+                  <td className="machine-name-cell">
                     <div className="table-item-cell">
                       <div className="thumb-44">
                         <Placeholder name={e.type_name || e.model} kind="machine" ratio="1/1" compact />
@@ -186,9 +187,12 @@ export default function Equipment() {
                       <div>
                         <strong>{e.model}</strong>
                         <br />
-                        <small>{e.type_name} · {e.condition}</small>
+                        <small className="muted">{e.type_name}</small>
                       </div>
                     </div>
+                  </td>
+                  <td className="machine-condition-cell">
+                    <span className="pill-neutral">{e.condition}</span>
                   </td>
                   <td>{e.wname}</td>
                   <td>

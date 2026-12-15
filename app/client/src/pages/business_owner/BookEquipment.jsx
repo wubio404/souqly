@@ -143,12 +143,14 @@ export default function BookEquipment() {
           <Placeholder name={e.type_name || e.model} kind="machine" ratio="16/10" label={e.type_name} />
 
           <div className="card" style={{ margin: 0 }}>
-            <div className="pill-group" style={{ marginBottom: '0.5rem' }}>
-              {e.type_name && <span className="pill-neutral">{e.type_name}</span>}
-              {e.condition && <span className="pill-neutral">{e.condition} condition</span>}
-            </div>
-            <h1 tabIndex={-1}>{e.model}</h1>
-            <div style={{ marginTop: '0.5rem' }}>
+            <h1 tabIndex={-1} style={{ overflowWrap: 'break-word', minWidth: 0 }}>{e.model}</h1>
+            {(e.type_name || e.condition) && (
+              <div className="machine-pills-row">
+                {e.type_name && <span className="pill-neutral">{e.type_name}</span>}
+                {e.condition && <span className="pill-neutral">{e.condition} condition</span>}
+              </div>
+            )}
+            <div style={{ marginTop: '0.65rem' }}>
               <Stars rating={e.avg_rating} />
             </div>
             {e.description && <p style={{ marginTop: '0.85rem', marginBottom: 0 }}>{e.description}</p>}

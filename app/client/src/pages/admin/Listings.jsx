@@ -157,6 +157,7 @@ export default function Listings() {
             <thead>
               <tr>
                 <th>Machine</th>
+                <th>Condition</th>
                 <th>Workshop</th>
                 <th>Owner</th>
                 <th>Rate</th>
@@ -167,7 +168,7 @@ export default function Listings() {
             <tbody>
               {equipment.map((e) => (
                 <tr key={e.eid}>
-                  <td>
+                  <td className="machine-name-cell">
                     <div className="table-item-cell">
                       <div className="thumb-44">
                         <Placeholder name={e.type_name || e.model} kind="machine" ratio="1/1" compact />
@@ -175,8 +176,17 @@ export default function Listings() {
                       <div>
                         <strong>{e.model}</strong>
                         <br />
-                        <small>{e.type_name} · {e.operational_status.replaceAll('_', ' ')}</small>
+                        <small className="muted">{e.type_name}</small>
                       </div>
+                    </div>
+                  </td>
+                  <td className="machine-condition-cell">
+                    <div className="pill-group">
+                      {e.condition && <span className="pill-neutral">{e.condition}</span>}
+                      {e.operational_status && (
+                        <span className="pill-subtle">{e.operational_status.replaceAll('_', ' ')}</span>
+                      )}
+                      {!e.condition && !e.operational_status && <span className="muted">—</span>}
                     </div>
                   </td>
                   <td>{e.wname}, {e.city}</td>
