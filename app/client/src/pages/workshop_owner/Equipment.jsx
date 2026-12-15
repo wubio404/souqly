@@ -6,6 +6,7 @@ import { AlertIcon, EditIcon, GearIcon, PlusIcon, TrashIcon } from '../../compon
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, money, useLoad } from '../../util.js';
@@ -58,7 +59,7 @@ function Jobs({ e, caps, reload }) {
           ))}
         </div>
       ) : (
-        <p className="muted caption">No jobs yet. Add what this machine can make.</p>
+        <p className="muted caption">No jobs yet.</p>
       )}
       <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
         <Form submitLabel="Add job" onSubmit={add}>
@@ -75,6 +76,7 @@ function Jobs({ e, caps, reload }) {
 export default function Equipment() {
   useTitle('My machines');
   const [list, load, error] = useLoad('/wo/equipment');
+  useRefreshOnFocus(load);
   const [workshops] = useLoad('/wo/workshops');
   const [types] = useLoad('/catalog/equipment-types');
   const [caps] = useLoad('/catalog/capabilities');
@@ -83,12 +85,16 @@ export default function Equipment() {
   const [confirmRemove, setConfirmRemove] = useState(null);
 
   const save = async (v) => {
+    const desc = v.description?.trim();
     const body = {
-      ...v,
       workshop_id: Number(v.workshop_id),
       type_id: Number(v.type_id),
+      model: v.model.trim(),
+      condition: v.condition,
+      operational_status: v.operational_status,
       renting_price_per_hour: Number(v.renting_price_per_hour),
       minimum_time_slot: Number(v.minimum_time_slot),
+      ...(desc ? { description: desc } : {}),
     };
     const isEdit = Boolean(editing.eid);
     if (isEdit) await api.put(`/wo/equipment/${editing.eid}`, body);
@@ -102,7 +108,7 @@ export default function Equipment() {
 
   return (
     <section>
-      <PageHead title="My machines" sub="Set prices, condition and the jobs each machine can do.">
+      <PageHead title="My machines">
         <button type="button" onClick={() => setEditing({})}>
           <PlusIcon size={16} /> Add a machine
         </button>
@@ -227,9 +233,7 @@ export default function Equipment() {
           icon={<GearIcon size={22} />}
           title="No machines yet"
           action={<button type="button" onClick={() => setEditing({})}><PlusIcon size={16} /> Add a machine</button>}
-        >
-          Add your first machine so business owners can book it.
-        </Empty>
+        />
       )}
     </section>
   );

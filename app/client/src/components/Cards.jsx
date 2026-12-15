@@ -12,7 +12,7 @@ export function BrandCard({ brand }) {
       <Placeholder name={brand.brand_name} kind="brand" ratio="4/3" label={brand.owner_name ? `by ${brand.owner_name}` : 'Local brand'} />
       <div className="market-card-body">
         <h3 className="market-card-title">{brand.brand_name}</h3>
-        <p className="market-card-desc muted">{brand.description || 'Handmade and small-batch goods.'}</p>
+        {brand.description && <p className="market-card-desc muted">{brand.description}</p>}
         <div className="market-card-meta">
           <Stars rating={brand.avg_rating} count={brand.reviews} />
         </div>

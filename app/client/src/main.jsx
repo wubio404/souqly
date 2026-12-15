@@ -46,7 +46,9 @@ const admin = ['admin'];
 function IndexRoute() {
   const { user } = useAuth();
   if (user === undefined) return null;
-  return user ? <Home /> : <Landing />;
+  if (!user) return <Landing />;
+  if (user.user_type === 'buyer') return <Navigate to="/brands" replace />;
+  return <Home />;
 }
 
 function RouteChangeHandler() {

@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ShieldIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { day, useLoad, when } from '../../util.js';
@@ -17,16 +18,19 @@ const statuses = [
 export default function Complaints() {
   useTitle('Complaints');
   const [status, setStatus] = useState('open');
-  const [list, load, error] = useLoad(`/admin/complaints?status=${status}`);
+  const [list, load, error, errorStatus] = useLoad(`/admin/complaints?status=${status}`);
+  useRefreshOnFocus(load);
   const [deciding, setDeciding] = useState(null);
 
   const submitDecision = async (v) => {
     const days = Number(v.suspend_days);
+    const actionTaken = v.action_taken?.trim();
+    const note = v.resolution_note?.trim();
     await api.patch(`/admin/complaints/${deciding.complaint_id}`, {
       status: v.status,
-      action_taken: v.action_taken || undefined,
-      resolution_note: v.resolution_note || undefined,
-      suspend_until: v.status === 'resolved' && days > 0 ? new Date(Date.now() + days * 864e5).toISOString() : undefined,
+      ...(actionTaken ? { action_taken: actionTaken } : {}),
+      ...(note ? { resolution_note: note } : {}),
+      ...(v.status === 'resolved' && days > 0 ? { suspend_until: new Date(Date.now() + days * 864e5).toISOString() } : {}),
     });
     toast.success('Complaint updated');
     setDeciding(null);
@@ -35,7 +39,7 @@ export default function Complaints() {
 
   return (
     <section>
-      <PageHead title="Complaints" sub="Filed by workshop owners about completed bookings." />
+      <PageHead title="Complaints" />
 
       <div className="tabs">
         {statuses.map(([v, t]) => (
@@ -46,9 +50,9 @@ export default function Complaints() {
       </div>
 
       {error && (
-        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+        <div className={errorStatus === 404 ? 'alert-info' : 'alert-error'} role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{error}</span>
+          <span>{errorStatus === 404 ? 'This section is waiting for the backend endpoint.' : error}</span>
         </div>
       )}
 
@@ -80,12 +84,11 @@ export default function Complaints() {
 
           <div className="order-card-foot">
             {c.status === 'open' ? (
-              <>
-                <span className="muted caption">Awaiting admin review</span>
+              <div style={{ marginLeft: 'auto' }}>
                 <button type="button" className="small" onClick={() => setDeciding(c)}>
                   Decide
                 </button>
-              </>
+              </div>
             ) : (
               <span className="muted caption">
                 Handled by <strong>{c.handled_by}</strong>: {c.action_taken ?? 'no action'}.
@@ -97,9 +100,7 @@ export default function Complaints() {
       ))}
 
       {list && !list.length && (
-        <Empty icon={<ShieldIcon size={22} />} title="No complaints here">
-          Complaints matching this status will appear here.
-        </Empty>
+        <Empty icon={<ShieldIcon size={22} />} title="No complaints here" />
       )}
 
       {deciding && (

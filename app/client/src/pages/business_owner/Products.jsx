@@ -5,32 +5,55 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ArrowLeftIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
+import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, money, num, useLoad } from '../../util.js';
 
 export default function Products() {
   const { id } = useParams();
   const [data, load, error] = useLoad(`/bo/storefronts/${id}/products`);
+  const [categories, loadCategories] = useLoad('/catalog/product-types');
+  useRefreshOnFocus(load);
   const [editing, setEditing] = useState(null);
+  const [catType, setCatType] = useState('');
 
   useTitle(data?.brand_name ? `${data.brand_name} products` : 'Products');
 
-  const save = async (v) => {
-    await api.put('/bo/products', {
-      pid: editing.pid,
-      store_id: Number(id),
-      pname: v.pname,
-      type: v.type || undefined,
-      weight: num(v.weight),
-      description: v.description || undefined,
-      price: Number(v.price),
-      stock_qty: Number(v.stock_qty),
-    });
-    setEditing(null);
-    load();
+  const openModal = (item) => {
+    setEditing(item);
+    setCatType(item.type ?? '');
   };
 
-  const setListed = (p, is_listed) => act(() => api.patch(`/bo/products/${p.pid}`, { is_listed }), load);
+  const save = async (v) => {
+    const cleanType = catType.trim();
+    const cleanDesc = v.description?.trim();
+    const weightVal = num(v.weight);
+    const isEdit = Boolean(editing.pid);
+
+    await api.put('/bo/products', {
+      ...(isEdit ? { pid: Number(editing.pid) } : {}),
+      store_id: Number(id),
+      pname: v.pname.trim(),
+      price: Number(v.price),
+      stock_qty: Number(v.stock_qty),
+      ...(cleanType ? { type: cleanType } : {}),
+      ...(weightVal != null ? { weight: weightVal } : {}),
+      ...(cleanDesc ? { description: cleanDesc } : {}),
+    });
+
+    toast.success(isEdit ? 'Product updated' : 'Product added');
+    setEditing(null);
+    load();
+    loadCategories();
+  };
+
+  const setListed = (p, is_listed) =>
+    act(
+      () => api.patch(`/bo/products/${p.pid}`, { is_listed }),
+      load,
+      is_listed ? 'Product listed' : 'Product unlisted',
+    );
 
   if (error) {
     return (
@@ -47,12 +70,12 @@ export default function Products() {
       <Link to="/bo/brands" className="back">
         <ArrowLeftIcon size={15} /> My brands
       </Link>
-      <PageHead title={data.brand_name} sub="Products, prices and stock.">
+      <PageHead title={data.brand_name}>
         <div className="actions">
           <Link to={`/brands/${id}`} className="button secondary">
             View as buyer
           </Link>
-          <button onClick={() => setEditing({})}>
+          <button type="button" onClick={() => openModal({})}>
             <PlusIcon size={16} /> Add a product
           </button>
         </div>
@@ -63,8 +86,47 @@ export default function Products() {
           <Form submitLabel="Save" onSubmit={save}>
             <Field label="Name" name="pname" required defaultValue={editing.pname} />
             <div className="row">
-              <Field label="Category" name="type" defaultValue={editing.type ?? ''} />
-              <Field label="Weight (kg)" name="weight" type="number" step="0.001" min="0" defaultValue={editing.weight ?? ''} />
+              <div className="field">
+                <label className="field-label" htmlFor="product-category">Category</label>
+                <input
+                  id="product-category"
+                  name="type"
+                  list="bo-product-categories"
+                  maxLength={50}
+                  value={catType}
+                  onChange={(e) => setCatType(e.target.value)}
+                  placeholder="Select or type category"
+                />
+                {categories?.length > 0 && (
+                  <>
+                    <datalist id="bo-product-categories">
+                      {categories.map((c) => <option key={c} value={c} />)}
+                    </datalist>
+                    <div className="pill-group" style={{ marginTop: '0.25rem' }}>
+                      {categories.slice(0, 6).map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          className={`pill-neutral ${catType === c ? 'active' : ''}`}
+                          style={{
+                            minHeight: 'auto',
+                            padding: '0.2rem 0.55rem',
+                            fontSize: '0.75rem',
+                            cursor: 'pointer',
+                            borderColor: catType === c ? 'var(--accent)' : undefined,
+                            background: catType === c ? 'var(--accent-soft)' : undefined,
+                            color: catType === c ? 'var(--accent)' : undefined,
+                          }}
+                          onClick={() => setCatType(c)}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+              <Field label="Weight (kg)" name="weight" type="number" step="0.001" min="0.001" defaultValue={editing.weight ?? ''} />
             </div>
             <div className="row">
               <Field label="Price (EGP)" name="price" type="number" step="0.01" min="0.01" required defaultValue={editing.price} />
@@ -114,7 +176,7 @@ export default function Products() {
                     </span>
                   </td>
                   <td className="actions">
-                    <button type="button" className="link" onClick={() => setEditing(p)}>Edit</button>
+                    <button type="button" className="link" onClick={() => openModal(p)}>Edit</button>
                     {p.is_listed
                       ? <button type="button" className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
                       : <button type="button" className="link" onClick={() => setListed(p, true)}>List again</button>}
@@ -125,7 +187,7 @@ export default function Products() {
           </table>
         </div>
       )}
-      {!data.products.length && <Empty title="No products yet">Add your first product to start selling.</Empty>}
+      {!data.products.length && <Empty title="No products yet" />}
     </section>
   );
 }

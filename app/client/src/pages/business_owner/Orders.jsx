@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { AlertIcon, TruckIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, day, useLoad } from '../../util.js';
 
@@ -12,13 +13,14 @@ export default function Orders() {
   useTitle('Customer orders');
   const [status, setStatus] = useState('');
   const [orders, load, error] = useLoad(`/bo/orders?status=${status}`);
+  useRefreshOnFocus(load);
 
   const move = (o, next) =>
     act(() => api.patch(`/bo/orders/${o.order_id}/status`, { status: next }), load, `Order marked ${next}`);
 
   return (
     <section>
-      <PageHead title="Customer orders" sub="Orders that include your products. Ship them, then mark them delivered." />
+      <PageHead title="Customer orders" />
       <div className="tabs">
         {statuses.map(([v, t]) => (
           <button key={v} type="button" className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>
@@ -77,9 +79,7 @@ export default function Orders() {
       ))}
 
       {orders && !orders.length && (
-        <Empty icon={<TruckIcon size={22} />} title="No orders here">
-          Customer orders matching this status will appear here.
-        </Empty>
+        <Empty icon={<TruckIcon size={22} />} title="No orders here" />
       )}
     </section>
   );

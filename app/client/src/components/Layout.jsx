@@ -19,26 +19,26 @@ const roleShellLabel = {
 };
 
 export const nav = {
-  guest: [['/brands', 'Shop', 'Browse local brands and their products']],
+  guest: [['/brands', 'Shop', 'Browse local brands and products']],
   buyer: [
-    ['/brands', 'Shop', 'Browse local brands and their products'],
+    ['/brands', 'Shop', 'Browse local brands and products'],
     ['/cart', 'Cart', 'Review your cart and check out'],
-    ['/orders', 'My orders', 'Track, cancel or rate your orders'],
-    ['/profile', 'My address', 'Where we deliver your orders'],
+    ['/orders', 'My orders', 'Track, cancel or rate orders'],
+    ['/profile', 'Account & Address', 'Delivery address and phone number'],
   ],
   business_owner: [
-    ['/bo/brands', 'My brands', 'Your storefronts and their products'],
-    ['/bo/orders', 'Customer orders', 'Ship and deliver what customers bought'],
-    ['/equipment', 'Find machines', 'Search machines by type, job, city and price'],
-    ['/bo/requests/new', 'New request', 'Describe a job and get machine suggestions'],
-    ['/bo/requests', 'My requests', 'See offers from workshops'],
+    ['/bo/brands', 'My brands', 'Your storefronts and products'],
+    ['/bo/orders', 'Customer orders', 'Ship and deliver customer orders'],
+    ['/equipment', 'Find machines', 'Search machines by type, job, city and rate'],
+    ['/bo/requests/new', 'New request', 'Post a job or find matching machines'],
+    ['/bo/requests', 'My requests', 'Review offers from workshops'],
     ['/bo/bookings', 'My bookings', 'Machines you booked'],
-    ['/reports', 'Reports', 'Sales and top products'],
+    ['/reports', 'Reports', 'Sales and storefront metrics'],
   ],
   workshop_owner: [
     ['/wo/workshops', 'Workshops', 'Your workshops, hours and stats'],
-    ['/wo/equipment', 'Machines', 'Add machines and the jobs they can do'],
-    ['/wo/availability', 'Availability', 'Publish when your machines are free'],
+    ['/wo/equipment', 'Machines', 'Manage machines and jobs'],
+    ['/wo/availability', 'Availability', 'Publish open machine slots'],
     ['/wo/bookings', 'Bookings', 'Accept, complete and rate bookings'],
     ['/wo/requests', 'Open requests', 'Send offers to business owners'],
     ['/reports', 'Reports', 'Utilisation and machine revenue'],
@@ -46,9 +46,9 @@ export const nav = {
   admin: [
     ['/admin/users', 'Users', 'Search, suspend or ban users'],
     ['/admin/admins/new', 'Create admin', 'Add another administrator'],
-    ['/admin/complaints', 'Complaints', 'Review complaints from workshops'],
-    ['/admin/listings', 'Listings', 'Unlist products and machines'],
-    ['/reports', 'Reports', 'Platform statistics'],
+    ['/admin/complaints', 'Complaints', 'Review workshop complaints'],
+    ['/admin/listings', 'Listings', 'Manage products and machines'],
+    ['/reports', 'Reports', 'Platform metrics'],
   ],
 };
 
@@ -85,12 +85,13 @@ function AccountMenu({ user, onLogout }) {
       <button
         type="button"
         className="account-trigger"
+        aria-label="Account"
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="avatar-sm">{user.fname?.[0]?.toUpperCase() || 'U'}</span>
-        <span className="account-name">{user.fname}</span>
+        <span className="account-name">{user.fname || 'Account'}</span>
         <ChevronIcon size={15} />
       </button>
       {open && (
@@ -99,6 +100,11 @@ function AccountMenu({ user, onLogout }) {
             <strong>{user.fname} {user.lname}</strong>
             <span className="muted caption">{userTypeLabel[user.user_type]}</span>
           </div>
+          {user.user_type === 'buyer' && (
+            <Link to="/profile" role="menuitem" onClick={() => setOpen(false)}>
+              Account &amp; Address
+            </Link>
+          )}
           <Link to="/account/password" role="menuitem" onClick={() => setOpen(false)}>
             Change password
           </Link>
@@ -149,7 +155,6 @@ function MarketShell({ user, onLogout }) {
             {user ? (
               <>
                 <NavLink to="/orders" className="market-nav-link">Orders</NavLink>
-                <NavLink to="/profile" className="market-nav-link">Address</NavLink>
                 <NavLink to="/cart" className="button cart-btn">
                   <CartIcon size={16} />
                   <span>Cart</span>
@@ -186,8 +191,7 @@ function MarketShell({ user, onLogout }) {
           </div>
         </div>
         <div className="market-footer-bottom">
-          <span>Cairo University, Database course, Team 16</span>
-          <span>Egypt · EGP</span>
+          <span>&copy; {new Date().getFullYear()} SOUQLY</span>
         </div>
       </footer>
     </div>

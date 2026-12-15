@@ -5,6 +5,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { act, iso, local, money, useLoad, when } from '../../util.js';
@@ -20,15 +21,17 @@ export default function Requests() {
     load();
     loadOffers();
   };
+  useRefreshOnFocus(reload);
 
   const submitOffer = async (v) => {
+    const msg = v.message?.trim();
     await api.post('/wo/offers', {
       request_id: offering.request_id,
       eid: Number(v.eid),
       proposed_start: iso(v.proposed_start),
       proposed_end: iso(v.proposed_end),
       proposed_price_per_hour: Number(v.proposed_price_per_hour),
-      message: v.message || undefined,
+      ...(msg ? { message: msg } : {}),
     });
     toast.success('Offer sent');
     setOffering(null);
@@ -37,7 +40,7 @@ export default function Requests() {
 
   return (
     <section>
-      <PageHead title="Open requests" sub="Business owners looking for machines you have." />
+      <PageHead title="Open requests" />
 
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
@@ -98,9 +101,7 @@ export default function Requests() {
       )}
 
       {requests && !requests.length && (
-        <Empty icon={<GearIcon size={22} />} title="No open requests match your machines">
-          Requests matching your listed machines will appear here.
-        </Empty>
+        <Empty icon={<GearIcon size={22} />} title="No open requests match your machines" />
       )}
 
       <h2>My offers</h2>
@@ -150,9 +151,7 @@ export default function Requests() {
       )}
 
       {offers && !offers.length && (
-        <Empty title="No offers sent yet">
-          Offers you send to business owners will appear here.
-        </Empty>
+        <Empty title="No offers sent yet" />
       )}
 
       {offering && (
@@ -164,7 +163,7 @@ export default function Requests() {
               <Field label="Until" name="proposed_end" type="datetime-local" required defaultValue={local(offering.desired_end)} />
             </div>
             <Field label="Price per hour (EGP)" name="proposed_price_per_hour" type="number" min="0.01" step="0.01" required defaultValue={offering.max_budget_per_hour ?? ''} />
-            <Field label="Message" name="message" textarea hint="The time must match free slots you have published." />
+            <Field label="Message" name="message" textarea />
           </Form>
         </Modal>
       )}

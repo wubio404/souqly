@@ -5,16 +5,18 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { AlertIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, methods, money, useLoad, when } from '../../util.js';
 
 function Offers({ request, reload }) {
   const [offers, load] = useLoad(`/bo/requests/${request.request_id}/offers`);
+  useRefreshOnFocus(load);
   const [method, setMethod] = useState('card');
   const [accepting, setAccepting] = useState(null);
 
   if (!offers) return <div className="skeleton" style={{ height: 80 }} />;
-  if (!offers.length) return <p className="muted">No offers yet. Workshops will see your request.</p>;
+  if (!offers.length) return <p className="muted">No offers yet.</p>;
 
   const done = () => { load(); reload(); };
 
@@ -124,10 +126,11 @@ function Request({ r, reload }) {
 export default function Requests() {
   useTitle('My requests');
   const [requests, load, error] = useLoad('/bo/requests');
+  useRefreshOnFocus(load);
 
   return (
     <section>
-      <PageHead title="My requests" sub="Open a request to compare offers from workshops.">
+      <PageHead title="My requests">
         <Link to="/bo/requests/new" className="button">
           <PlusIcon size={16} /> New request
         </Link>
@@ -140,9 +143,7 @@ export default function Requests() {
       )}
       {requests?.map((r) => <Request key={r.request_id} r={r} reload={load} />)}
       {requests && !requests.length && (
-        <Empty title="No requests yet" action={<Link to="/bo/requests/new" className="button">New request</Link>}>
-          Post a production or machine request to invite workshop offers.
-        </Empty>
+        <Empty title="No requests yet" action={<Link to="/bo/requests/new" className="button">New request</Link>} />
       )}
     </section>
   );

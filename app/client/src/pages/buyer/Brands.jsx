@@ -4,6 +4,7 @@ import { BrandCard, CardSkeleton } from '../../components/Cards.jsx';
 import { Chips, ResultsBar } from '../../components/FilterRail.jsx';
 import { AlertIcon, SearchIcon } from '../../components/Icons.jsx';
 import { Empty } from '../../components/Page.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { useLoad } from '../../util.js';
 
@@ -28,7 +29,8 @@ export default function Brands() {
   const path = query.toString() ? `/catalog/brands?${query}` : '/catalog/brands';
 
   const [types] = useLoad('/catalog/product-types');
-  const [brands, , error] = useLoad(path);
+  const [brands, load, error] = useLoad(path);
+  useRefreshOnFocus(load);
 
   const applyParams = (nextQ, nextType) => {
     const p = new URLSearchParams();
@@ -68,9 +70,6 @@ export default function Brands() {
         <div className="shop-head-top">
           <div>
             <h1 tabIndex={-1}>Shop local brands</h1>
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Handmade and small-batch products from Egyptian makers.
-            </p>
           </div>
           <form className="shop-search-inline" onSubmit={search}>
             <SearchIcon size={16} className="shop-search-ico" />
@@ -126,9 +125,7 @@ export default function Brands() {
                   </button>
                 )
               }
-            >
-              Try removing a category filter or searching with a broader term.
-            </Empty>
+            />
           )}
         </>
       )}

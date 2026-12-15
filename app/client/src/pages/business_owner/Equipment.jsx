@@ -3,6 +3,7 @@ import { MachineCard } from '../../components/Cards.jsx';
 import { FilterRail, FilterSection, ResultsBar } from '../../components/FilterRail.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { useLoad } from '../../util.js';
 
@@ -17,7 +18,8 @@ export default function Equipment() {
   const [maxPrice, setMaxPrice] = useState('');
   const [path, setPath] = useState('/catalog/equipment');
   const [sort, setSort] = useState('price-asc');
-  const [list, , error] = useLoad(path);
+  const [list, load, error] = useLoad(path);
+  useRefreshOnFocus(load);
 
   const apply = (e) => {
     e?.preventDefault();
@@ -51,7 +53,7 @@ export default function Equipment() {
 
   return (
     <section>
-      <PageHead title="Find machines" sub="Rent workshop machines by the hour for your production runs." />
+      <PageHead title="Find machines" />
 
       <div className="shop-layout">
         <FilterRail hasActive={hasFilters} onReset={reset}>
@@ -148,9 +150,7 @@ export default function Equipment() {
                       </button>
                     )
                   }
-                >
-                  Try broadening the city, capability or hourly price filter.
-                </Empty>
+                />
               )}
             </>
           )}

@@ -13,13 +13,6 @@ import {
 import { nav, userTypeLabel } from '../components/Layout.jsx';
 import useTitle from '../useTitle.js';
 
-const intro = {
-  buyer: 'Browse local brands, place orders and track deliveries.',
-  business_owner: 'Manage your brands, rent machines and fulfil orders.',
-  workshop_owner: 'List your machines, publish availability and handle bookings.',
-  admin: 'Manage users, complaints, listings and platform reports.',
-};
-
 const iconFor = (to) => {
   if (to.includes('cart')) return <CartIcon size={19} />;
   if (to.includes('profile')) return <MapPinIcon size={19} />;
@@ -45,7 +38,6 @@ export default function Home() {
             </span>
           </div>
           <h1 tabIndex={-1}>Welcome back, {user.fname}</h1>
-          <p className="muted" style={{ marginBottom: 0 }}>{intro[user.user_type]}</p>
         </div>
       </div>
 

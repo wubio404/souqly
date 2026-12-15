@@ -7,6 +7,7 @@ import { Empty, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import RateForm from '../../components/RateForm.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, day, money, useLoad } from '../../util.js';
 
@@ -124,10 +125,11 @@ function OrderCard({ o, reload }) {
 export default function Orders() {
   useTitle('My orders');
   const [orders, load, error] = useLoad('/buyer/orders');
+  useRefreshOnFocus(load);
 
   return (
     <section>
-      <PageHead title="My orders" sub="Inspect items, cancel eligible orders or leave a rating." />
+      <PageHead title="My orders" />
 
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
@@ -150,9 +152,7 @@ export default function Orders() {
           icon={<TruckIcon size={22} />}
           title="No orders yet"
           action={<Link to="/brands" className="button">Browse local brands</Link>}
-        >
-          Your placed orders and delivery updates will appear here.
-        </Empty>
+        />
       )}
     </section>
   );

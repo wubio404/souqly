@@ -11,7 +11,14 @@ export default function CreateAdmin() {
   const [created, setCreated] = useState('');
 
   const submit = async (v, form) => {
-    const admin = await api.post('/admin/admins', v);
+    const phone = v.phone_number?.trim();
+    const admin = await api.post('/admin/admins', {
+      fname: v.fname.trim(),
+      lname: v.lname.trim(),
+      email: v.email.trim(),
+      password: v.password,
+      ...(phone ? { phone_number: phone } : {}),
+    });
     form.reset();
     setCreated(admin.email);
     toast.success(`Admin “${admin.email}” created`);
@@ -19,7 +26,7 @@ export default function CreateAdmin() {
 
   return (
     <section>
-      <PageHead title="Create admin" sub="The new admin can change this password after logging in." />
+      <PageHead title="Create admin" />
       {created && (
         <div className="alert-success narrow" role="status">
           <CheckIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -32,14 +39,17 @@ export default function CreateAdmin() {
             <Field label="First name" name="fname" required />
             <Field label="Last name" name="lname" required />
           </div>
-          <Field label="Email" name="email" type="email" required />
+          <div className="row">
+            <Field label="Email" name="email" type="email" required />
+            <Field label="Phone number (optional)" name="phone_number" type="tel" />
+          </div>
           <Field
             label="Temporary password"
             name="password"
             type="password"
             required
             minLength={8}
-            hint="Minimum 8 characters."
+            hint="Min. 8 characters"
           />
         </Form>
       </div>

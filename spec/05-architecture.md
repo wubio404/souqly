@@ -2,7 +2,7 @@
 
 ## Stack (PERN)
 - **PostgreSQL 16**: raw SQL. No ORM, because the grade depends on our SQL.
-- **Express 5** (Node 20+, ESM, plain JS): `pg`, `bcryptjs`, `jsonwebtoken`, `cookie-parser`, `zod`, `dotenv`.
+- **Express 5** (Node 20+, ESM, plain JS): `pg`, `bcryptjs`, `jsonwebtoken`, `cookie-parser`, `dotenv`.
 - **React 18 + Vite + React Router**: plain CSS with tokens in `src/styles.css`. No UI kit.
 - npm workspaces at the repo root.
 
@@ -15,6 +15,7 @@ database/
   seed/         000_bootstrap_admin.sql, 010_reference.sql, 020_demo.sql
 app/server/
   src/index.js            app bootstrap
+  src/validate.js         plain-JS request validation helpers
   src/db.js               pg Pool, query(), tx(fn)
   src/middleware/         auth.js (requireAuth, requireRole), error.js
   src/routes/<area>.js    auth, catalog, buyer, bo, wo, admin, reports
@@ -29,7 +30,7 @@ app/client/
 ## Conventions
 - Parameterised SQL only (`$1`). Never build SQL by concatenating strings.
 - Multi-step writes go in a stored procedure or `tx()`.
-- Routes are thin: validate with zod, call SQL, return JSON. No business logic in React.
+- Routes are thin: validate with `src/validate.js`, call SQL, return JSON. No business logic in React.
 - API JSON uses snake_case, matching the columns.
 - Errors are `{ error }`. Map PG unique violations (23505) to 409, `P0001` to 400 and FK violations (23503) to 400.
 - Config lives in `app/server/.env` (git-ignored). Copy it from `.env.example`.

@@ -6,6 +6,7 @@ import { Empty } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { hm, methods, useLoad } from '../../util.js';
@@ -31,7 +32,8 @@ function timeRange(startIso, endIso) {
 export default function BookEquipment() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [e, , error] = useLoad(`/catalog/equipment/${id}`);
+  const [e, load, error] = useLoad(`/catalog/equipment/${id}`);
+  useRefreshOnFocus(load);
   const [selectedDay, setSelectedDay] = useState('');
   const [fromIdx, setFromIdx] = useState(null);
   const [toIdx, setToIdx] = useState(null);
@@ -139,7 +141,7 @@ export default function BookEquipment() {
         <div className="booking-main">
           <Placeholder name={e.type_name || e.model} kind="machine" ratio="16/10" label={e.type_name} />
 
-          <div>
+          <div className="card" style={{ margin: 0 }}>
             <div className="pill-group" style={{ marginBottom: '0.5rem' }}>
               {e.type_name && <span className="pill-neutral">{e.type_name}</span>}
               {e.condition && <span className="pill-neutral">{e.condition} condition</span>}
@@ -148,7 +150,7 @@ export default function BookEquipment() {
             <div style={{ marginTop: '0.5rem' }}>
               <Stars rating={e.avg_rating} />
             </div>
-            {e.description && <p style={{ marginTop: '0.85rem' }}>{e.description}</p>}
+            {e.description && <p style={{ marginTop: '0.85rem', marginBottom: 0 }}>{e.description}</p>}
           </div>
 
           {e.capabilities?.length > 0 && (
@@ -200,9 +202,7 @@ export default function BookEquipment() {
           </div>
 
           {!slots.length ? (
-            <Empty icon={<ClockIcon size={20} />} title="No published slots">
-              This workshop has not opened free hours for this machine yet.
-            </Empty>
+            <Empty icon={<ClockIcon size={20} />} title="No published slots" />
           ) : (
             <form onSubmit={book} style={{ display: 'grid', gap: '1rem' }}>
               <div className="field">
@@ -255,9 +255,6 @@ export default function BookEquipment() {
                     );
                   })}
                 </div>
-                <span className="field-hint">
-                  Pick a start slot, then click a later contiguous slot to extend your booking.
-                </span>
               </div>
 
               {hours > 0 && (

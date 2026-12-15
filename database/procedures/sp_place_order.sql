@@ -12,9 +12,6 @@ DECLARE
   v_listed   BOOLEAN;
   v_total    NUMERIC;
 BEGIN
-  IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
-    RAISE EXCEPTION 'Cart is empty';
-  END IF;
 
   -- Cash is paid on delivery, so a cash order starts as pending.
   IF p_method = 'cash' THEN

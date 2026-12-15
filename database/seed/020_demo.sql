@@ -100,92 +100,92 @@ VALUES
 
 INSERT INTO storefronts (owner_id, brand_name, description, created_at)
 VALUES
-  (10, 'Khan Crafts',           'Brass and leather souvenirs inspired by Khan El Khalili.',          CURRENT_TIMESTAMP - INTERVAL '63 days'),
-  (11, 'Nile Threads',          'Everyday clothing in Egyptian cotton and linen.',                   CURRENT_TIMESTAMP - INTERVAL '60 days'),
-  (12, 'Delta Woodworks',       'Handmade wooden kitchenware, games and shelves.',                   CURRENT_TIMESTAMP - INTERVAL '58 days'),
-  (13, 'Pharaoh Prints',        'Screen-printed home goods and posters with Egyptian designs.',      CURRENT_TIMESTAMP - INTERVAL '55 days'),
-  (14, 'Alex Ceramics',         'Hand-fired ceramics from Alexandria.',                              CURRENT_TIMESTAMP - INTERVAL '53 days'),
-  (15, 'Siwa Home Decor',       'Home decor made with Siwa palm, salt and olive wood.',              CURRENT_TIMESTAMP - INTERVAL '50 days'),
-  (16, 'Cairo 3D Lab',          '3D printed gadgets, figurines and custom keychains.',               CURRENT_TIMESTAMP - INTERVAL '48 days'),
-  (17, 'Sinai Leatherworks',    'Leather accessories, stitched by hand.',                            CURRENT_TIMESTAMP - INTERVAL '46 days'),
-  (18, 'Giza Embroidery House', 'Machine and hand embroidered fashion and home textiles.',           CURRENT_TIMESTAMP - INTERVAL '45 days'),
-  (19, 'Mansoura Gifts',        'Engraved and laser-cut personalised gifts.',                        CURRENT_TIMESTAMP - INTERVAL '44 days'),
-  (10, 'Souq El Hadaya',        'Gift ideas and seasonal decorations for every occasion.',           CURRENT_TIMESTAMP - INTERVAL '43 days'),
-  (11, 'Zamalek Tees',          'Cairo streetwear and Arabic calligraphy prints.',                   CURRENT_TIMESTAMP - INTERVAL '42 days');
+  (10, 'Lego World',    '3D printed toys, blocks and keychains.',                CURRENT_TIMESTAMP - INTERVAL '63 days'),
+  (11, 'Zara',          'Everyday cotton and linen clothing.',                   CURRENT_TIMESTAMP - INTERVAL '60 days'),
+  (12, 'Ikea',          'Handmade wooden kitchenware, games and shelves.',       CURRENT_TIMESTAMP - INTERVAL '58 days'),
+  (13, 'Print Shop',    'Printed bags, mugs, shirts and posters.',               CURRENT_TIMESTAMP - INTERVAL '55 days'),
+  (14, 'Home Pottery',  'Handmade ceramic mugs, bowls and planters.',            CURRENT_TIMESTAMP - INTERVAL '53 days'),
+  (15, 'Home Decor',    'Natural lamps, baskets, cushions and candle holders.',  CURRENT_TIMESTAMP - INTERVAL '50 days'),
+  (16, 'Toy World',     '3D printed toys, stands and desk organizers.',          CURRENT_TIMESTAMP - INTERVAL '48 days'),
+  (17, 'Leather Club',  'Handmade leather bags, wallets and belts.',             CURRENT_TIMESTAMP - INTERVAL '46 days'),
+  (18, 'Cotton Home',   'Embroidered caps, towels, table runners and bags.',     CURRENT_TIMESTAMP - INTERVAL '45 days'),
+  (19, 'Gift Box',      'Engraved and custom photo gifts.',                      CURRENT_TIMESTAMP - INTERVAL '44 days'),
+  (10, 'Party Shop',    'Gift sets, desk items and party lights.',               CURRENT_TIMESTAMP - INTERVAL '43 days'),
+  (11, 'Nike',          'Casual hoodies, printed shirts and cotton tote bags.',  CURRENT_TIMESTAMP - INTERVAL '42 days');
 
 INSERT INTO products (store_id, pname, type, weight, description, price, stock_qty, is_listed)
 VALUES
-  -- Store 1: Khan Crafts (pid 1 to 4)
-  (1, 'Brass Pharaoh Keychain',        'Souvenirs',    0.050, 'Cast brass keychain with a pharaoh mask.',                  35.00,  120, true),
-  (1, 'Engraved Brass Tray',           'Home',         0.600, 'Round brass tray with a hand-engraved pattern.',           240.00,   40, true),
-  (1, 'Hand-Stitched Leather Wallet',  'Accessories',  0.120, 'Bifold wallet in vegetable-tanned leather.',               310.00,   55, true),
-  (1, 'Khan El Khalili Lantern',       'Home',         0.800, 'Coloured glass and metal lantern.',                        420.00,   25, true),
+  -- Store 1: Lego World (pid 1 to 4)
+  (1, 'Lego Blocks',       'Toys',         0.050, 'Set of colourful 3D printed building blocks.',               35.00,  120, true),
+  (1, 'Toy Car',           'Toys',         0.600, 'Small 3D printed racing car with moving wheels.',           240.00,   40, true),
+  (1, 'Toy Robot',         'Toys',         0.120, 'Posable 3D printed robot figure.',                          310.00,   55, true),
+  (1, 'Toy Castle',        'Toys',         0.800, '3D printed toy castle with towers.',                        420.00,   25, true),
 
-  -- Store 2: Nile Threads (pid 5 to 8)
-  (2, 'Cotton Galabeya Shirt',         'Clothing',     0.350, 'Light Egyptian cotton shirt with a galabeya collar.',      380.00,   60, true),
-  (2, 'Embroidered Polo Shirt',        'Clothing',     0.300, 'Pique polo with a small embroidered logo.',                290.00,   80, true),
-  (2, 'Denim Jacket Delta',            'Clothing',     0.900, 'Medium-weight denim jacket.',                              780.00,   30, true),
-  (2, 'Linen Summer Scarf',            'Accessories',  0.100, 'Thin linen scarf in three colours.',                       160.00,    0, true),
+  -- Store 2: Zara (pid 5 to 8)
+  (2, 'Cotton Shirt',      'Clothing',     0.350, 'Light cotton shirt for everyday wear.',                     380.00,   60, true),
+  (2, 'Polo Shirt',        'Clothing',     0.300, 'Cotton polo shirt with a small embroidered logo.',          290.00,   80, true),
+  (2, 'Denim Jacket',      'Clothing',     0.900, 'Medium-weight blue denim jacket.',                          780.00,   30, true),
+  (2, 'Linen Scarf',       'Accessories',  0.100, 'Thin linen scarf in three colours.',                        160.00,    0, true),
 
-  -- Store 3: Delta Woodworks (pid 9 to 12)
-  (3, 'Oak Serving Board',             'Kitchen',      1.200, 'Solid oak board with a juice groove.',                     260.00,   45, true),
-  (3, 'Walnut Phone Stand',            'Accessories',  0.250, 'CNC-cut walnut stand for phones and tablets.',             120.00,  100, true),
-  (3, 'Wooden Chess Set',              'Games',        2.100, 'Turned wooden pieces with a folding board.',               650.00,   20, true),
-  (3, 'MDF Wall Shelf',                'Home',         3.500, 'Floating shelf, painted white.',                           410.00,   18, true),
+  -- Store 3: Ikea (pid 9 to 12)
+  (3, 'Cutting Board',     'Kitchen',      1.200, 'Solid wood cutting board for the kitchen.',                 260.00,   45, true),
+  (3, 'Phone Stand',       'Accessories',  0.250, 'Simple wooden stand for phones and tablets.',               120.00,  100, true),
+  (3, 'Chess Set',         'Games',        2.100, 'Wooden chess pieces with a folding board.',                 650.00,   20, true),
+  (3, 'Wall Shelf',        'Home',         3.500, 'Floating wall shelf, painted white.',                       410.00,   18, true),
 
-  -- Store 4: Pharaoh Prints (pid 13 to 16)
-  (4, 'Printed Cotton Tote Bag',       'Accessories',  0.200, 'Canvas tote with a screen-printed hieroglyph design.',      95.00,  150, true),
-  (4, 'Custom Mug (Hieroglyph)',       'Kitchen',      0.400, 'Ceramic mug printed with your name in hieroglyphs.',        85.00,  200, true),
-  (4, 'Screen-Printed T-Shirt',        'Clothing',     0.250, 'Cotton T-shirt with a four-colour print.',                 210.00,   90, true),
-  (4, 'A3 Cairo Skyline Poster',       'Decor',        0.100, 'A3 art poster on thick paper.',                             70.00,  120, true),
+  -- Store 4: Print Shop (pid 13 to 16)
+  (4, 'Tote Bag',          'Accessories',  0.200, 'Canvas tote bag with a custom print.',                       95.00,  150, true),
+  (4, 'Coffee Mug',        'Kitchen',      0.400, 'Ceramic mug printed with your name.',                        85.00,  200, true),
+  (4, 'Printed Shirt',     'Clothing',     0.250, 'Cotton T-shirt with a colourful print.',                    210.00,   90, true),
+  (4, 'Wall Poster',       'Decor',        0.100, 'Art poster printed on thick paper.',                         70.00,  120, true),
 
-  -- Store 5: Alex Ceramics (pid 17 to 20)
-  (5, 'Hand-Fired Coffee Mug',         'Kitchen',      0.350, 'Stoneware mug with a blue glaze.',                         110.00,   75, true),
-  (5, 'Ceramic Dinner Bowl Set',       'Kitchen',      2.400, 'Set of four dinner bowls.',                                520.00,   22, true),
-  (5, 'Glazed Planter Pot',            'Garden',       1.800, 'Frost-resistant planter with a drainage hole.',            190.00,   40, true),
-  (5, 'Alexandria Tile Coaster Set',   'Home',         0.600, 'Six ceramic coasters with a cork back.',                   150.00,   60, true),
+  -- Store 5: Home Pottery (pid 17 to 20)
+  (5, 'Blue Mug',          'Kitchen',      0.350, 'Ceramic mug with a smooth blue finish.',                    110.00,   75, true),
+  (5, 'Bowl Set',          'Kitchen',      2.400, 'Set of four ceramic dinner bowls.',                         520.00,   22, true),
+  (5, 'Plant Pot',         'Garden',       1.800, 'Ceramic plant pot with a drainage hole.',                   190.00,   40, true),
+  (5, 'Drink Coasters',    'Home',         0.600, 'Six ceramic drink coasters with a cork back.',              150.00,   60, true),
 
-  -- Store 6: Siwa Home Decor (pid 21 to 24)
-  (6, 'Siwa Salt Lamp',                'Home',         2.000, 'Natural salt lamp with a wooden base.',                    340.00,   35, true),
-  (6, 'Palm Fibre Basket',             'Home',         0.700, 'Basket woven from Siwa palm fibre.',                       180.00,   50, true),
-  (6, 'Handwoven Kilim Cushion',       'Home',         0.900, 'Kilim cushion cover with a filled insert.',                275.00,   28, true),
-  (6, 'Olive Wood Candle Holder',      'Home',         0.500, 'Turned olive wood holder for pillar candles.',             130.00,   65, true),
+  -- Store 6: Home Decor (pid 21 to 24)
+  (6, 'Salt Lamp',         'Home',         2.000, 'Warm glowing salt lamp with a wooden base.',                340.00,   35, true),
+  (6, 'Woven Basket',      'Home',         0.700, 'Handwoven storage basket.',                                 180.00,   50, true),
+  (6, 'Sofa Cushion',      'Home',         0.900, 'Woven cushion cover with a soft pillow insert.',            275.00,   28, true),
+  (6, 'Candle Holder',     'Home',         0.500, 'Smooth wooden holder for pillar candles.',                  130.00,   65, true),
 
-  -- Store 7: Cairo 3D Lab (pid 25 to 28)
-  (7, '3D Printed Phone Stand',        'Accessories',  0.080, 'Foldable desk stand printed in PLA.',                       60.00,  140, true),
-  (7, 'Resin Pharaoh Figurine',        'Collectibles', 0.120, 'Detailed 10 cm figurine, hand painted.',                   220.00,   45, true),
-  (7, 'Custom Name Keychain',          'Souvenirs',    0.030, 'Keychain printed with any name.',                           40.00,  200, true),
-  (7, 'Desk Cable Organizer',          'Office',       0.060, 'Holds up to six cables.',                                   55.00,  110, true),
+  -- Store 7: Toy World (pid 25 to 28)
+  (7, 'Desk Stand',        'Accessories',  0.080, 'Foldable desk stand printed in plastic.',                  60.00,  140, true),
+  (7, 'Toy Figure',        'Toys',         0.120, 'Detailed 10 cm toy figure, hand painted.',                  220.00,   45, true),
+  (7, 'Name Keychain',     'Gifts',        0.030, 'Keychain printed with any name.',                            40.00,  200, true),
+  (7, 'Cable Holder',      'Office',       0.060, 'Holds up to six charging cables.',                           55.00,  110, true),
 
-  -- Store 8: Sinai Leatherworks (pid 29 to 32)
-  (8, 'Leather Laptop Sleeve',         'Accessories',  0.400, 'Fits 13 and 14 inch laptops.',                             480.00,   30, true),
-  (8, 'Bifold Leather Wallet',         'Accessories',  0.100, 'Slim wallet with six card slots.',                         350.00,   50, true),
-  (8, 'Leather Passport Holder',       'Accessories',  0.080, 'Holds a passport and two cards.',                          230.00,   70, true),
-  (8, 'Hand-Stitched Belt',            'Accessories',  0.250, 'Full-grain leather belt with a brass buckle.',             290.00,   12, true),
+  -- Store 8: Leather Club (pid 29 to 32)
+  (8, 'Laptop Sleeve',     'Accessories',  0.400, 'Fits 13 and 14 inch laptops.',                              480.00,   30, true),
+  (8, 'Leather Wallet',    'Accessories',  0.100, 'Slim leather wallet with six card slots.',                  350.00,   50, true),
+  (8, 'Passport Holder',   'Accessories',  0.080, 'Holds a passport and two cards.',                           230.00,   70, true),
+  (8, 'Leather Belt',      'Accessories',  0.250, 'Classic leather belt with a metal buckle.',                 290.00,   12, true),
 
-  -- Store 9: Giza Embroidery House (pid 33 to 36)
-  (9, 'Embroidered Cap',               'Clothing',     0.100, 'Cotton cap with embroidered lettering.',                   140.00,   85, true),
-  (9, 'Monogram Bath Towel',           'Home',         0.600, 'Cotton towel with your initials.',                         320.00,   40, true),
-  (9, 'Embroidered Table Runner',      'Home',         0.300, 'Linen runner with a floral pattern.',                      260.00,   33, true),
-  (9, 'Tatreez Cross-Body Bag',        'Accessories',  0.350, 'Canvas bag with traditional tatreez stitching.',           410.00,   20, true),
+  -- Store 9: Cotton Home (pid 33 to 36)
+  (9, 'Printed Cap',       'Clothing',     0.100, 'Cotton cap with custom printed lettering.',                 140.00,   85, true),
+  (9, 'Embroidered Towel', 'Home',         0.600, 'Soft cotton bath towel with embroidered initials.',         320.00,   40, true),
+  (9, 'Table Runner',      'Home',         0.300, 'Linen table runner with a floral pattern.',                 260.00,   33, true),
+  (9, 'Shoulder Bag',      'Accessories',  0.350, 'Canvas shoulder bag with stitched patterns.',               410.00,   20, true),
 
-  -- Store 10: Mansoura Gifts (pid 37 to 40)
-  (10, 'Engraved Wooden Plaque',       'Gifts',        0.500, 'Wood plaque with a laser-engraved message.',               190.00,   60, true),
-  (10, 'Laser-Cut Acrylic Sign',       'Gifts',        0.300, 'Custom acrylic sign for a desk or door.',                  230.00,   45, true),
-  (10, 'Personalised Photo Frame',     'Gifts',        0.400, 'Engraved wooden photo frame, 15x20 cm.',                   175.00,   70, true),
-  (10, 'Gift Box Set Deluxe',          'Gifts',        1.500, 'Gift box with a plaque, mug and notebook.',                450.00,   15, true),
+  -- Store 10: Gift Box (pid 37 to 40)
+  (10, 'Wood Plaque',      'Gifts',        0.500, 'Wood plaque with a custom engraved message.',               190.00,   60, true),
+  (10, 'Acrylic Sign',     'Gifts',        0.300, 'Clear acrylic sign for a desk or door.',                    230.00,   45, true),
+  (10, 'Photo Frame',      'Gifts',        0.400, 'Engraved wooden photo frame, 15x20 cm.',                    175.00,   70, true),
+  (10, 'Gift Box',         'Gifts',        1.500, 'Gift box with a plaque, mug and notebook.',                 450.00,   15, true),
 
-  -- Store 11: Souq El Hadaya (pid 41 to 44)
-  (11, 'Handmade Soap Trio',           'Gifts',        0.350, 'Three natural soaps in a paper box.',                      120.00,   90, true),
-  (11, 'Bamboo Desk Organizer',        'Office',       0.800, 'Four-compartment desk organizer.',                         210.00,   38, true),
-  (11, 'Ramadan Fanous Decoration',    'Decor',        0.500, 'Hanging fanous with warm LED lights.',                     160.00,   55, true),
-  (11, 'Stainless Steel Water Bottle', 'Kitchen',      0.400, 'Insulated 750 ml bottle. Discontinued.',                   250.00,    0, false),
+  -- Store 11: Party Shop (pid 41 to 44)
+  (11, 'Soap Set',         'Gifts',        0.350, 'Three natural soaps in a paper gift box.',                  120.00,   90, true),
+  (11, 'Desk Organizer',   'Office',       0.800, 'Four-compartment wooden desk organizer.',                   210.00,   38, true),
+  (11, 'LED Lantern',      'Decor',        0.500, 'Hanging lantern with warm LED lights.',                     160.00,   55, true),
+  (11, 'Water Bottle',     'Kitchen',      0.400, 'Insulated 750 ml water bottle. Discontinued.',              250.00,    0, false),
 
-  -- Store 12: Zamalek Tees (pid 45 to 48)
-  (12, 'Cairo Streetwear Hoodie',      'Clothing',     0.650, 'Heavy cotton hoodie with a Cairo print.',                  560.00,   40, true),
-  (12, 'Vintage Print Tee',            'Clothing',     0.220, 'Washed cotton tee with a retro print.',                    240.00,   95, true),
-  (12, 'Slogan Tee Arabic Calligraphy','Clothing',     0.220, 'Tee with Arabic calligraphy in black ink.',                260.00,   70, true),
-  (12, 'Graphic Tote Zamalek',         'Accessories',  0.200, 'Cotton tote with a Zamalek skyline.',                      120.00,   80, true);
+  -- Store 12: Nike (pid 45 to 48)
+  (12, 'Cotton Hoodie',    'Clothing',     0.650, 'Heavy cotton hoodie with a front print.',                   560.00,   40, true),
+  (12, 'Retro Tee',        'Clothing',     0.220, 'Washed cotton T-shirt with a retro print.',                 240.00,   95, true),
+  (12, 'Graphic Tee',      'Clothing',     0.220, 'Cotton T-shirt with a black ink graphic.',                  260.00,   70, true),
+  (12, 'Canvas Bag',       'Accessories',  0.200, 'Everyday cotton tote bag with a city print.',               120.00,   80, true);
 
 -- ============================================================================
 -- 3. Workshops (workshop_id 1 to 10), Equipment (eid 1 to 28) & Capabilities
@@ -284,7 +284,7 @@ VALUES
 INSERT INTO requests (business_owner_id, type_id, capability_id, request_purpose, equipment_name, description, quantity, unit, max_budget_per_hour, desired_start, desired_end, status, created_at)
 VALUES
   -- Fulfilled requests (request_id 1 to 8)
-  (10, (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'), NULL, 'equipment', 'Laser cutter for acrylic shop signs', 'Need to cut 30 acrylic signs for a new cafe in Zamalek.', NULL, NULL, 160.00,
+  (10, (SELECT type_id FROM equipment_types WHERE type_name = '3D Printer'), NULL, 'equipment', '3D printer for Lego blocks', 'Need to print 300 Lego blocks for our toy store.', NULL, NULL, 120.00,
        CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
   (11, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Stitching' AND material = 'Denim'), 'production', NULL, 'Stitch pockets and hems for a run of 400 jeans.', 400, 'pieces', 70.00,
        CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
@@ -294,7 +294,7 @@ VALUES
        CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
   (14, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Ceramic Firing' AND material = 'Clay'), 'production', NULL, 'Fire 150 glazed mugs in one kiln session.', 150, 'mugs', 140.00,
        CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '28 days'),
-  (16, NULL, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing' AND material = 'PLA'), 'production', NULL, 'Print 50 phone stands in PLA.', 50, 'pieces', 90.00,
+  (16, NULL, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing' AND material = 'PLA'), 'production', NULL, 'Print 50 desk stands in PLA.', 50, 'pieces', 90.00,
        CURRENT_DATE + INTERVAL '4 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '4 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '4 days'),
   (17, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting' AND material = 'Leather'), 'production', NULL, 'Cut 200 leather wallet blanks.', 200, 'pieces', 200.00,
        CURRENT_DATE + INTERVAL '8 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '8 days' + INTERVAL '17 hours', 'fulfilled', CURRENT_TIMESTAMP - INTERVAL '3 days'),
@@ -312,7 +312,7 @@ VALUES
        CURRENT_DATE - INTERVAL '2 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '1 day' + INTERVAL '17 hours', 'closed', CURRENT_TIMESTAMP - INTERVAL '10 days'),
 
   -- Open requests (request_id 13 to 24)
-  (10, (SELECT type_id FROM equipment_types WHERE type_name = 'UV Printer'), NULL, 'equipment', 'UV printer for acrylic keychains', 'Print 300 keychains with a full-colour logo.', NULL, NULL, 300.00,
+  (10, (SELECT type_id FROM equipment_types WHERE type_name = '3D Printer'), NULL, 'equipment', '3D printer for toy robots', 'Print 100 toy robot parts in PLA.', NULL, NULL, 120.00,
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
   (11, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Embroidery' AND material = 'Cotton'), 'production', NULL, 'Embroider logos on 250 polo shirts.', 250, 'polo shirts', 120.00,
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
@@ -322,17 +322,17 @@ VALUES
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
   (14, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Ceramic Firing' AND material = 'Clay'), 'production', NULL, 'Fire 80 glazed bowls.', 80, 'bowls', 160.00,
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
-  (15, (SELECT type_id FROM equipment_types WHERE type_name = 'Lathe'), NULL, 'equipment', 'Lathe for wooden handles', 'Turn 60 wooden handles.', NULL, NULL, 130.00,
+  (15, (SELECT type_id FROM equipment_types WHERE type_name = 'Lathe'), NULL, 'equipment', 'Lathe for wooden candle holders', 'Turn 60 wooden candle holders.', NULL, NULL, 130.00,
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
-  (16, NULL, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing' AND material = 'Resin'), 'production', NULL, 'Print 30 resin figurines.', 30, 'figurines', 130.00,
+  (16, NULL, (SELECT capability_id FROM capabilities WHERE operation = '3D Printing' AND material = 'Resin'), 'production', NULL, 'Print 30 resin toy figures.', 30, 'figures', 130.00,
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
   (17, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Stitching' AND material = 'Leather'), 'production', NULL, 'Stitch 100 leather bags.', 100, 'bags', 90.00,
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '2 days'),
-  (18, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Embroidery' AND material = 'Cotton'), 'production', NULL, 'Embroider 500 caps.', 500, 'caps', 140.00,
+  (18, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Embroidery' AND material = 'Cotton'), 'production', NULL, 'Embroider 500 towels.', 500, 'towels', 140.00,
        CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '15 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day'),
   (19, (SELECT type_id FROM equipment_types WHERE type_name = 'Heat Press'), NULL, 'equipment', 'Heat press for mug printing', 'Press designs on 200 mugs.', NULL, NULL, 50.00,
        CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day'),
-  (10, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting' AND material = 'Plywood'), 'production', NULL, 'Cut 300 plywood coasters.', 300, 'coasters', 160.00,
+  (10, NULL, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting' AND material = 'Plywood'), 'production', NULL, 'Cut 300 plywood party decorations.', 300, 'pieces', 160.00,
        CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '14 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day'),
   (11, (SELECT type_id FROM equipment_types WHERE type_name = 'Sewing Machine'), NULL, 'equipment', 'Sewing machine for sample garments', 'Two days to make sample garments.', NULL, NULL, 65.00,
        CURRENT_DATE + INTERVAL '14 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '16 days' + INTERVAL '17 hours', 'open', CURRENT_TIMESTAMP - INTERVAL '1 day');
@@ -340,8 +340,8 @@ VALUES
 INSERT INTO offers (request_id, eid, proposed_start, proposed_end, proposed_price_per_hour, message, status, created_at)
 VALUES
   -- Offers on fulfilled requests (offer_id 1 to 14)
-  (1,  21, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 110.00, 'Available that day, clean lens and fresh filters.',       'accepted',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
-  (1,   2, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 140.00, 'Higher rate, operator included.',                         'rejected',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (1,   6, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  65.00, 'Available that day, calibrated bed and fresh filament.', 'accepted',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
+  (1,   7, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  80.00, 'Higher rate, multi-colour spool included.',             'rejected',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
   (2,  25, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  60.00, 'Heavy-duty machine, ideal for denim.',                    'accepted',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
   (2,   4, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  55.00, 'Lighter machine, slower on thick denim.',                 'rejected',  CURRENT_TIMESTAMP - INTERVAL '27 days'),
   (3,  10, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '19 days' + INTERVAL '13 hours', 200.00, 'Handles oak up to 50 mm thick.',                          'accepted',  CURRENT_TIMESTAMP - INTERVAL '26 days'),
@@ -360,8 +360,8 @@ VALUES
   (11, 14, CURRENT_DATE - INTERVAL '2 days'  + INTERVAL '9 hours', CURRENT_DATE - INTERVAL '2 days'  + INTERVAL '11 hours',  55.00, 'Withdrawn after the request was closed.',                 'withdrawn', CURRENT_TIMESTAMP - INTERVAL '9 days'),
 
   -- Pending offers on open requests (offer_id 17 to 31)
-  (13,  9, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 250.00, 'Flatbed UV printing in full colour.',                     'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
-  (13, 16, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 270.00, 'Includes a white ink layer.',                             'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (13,  6, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  65.00, 'High precision PLA printing for toy joints.',             'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
+  (13,  7, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  50.00, 'Fast enclosed FDM printer.',                              'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
   (14,  5, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours',  85.00, 'Ten-needle machine, fast embroidery.',                    'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
   (15,  3, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 210.00, 'Large bed, MDF cuts cleanly.',                            'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
   (16,  8, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours',  60.00, 'Precise contour cutting.',                                'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
@@ -383,8 +383,8 @@ VALUES
 INSERT INTO bookings (business_owner_id, eid, offer_id, start_time, end_time, price_per_hour, status, created_at)
 VALUES
   -- Completed direct bookings (booking_id 1 to 19)
-  (10,  1, NULL, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '18 days' + INTERVAL '11 hours', 180.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '22 days'),
-  (10,  2, NULL, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours', 150.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '19 days'),
+  (10,  6, NULL, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '18 days' + INTERVAL '11 hours',  70.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '22 days'),
+  (10,  7, NULL, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours',  55.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '19 days'),
   (11,  4, NULL, CURRENT_DATE - INTERVAL '17 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '17 days' + INTERVAL '11 hours',  60.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '21 days'),
   (11,  5, NULL, CURRENT_DATE - INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '12 days' + INTERVAL '12 hours',  90.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '16 days'),
   (12,  3, NULL, CURRENT_DATE - INTERVAL '16 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '16 days' + INTERVAL '13 hours', 220.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '20 days'),
@@ -404,14 +404,14 @@ VALUES
   (19, 27, NULL, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '13 days' + INTERVAL '11 hours', 140.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '17 days'),
 
   -- Completed offer-based bookings (booking_id 20 to 24)
-  (10, 21,    1, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 110.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  (10,  6,    1, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  65.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
   (11, 25,    3, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  60.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
   (12, 10,    5, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '19 days' + INTERVAL '13 hours', 200.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '25 days'),
   (13, 13,    7, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours',  85.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
   (14, 18,    8, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '13 hours', 135.00, 'completed', CURRENT_TIMESTAMP - INTERVAL '26 days'),
 
   -- Accepted upcoming bookings (booking_id 25 to 28)
-  (10,  1, NULL, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours', 180.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (10,  6, NULL, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours',  70.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
   (16, 20,   10, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours',  80.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
   (17, 12,   12, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '11 hours', 195.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
   (19,  2,   13, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '11 hours', 135.00, 'accepted',  CURRENT_TIMESTAMP - INTERVAL '1 day'),
@@ -423,7 +423,7 @@ VALUES
 
   -- Rejected bookings (booking_id 32 to 33)
   (12,  3, NULL, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours', 220.00, 'rejected',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
-  (10, 21, NULL, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours', 120.00, 'rejected',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  (10,  7, NULL, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours',  55.00, 'rejected',  CURRENT_TIMESTAMP - INTERVAL '2 days'),
 
   -- Cancelled bookings (booking_id 34 to 35)
   (13, 14, NULL, CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '6 days'  + INTERVAL '11 hours',  45.00, 'cancelled', CURRENT_TIMESTAMP - INTERVAL '2 days'),
@@ -432,10 +432,10 @@ VALUES
 -- Booked slots matching active, pending, and completed bookings (booking_id 1 to 31)
 INSERT INTO availability_slots (eid, booking_id, start_time, end_time, status)
 VALUES
-  (1,   1, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '18 days' + INTERVAL '10 hours', 'booked'),
-  (1,   1, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '18 days' + INTERVAL '11 hours', 'booked'),
-  (2,   2, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', 'booked'),
-  (2,   2, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours', 'booked'),
+  (6,   1, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '18 days' + INTERVAL '10 hours', 'booked'),
+  (6,   1, CURRENT_DATE - INTERVAL '18 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '18 days' + INTERVAL '11 hours', 'booked'),
+  (7,   2, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', 'booked'),
+  (7,   2, CURRENT_DATE - INTERVAL '15 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '15 days' + INTERVAL '11 hours', 'booked'),
   (4,   3, CURRENT_DATE - INTERVAL '17 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '17 days' + INTERVAL '10 hours', 'booked'),
   (4,   3, CURRENT_DATE - INTERVAL '17 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '17 days' + INTERVAL '11 hours', 'booked'),
   (5,   4, CURRENT_DATE - INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '12 days' + INTERVAL '11 hours', 'booked'),
@@ -469,8 +469,8 @@ VALUES
   (5,  18, CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '5 days'  + INTERVAL '11 hours', 'booked'),
   (27, 19, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '13 days' + INTERVAL '10 hours', 'booked'),
   (27, 19, CURRENT_DATE - INTERVAL '13 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '13 days' + INTERVAL '11 hours', 'booked'),
-  (21, 20, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', 'booked'),
-  (21, 20, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
+  (6,  20, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', 'booked'),
+  (6,  20, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
   (25, 21, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', 'booked'),
   (25, 21, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
   (10, 22, CURRENT_DATE - INTERVAL '19 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '19 days' + INTERVAL '11 hours', 'booked'),
@@ -479,8 +479,8 @@ VALUES
   (13, 23, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '10 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
   (18, 24, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '9 hours',  CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', 'booked'),
   (18, 24, CURRENT_DATE - INTERVAL '20 days' + INTERVAL '11 hours', CURRENT_DATE - INTERVAL '20 days' + INTERVAL '13 hours', 'booked'),
-  (1,  25, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '10 hours', 'booked'),
-  (1,  25, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours', 'booked'),
+  (6,  25, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '10 hours', 'booked'),
+  (6,  25, CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '3 days'  + INTERVAL '11 hours', 'booked'),
   (20, 26, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '10 hours', 'booked'),
   (20, 26, CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '4 days'  + INTERVAL '11 hours', 'booked'),
   (12, 27, CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '8 days'  + INTERVAL '10 hours', 'booked'),
@@ -528,8 +528,10 @@ VALUES
   (28, NULL, CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '2 days'  + INTERVAL '10 hours', 'available'),
 
   -- Day +12 and Day +13 slots covering all pending offers (offer_id 17 to 31)
-  (9,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
-  (16, NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (6,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (6,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
+  (7,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
+  (7,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
   (3,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
   (8,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', 'available'),
   (8,  NULL, CURRENT_DATE + INTERVAL '12 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '12 days' + INTERVAL '11 hours', 'available'),
@@ -631,8 +633,8 @@ VALUES
 INSERT INTO payments (kind, order_id, booking_id, amount, method, status, payment_date)
 VALUES
   -- Booking payments (booking_id 1 to 35)
-  ('booking', NULL,  1, 360.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '22 days'),
-  ('booking', NULL,  2, 300.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '19 days'),
+  ('booking', NULL,  1, 140.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '22 days'),
+  ('booking', NULL,  2, 110.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '19 days'),
   ('booking', NULL,  3, 120.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '21 days'),
   ('booking', NULL,  4, 180.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '16 days'),
   ('booking', NULL,  5, 880.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '20 days'),
@@ -650,12 +652,12 @@ VALUES
   ('booking', NULL, 17, 140.00, 'cash',   'paid',     CURRENT_TIMESTAMP - INTERVAL '14 days'),
   ('booking', NULL, 18, 180.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '9 days'),
   ('booking', NULL, 19, 280.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '17 days'),
-  ('booking', NULL, 20, 220.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
+  ('booking', NULL, 20, 130.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
   ('booking', NULL, 21, 120.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
   ('booking', NULL, 22, 800.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '25 days'),
   ('booking', NULL, 23, 170.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
   ('booking', NULL, 24, 540.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '26 days'),
-  ('booking', NULL, 25, 360.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  ('booking', NULL, 25, 140.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '2 days'),
   ('booking', NULL, 26, 160.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '2 days'),
   ('booking', NULL, 27, 390.00, 'wallet', 'paid',     CURRENT_TIMESTAMP - INTERVAL '1 day'),
   ('booking', NULL, 28, 270.00, 'card',   'paid',     CURRENT_TIMESTAMP - INTERVAL '1 day'),
@@ -663,7 +665,7 @@ VALUES
   ('booking', NULL, 30, 260.00, 'card',   'pending',  NULL),
   ('booking', NULL, 31, 480.00, 'wallet', 'pending',  NULL),
   ('booking', NULL, 32, 440.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
-  ('booking', NULL, 33, 240.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+  ('booking', NULL, 33, 110.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
   ('booking', NULL, 34,  90.00, 'card',   'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
   ('booking', NULL, 35, 120.00, 'wallet', 'refunded', CURRENT_TIMESTAMP - INTERVAL '2 days'),
 
@@ -719,7 +721,7 @@ VALUES
   (17, 43,   'Poor communication', 'Unclear instructions about leather thickness.',                                      CURRENT_TIMESTAMP - INTERVAL '9 days',  'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
   (18, 1,    'Damaged equipment',  'Embroidery needle snapped due to heavy canvas.',                                     CURRENT_TIMESTAMP - INTERVAL '4 days',  'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
   (19, 42,   'No-show',            'Arrived 50 minutes late to the workshop.',                                           CURRENT_TIMESTAMP - INTERVAL '12 days', 'dismissed', NULL,                                             'Not enough evidence, no action taken.'),
-  (20, NULL, 'Equipment misuse',   'Laser bed left uncleaned after acrylic cutting.',                                    CURRENT_TIMESTAMP - INTERVAL '19 days', 'open',      NULL, NULL);
+  (20, NULL, 'Equipment misuse',   'Print bed left uncleaned after PLA printing.',                                       CURRENT_TIMESTAMP - INTERVAL '19 days', 'open',      NULL, NULL);
 
 -- ============================================================================
 -- 9. Reviews (45 rows: 18 equipment + 15 business_owner + 12 product)
@@ -748,8 +750,8 @@ VALUES
   ('equipment', 19, NULL, 19, 5, 'Sharp engraving detail on every plaque.',              CURRENT_TIMESTAMP - INTERVAL '12 days'),
 
   -- Business owner reviews (written by workshop owners on completed bookings)
-  ('business_owner', 2, NULL,  1, 5, 'Very professional, welcome back anytime.',         CURRENT_TIMESTAMP - INTERVAL '17 days'),
-  ('business_owner', 2, NULL,  2, 4, 'Good communication and prepared files.',           CURRENT_TIMESTAMP - INTERVAL '14 days'),
+  ('business_owner', 3, NULL,  1, 5, 'Very professional, welcome back anytime.',         CURRENT_TIMESTAMP - INTERVAL '17 days'),
+  ('business_owner', 3, NULL,  2, 4, 'Good communication and prepared files.',           CURRENT_TIMESTAMP - INTERVAL '14 days'),
   ('business_owner', 2, NULL,  3, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '16 days'),
   ('business_owner', 2, NULL,  4, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '11 days'),
   ('business_owner', 2, NULL,  5, 2, 'There were problems during this booking.',         CURRENT_TIMESTAMP - INTERVAL '15 days'),
@@ -773,7 +775,7 @@ VALUES
   ('product', 25,  6, NULL, 5, 'Genuine leather stitching looks awesome.',               CURRENT_TIMESTAMP - INTERVAL '25 days'),
   ('product', 26,  7, NULL, 4, 'Warm lighting from the salt lamp, love it.',             CURRENT_TIMESTAMP - INTERVAL '24 days'),
   ('product', 27,  8, NULL, 3, 'Good quality, but delivery took longer than expected.',  CURRENT_TIMESTAMP - INTERVAL '22 days'),
-  ('product', 28,  9, NULL, 5, 'Thick cotton hoodie, great Cairo print.',                CURRENT_TIMESTAMP - INTERVAL '21 days'),
+  ('product', 28,  9, NULL, 5, 'Thick cotton hoodie, great front print.',                CURRENT_TIMESTAMP - INTERVAL '21 days'),
   ('product', 29, 10, NULL, 4, 'Nice embroidery and soft towel fabric.',                 CURRENT_TIMESTAMP - INTERVAL '19 days'),
   ('product', 30, 11, NULL, 5, 'Engraving was crisp and delivered fast.',                CURRENT_TIMESTAMP - INTERVAL '18 days'),
   ('product', 31, 12, NULL, 5, 'Ceramic bowls look handmade and durable.',               CURRENT_TIMESTAMP - INTERVAL '16 days');

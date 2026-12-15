@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { AlertIcon, SearchIcon, StoreIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, money, useLoad } from '../../util.js';
 
@@ -11,8 +12,12 @@ export default function Listings() {
   const [tab, setTab] = useState('products');
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
-  const [products, loadProducts, prodError] = useLoad(tab === 'products' && `/admin/products?q=${encodeURIComponent(search)}`);
-  const [equipment, loadEquipment, equipError] = useLoad(tab === 'machines' && `/admin/equipment?q=${encodeURIComponent(search)}`);
+  const [products, loadProducts, prodError, prodStatus] = useLoad(tab === 'products' && `/admin/products?q=${encodeURIComponent(search)}`);
+  const [equipment, loadEquipment, equipError, equipStatus] = useLoad(tab === 'machines' && `/admin/equipment?q=${encodeURIComponent(search)}`);
+  useRefreshOnFocus(() => {
+    if (tab === 'products') loadProducts();
+    else loadEquipment();
+  });
 
   const setListed = (p, is_listed) =>
     act(
@@ -29,10 +34,11 @@ export default function Listings() {
     );
 
   const error = tab === 'products' ? prodError : equipError;
+  const errorStatus = tab === 'products' ? prodStatus : equipStatus;
 
   return (
     <section>
-      <PageHead title="Listings" sub="Unlist products or machines that break the rules." />
+      <PageHead title="Listings" />
 
       <div className="tabs">
         <button type="button" className={tab === 'products' ? 'on' : ''} onClick={() => setTab('products')}>
@@ -64,9 +70,9 @@ export default function Listings() {
       </form>
 
       {error && (
-        <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+        <div className={errorStatus === 404 ? 'alert-info' : 'alert-error'} role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{error}</span>
+          <span>{errorStatus === 404 ? 'This section is waiting for the backend endpoint.' : error}</span>
         </div>
       )}
 
@@ -133,9 +139,7 @@ export default function Listings() {
       )}
 
       {tab === 'products' && products && !products.length && (
-        <Empty icon={<StoreIcon size={22} />} title="No products found">
-          No listed or unlisted products matched your search.
-        </Empty>
+        <Empty icon={<StoreIcon size={22} />} title="No products found" />
       )}
 
       {tab === 'machines' && !equipment && !equipError && <div className="skeleton" style={{ height: 220 }} />}
@@ -191,9 +195,7 @@ export default function Listings() {
       )}
 
       {tab === 'machines' && equipment && !equipment.length && (
-        <Empty icon={<StoreIcon size={22} />} title="No machines found">
-          No machines matched your search.
-        </Empty>
+        <Empty icon={<StoreIcon size={22} />} title="No machines found" />
       )}
     </section>
   );

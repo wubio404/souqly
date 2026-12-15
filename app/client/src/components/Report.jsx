@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useRefreshOnFocus from '../hooks/useRefreshOnFocus.js';
 import { day, money, useLoad } from '../util.js';
 import { AlertIcon, ChevronIcon, StarIcon } from './Icons.jsx';
 
@@ -141,15 +142,16 @@ function Table({ rows, filter }) {
 }
 
 export default function Report({ name, title, detailed, role }) {
-  const [rows, , error] = useLoad(`/reports/${name}`);
+  const [rows, load, error, errorStatus] = useLoad(`/reports/${name}`);
+  useRefreshOnFocus(load);
 
   return (
     <div className="card">
       <h3 style={{ marginBottom: '0.85rem' }}>{title}</h3>
       {error && (
-        <div className="alert-error" role="alert">
+        <div className={errorStatus === 404 ? 'alert-info' : 'alert-error'} role="alert" style={{ marginBottom: 0 }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{error}</span>
+          <span>{errorStatus === 404 ? 'This section is waiting for the backend endpoint.' : error}</span>
         </div>
       )}
       {!rows && !error && <div className="skeleton" style={{ height: 96 }} />}

@@ -13,8 +13,7 @@ export default function Login() {
   return (
     <AuthPage>
       <div className="auth-box">
-        <h1 className="auth-title">Welcome back</h1>
-        <p className="auth-sub">Log in to your SOUQLY account.</p>
+        <h1 className="auth-title" tabIndex={-1} style={{ marginBottom: '1.25rem' }}>Welcome back</h1>
         <Form
           submitLabel="Log in"
           submitClass="full-width"

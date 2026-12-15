@@ -1,13 +1,20 @@
 :root {
   /* Core palette */
-  --bg: #F6F7F6;
+  --bg: #1B4332;
+  --bg-deep: #143326;
+  --bg-lift: #245741;
+  --canvas-ink: #F4F7F5;
+  --canvas-muted: #C4D4CB;
+  --canvas-border: rgba(244, 247, 245, 0.22);
+
   --surface: #FFFFFF;
   --surface-2: #ECEFED;
-  --surface-glass: rgba(255, 255, 255, 0.94);
+  --surface-subtle: #F6F7F6;
+  --surface-glass: rgba(255, 255, 255, 0.96);
   --dark: #111815;
-  --dark-ink: #F6F7F6;
+  --dark-ink: #F4F7F5;
   --dark-muted: #A7B3AD;
-  --dark-border: rgba(246, 247, 246, 0.14);
+  --dark-border: rgba(244, 247, 245, 0.14);
   --ink: #121A16;
   --muted: #52605A;
   --border: #DDE2DF;
@@ -17,6 +24,8 @@
   --accent: #1B4332;
   --accent-hover: #122E22;
   --accent-soft: #EAF3EE;
+  --accent-canvas: #2D6A4F;
+  --accent-canvas-hover: #367D5D;
   --on-accent: #FFFFFF;
 
   /* Role accents */
@@ -59,8 +68,9 @@
   --ph-stone-ink: #334155;
 
   /* Effects & surfaces */
-  --backdrop: rgba(17, 24, 21, 0.48);
-  --focus-ring: 0 0 0 3px rgba(27, 67, 50, 0.22);
+  --backdrop: rgba(11, 22, 17, 0.56);
+  --focus-ring: 0 0 0 3px rgba(27, 67, 50, 0.25);
+  --focus-canvas: #95D5B2;
   --skeleton-hi: #E1E6E3;
   --dot-ink: rgba(18, 26, 22, 0.055);
 
@@ -72,9 +82,9 @@
   --radius-pill: 999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(18, 26, 22, 0.05), 0 1px 3px rgba(18, 26, 22, 0.04);
-  --shadow-md: 0 4px 12px rgba(18, 26, 22, 0.07), 0 1px 3px rgba(18, 26, 22, 0.04);
-  --shadow-lg: 0 14px 32px rgba(18, 26, 22, 0.11), 0 4px 10px rgba(18, 26, 22, 0.05);
+  --shadow-sm: 0 1px 2px rgba(10, 20, 15, 0.14), 0 1px 3px rgba(10, 20, 15, 0.1);
+  --shadow-md: 0 6px 18px rgba(10, 20, 15, 0.18), 0 2px 4px rgba(10, 20, 15, 0.1);
+  --shadow-lg: 0 16px 36px rgba(10, 20, 15, 0.26), 0 4px 12px rgba(10, 20, 15, 0.12);
 
   /* Motion & typography */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

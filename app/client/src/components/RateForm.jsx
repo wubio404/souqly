@@ -12,7 +12,8 @@ export default function RateForm({ path, label = 'Rate', onDone }) {
   const [rating, setRating] = useState(5);
 
   const submit = async (v) => {
-    await api.post(path, { rating, comment: v.comment || undefined });
+    const comment = v.comment?.trim();
+    await api.post(path, { rating, ...(comment ? { comment } : {}) });
     toast.success('Rating submitted');
     setOpen(false);
     onDone?.();
