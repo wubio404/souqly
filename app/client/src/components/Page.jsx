@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import BackdropArtwork from './BackdropArtwork.jsx';
 import { BrandMark, CloseIcon, SearchIcon } from './Icons.jsx';
@@ -19,7 +20,7 @@ export function PageHead({ title, sub, children }) {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ title, onClose, children }) {
+export function Modal({ title, onClose, className = '', children }) {
   const boxRef = useRef(null);
 
   useEffect(() => {
@@ -58,9 +59,14 @@ export function Modal({ title, onClose, children }) {
     };
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="modal-box" ref={boxRef} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={`modal-box ${className}`.trim()}
+        ref={boxRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
@@ -69,7 +75,8 @@ export function Modal({ title, onClose, children }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
