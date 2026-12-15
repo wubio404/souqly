@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth.jsx';
 import { cart } from '../util.js';
-import { CartIcon, ChevronIcon } from './Icons.jsx';
+import BackdropArtwork from './BackdropArtwork.jsx';
+import { BrandMark, CartIcon, ChevronIcon } from './Icons.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 export const userTypeLabel = {
   buyer: 'Buyer',
@@ -52,11 +54,11 @@ export const nav = {
   ],
 };
 
-function Wordmark() {
+export function Wordmark() {
   return (
     <Link to="/" className="wordmark">
-      <span className="wordmark-mark" aria-hidden="true" />
-      SOUQLY
+      <BrandMark size={26} />
+      <span>SOUQLY</span>
     </Link>
   );
 }
@@ -147,36 +149,42 @@ function MarketShell({ user, onLogout }) {
 
   return (
     <div className="market-shell">
+      <BackdropArtwork />
       <header className="market-header">
         <div className="market-header-inner">
-          <Wordmark />
-          <nav className="market-nav" aria-label="Primary">
-            <NavLink to="/brands" className="market-nav-link">Shop</NavLink>
-            {user ? (
-              <>
-                <NavLink to="/orders" className="market-nav-link">Orders</NavLink>
-                <NavLink to="/cart" className="button cart-btn">
+          <div className="header-left">
+            <Wordmark />
+            <nav className="market-nav" aria-label="Primary">
+              <NavLink to="/brands" className="market-nav-link">Shop</NavLink>
+              {user && <NavLink to="/orders" className="market-nav-link">Orders</NavLink>}
+              {user && (
+                <NavLink to="/cart" className="market-nav-link cart-nav-link">
                   <CartIcon size={16} />
                   <span>Cart</span>
-                  <span className="cart-count">{cartCount}</span>
+                  {cartCount > 0 && <span className="cart-count num">{cartCount}</span>}
                 </NavLink>
-                <AccountMenu user={user} onLogout={onLogout} />
-              </>
+              )}
+            </nav>
+          </div>
+          <div className="header-right">
+            <ThemeToggle />
+            {user ? (
+              <AccountMenu user={user} onLogout={onLogout} />
             ) : (
               <>
-                <NavLink to="/login" className="button subtle small">Log in</NavLink>
+                <NavLink to="/login" className="market-nav-link">Log in</NavLink>
                 <NavLink to="/signup" className="button small">Sign up</NavLink>
               </>
             )}
-          </nav>
+          </div>
         </div>
       </header>
 
-      <main className={isLanding ? 'market-main-full' : 'market-main'}>
+      <main className={`shell-layer ${isLanding ? 'market-main-full' : 'market-main'}`}>
         <Outlet />
       </main>
 
-      <footer className="market-footer">
+      <footer className="market-footer shell-layer">
         <div className="market-footer-inner">
           <div>
             <Wordmark />
@@ -201,6 +209,7 @@ function MarketShell({ user, onLogout }) {
 function WorkbenchShell({ user, onLogout }) {
   return (
     <div className={`workbench-shell ${user.user_type}`}>
+      <BackdropArtwork />
       <header className="workbench-top">
         <div className="workbench-bar">
           <div className="workbench-brand">
@@ -209,7 +218,10 @@ function WorkbenchShell({ user, onLogout }) {
               {roleShellLabel[user.user_type]}
             </span>
           </div>
-          <AccountMenu user={user} onLogout={onLogout} />
+          <div className="header-right">
+            <ThemeToggle />
+            <AccountMenu user={user} onLogout={onLogout} />
+          </div>
         </div>
         <nav className="workbench-subnav" aria-label="Workspace navigation">
           <div className="workbench-subnav-inner">
@@ -221,7 +233,7 @@ function WorkbenchShell({ user, onLogout }) {
           </div>
         </nav>
       </header>
-      <main className="workbench-main">
+      <main className="workbench-main shell-layer">
         <Outlet />
       </main>
     </div>
@@ -231,8 +243,12 @@ function WorkbenchShell({ user, onLogout }) {
 function ConsoleShell({ user, onLogout }) {
   return (
     <div className="console-shell">
-      <aside className="console-side">
-        <Wordmark />
+      <BackdropArtwork />
+      <aside className="console-side shell-layer">
+        <div className="console-top-row">
+          <Wordmark />
+          <ThemeToggle />
+        </div>
         <div className="console-section">Admin Console</div>
         <nav className="console-nav" aria-label="Admin navigation">
           {nav.admin.map(([to, label]) => (
@@ -260,7 +276,7 @@ function ConsoleShell({ user, onLogout }) {
           </button>
         </div>
       </aside>
-      <main className="console-main">
+      <main className="console-main shell-layer">
         <Outlet />
       </main>
     </div>

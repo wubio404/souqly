@@ -12,7 +12,7 @@ html {
 body {
   margin: 0;
   background-color: var(--bg);
-  background-image: radial-gradient(circle at 18% 0%, var(--bg-lift) 0%, var(--bg) 52%, var(--bg-deep) 100%);
+  background-image: var(--canvas-gradient);
   background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-body);
@@ -20,6 +20,31 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+/* Atmospheric corner wave background */
+.backdrop-artwork {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.backdrop-corner {
+  position: absolute;
+  width: clamp(220px, 34vw, 460px);
+  height: clamp(180px, 30vh, 360px);
+}
+
+.backdrop-tl { top: 0; left: 0; }
+.backdrop-tr { top: 0; right: 0; }
+.backdrop-bl { bottom: 0; left: 0; }
+.backdrop-br { bottom: 0; right: 0; }
+
+.shell-layer {
+  position: relative;
+  z-index: 1;
 }
 
 img,
@@ -33,20 +58,20 @@ h1,
 h2,
 .display {
   font-family: var(--font-display);
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0;
 }
 
 h1 {
-  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
-  line-height: 1.14;
+  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  line-height: 1.15;
 }
 
 h2 {
-  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
-  line-height: 1.18;
+  font-size: clamp(1.3rem, 1.8vw, 1.65rem);
+  line-height: 1.2;
   margin: 2rem 0 0.85rem;
 }
 
@@ -73,10 +98,12 @@ small,
   color: var(--muted);
 }
 
+.num,
 .mono,
-.price {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+.price,
+td {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .price {
@@ -126,20 +153,20 @@ a:hover {
   background-size: 18px 18px;
 }
 
-/* Buttons */
+/* Buttons (outline-first architectural) */
 button,
 .button {
   font-family: var(--font-body);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 600;
   line-height: 1.2;
-  min-height: 42px;
-  padding: 0.6rem 1.15rem;
+  min-height: 40px;
+  padding: 0.55rem 1.1rem;
   border-radius: var(--radius-md);
-  border: 1px solid transparent;
+  border: 1.5px solid var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -150,13 +177,13 @@ button,
     background-color 160ms var(--ease),
     border-color 160ms var(--ease),
     color 160ms var(--ease),
-    box-shadow 160ms var(--ease),
     transform 120ms var(--ease);
 }
 
 button:hover:not(:disabled),
 .button:hover:not(.disabled) {
   background: var(--accent-hover);
+  border-color: var(--accent-hover);
   text-decoration: none;
 }
 
@@ -167,7 +194,7 @@ button:active:not(:disabled),
 
 button:disabled,
 .button.disabled {
-  opacity: 0.5;
+  opacity: 0.48;
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -176,35 +203,37 @@ button.secondary,
 button.ghost,
 .button.secondary,
 .button.ghost {
-  background: var(--surface);
+  background: transparent;
   color: var(--ink);
-  border-color: var(--border-strong);
+  border: 1px solid var(--border-strong);
 }
 
 button.secondary:hover:not(:disabled),
 button.ghost:hover:not(:disabled),
 .button.secondary:hover:not(.disabled),
 .button.ghost:hover:not(.disabled) {
-  background: var(--surface-2);
+  background: var(--accent-tint);
+  border-color: var(--accent);
 }
 
 button.subtle,
 .button.subtle {
   background: transparent;
   color: var(--ink);
-  border-color: transparent;
+  border: 1px solid transparent;
   box-shadow: none;
 }
 
 button.subtle:hover:not(:disabled),
 .button.subtle:hover:not(.disabled) {
-  background: var(--surface-2);
+  background: var(--surface-subtle);
 }
 
 button.danger,
 .button.danger {
   background: var(--danger);
-  color: var(--on-accent);
+  border-color: var(--danger);
+  color: #FFFFFF;
 }
 
 button.danger:hover:not(:disabled),
@@ -215,20 +244,21 @@ button.danger:hover:not(:disabled),
 
 button.danger-outline,
 .button.danger-outline {
-  background: var(--surface);
+  background: transparent;
   color: var(--danger);
-  border-color: var(--danger-border);
+  border: 1px solid var(--danger-border);
 }
 
 button.danger-outline:hover:not(:disabled),
 .button.danger-outline:hover:not(.disabled) {
   background: var(--danger-bg);
+  border-color: var(--danger);
 }
 
 button.small,
 .button.small {
   min-height: 34px;
-  padding: 0.35rem 0.78rem;
+  padding: 0.35rem 0.8rem;
   font-size: 0.84rem;
 }
 
@@ -394,24 +424,24 @@ textarea[aria-invalid='true'] {
 
 /* Cards and containers */
 .card {
-  background: var(--surface);
+  background: var(--surface-translucent);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 1.35rem;
   margin-bottom: 1rem;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .card-interactive {
   transition:
     transform 160ms var(--ease),
-    box-shadow 160ms var(--ease),
-    border-color 160ms var(--ease);
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease);
 }
 
 .card-interactive:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
   border-color: var(--border-strong);
   text-decoration: none;
 }
@@ -456,29 +486,16 @@ textarea[aria-invalid='true'] {
 }
 
 .page-head h1 {
-  color: var(--canvas-ink);
+  color: var(--ink);
 }
 
 .page-head p {
-  color: var(--canvas-muted);
+  color: var(--muted);
   margin: 0.3rem 0 0;
 }
 
-.page-head button:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.danger-outline):not(.link),
-.page-head .button:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.danger-outline):not(.link),
-.toolbar > button:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.danger-outline):not(.link) {
-  background: var(--accent-canvas);
-  border-color: var(--canvas-border);
-}
-
-.page-head button:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.danger-outline):not(.link):hover:not(:disabled),
-.page-head .button:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.danger-outline):not(.link):hover:not(.disabled),
-.toolbar > button:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.danger-outline):not(.link):hover:not(:disabled) {
-  background: var(--accent-canvas-hover);
-}
-
 main > section > h2 {
-  color: var(--canvas-ink);
+  color: var(--ink);
 }
 
 .back {
@@ -488,11 +505,11 @@ main > section > h2 {
   margin-bottom: 0.85rem;
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--canvas-muted);
+  color: var(--muted);
 }
 
 .back:hover {
-  color: var(--canvas-ink);
+  color: var(--ink);
 }
 
 .toolbar {
@@ -602,7 +619,7 @@ main > section > h2 {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   overflow-x: auto;
   margin-bottom: 1.5rem;
 }
@@ -622,7 +639,7 @@ table {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   margin-bottom: 1.5rem;
 }
 
@@ -787,7 +804,8 @@ details.pop[open] > summary {
 .empty {
   text-align: center;
   padding: 3rem 1.5rem;
-  background: var(--surface);
+  background: var(--surface-translucent);
+  backdrop-filter: blur(12px);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
   display: grid;
@@ -921,7 +939,9 @@ details.pop[open] > summary {
 }
 
 .stat strong {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 700;
   font-size: 1.65rem;
   letter-spacing: -0.02em;
 }

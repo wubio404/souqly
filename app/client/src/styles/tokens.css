@@ -1,94 +1,189 @@
-:root {
-  /* Core palette */
-  --bg: #1B4332;
-  --bg-deep: #143326;
-  --bg-lift: #245741;
-  --canvas-ink: #F4F7F5;
-  --canvas-muted: #C4D4CB;
-  --canvas-border: rgba(244, 247, 245, 0.22);
+:root,
+[data-theme="light"] {
+  color-scheme: light;
 
+  /* Light Mode core tokens */
+  --canvas-gradient: linear-gradient(135deg, #EEF4FB 0%, #F7F9FC 52%, #EBF2FA 100%);
+  --bg: #F4F7FC;
   --surface: #FFFFFF;
-  --surface-2: #ECEFED;
-  --surface-subtle: #F6F7F6;
-  --surface-glass: rgba(255, 255, 255, 0.96);
-  --dark: #111815;
-  --dark-ink: #F4F7F5;
-  --dark-muted: #A7B3AD;
-  --dark-border: rgba(244, 247, 245, 0.14);
-  --ink: #121A16;
-  --muted: #52605A;
-  --border: #DDE2DF;
-  --border-strong: #C1CAC5;
+  --surface-translucent: rgba(255, 255, 255, 0.58);
+  --surface-subtle: #EEF3F9;
+  --surface-2: #EEF3F9;
+  --surface-glass: rgba(255, 255, 255, 0.82);
 
-  /* Primary Deep Forest Green */
-  --accent: #1B4332;
-  --accent-hover: #122E22;
-  --accent-soft: #EAF3EE;
-  --accent-canvas: #2D6A4F;
-  --accent-canvas-hover: #367D5D;
+  --ink: #0F172A;
+  --ink-secondary: #334155;
+  --muted: #64748B;
+  --border: #CBD5E1;
+  --border-strong: #94A3B8;
+
+  --accent: #1E3A5F;
+  --accent-hover: #162C49;
+  --accent-soft: #2563EB;
+  --accent-tint: rgba(37, 99, 235, 0.08);
   --on-accent: #FFFFFF;
 
-  /* Role accents */
-  --role-buyer: #1B4332;
-  --role-buyer-soft: #EAF3EE;
-  --role-brand: #1E3A5F;
-  --role-brand-soft: #EDF2F8;
-  --role-workshop: #5C4128;
-  --role-workshop-soft: #F4EFEA;
-  --role-admin: #334155;
-  --role-admin-soft: #EEF2F6;
+  --amber: #D97706;
+  --danger: #DC2626;
+  --success: #15803D;
 
   /* Semantic status */
-  --ok: #155E43;
-  --ok-bg: #E7F5EE;
-  --ok-border: #B5E0CB;
-  --warn: #8A4B08;
-  --warn-bg: #FEF4E2;
-  --warn-border: #F5D59B;
-  --danger: #9B1C2E;
-  --danger-bg: #FDECEF;
-  --danger-border: #F4BEC7;
-  --info: #334155;
-  --info-bg: #EEF2F6;
-  --info-border: #CBD5E1;
+  --ok: var(--success);
+  --ok-bg: rgba(21, 128, 61, 0.08);
+  --ok-border: rgba(21, 128, 61, 0.28);
+  --warn: #B45309;
+  --warn-bg: rgba(217, 119, 6, 0.1);
+  --warn-border: rgba(217, 119, 6, 0.3);
+  --danger-bg: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.28);
+  --info: var(--ink-secondary);
+  --info-bg: var(--surface-subtle);
+  --info-border: var(--border);
 
-  --star: #C98A1B;
-  --link: #1B4332;
+  --star: var(--amber);
+  --link: var(--accent-soft);
 
-  /* Placeholder studio palettes */
-  --ph-moss: #EDF1EE;
-  --ph-moss-ink: #1B4332;
-  --ph-sage: #E8EFEA;
-  --ph-sage-ink: #244F3B;
-  --ph-slate: #E9EEF4;
-  --ph-slate-ink: #1E3A5F;
-  --ph-sand: #EFECE6;
-  --ph-sand-ink: #5C4128;
-  --ph-stone: #ECEEEF;
-  --ph-stone-ink: #334155;
+  /* Canvas & role accents */
+  --canvas-ink: var(--ink);
+  --canvas-muted: var(--muted);
+  --canvas-border: var(--border);
+  --accent-canvas: var(--accent);
+  --accent-canvas-hover: var(--accent-hover);
 
-  /* Effects & surfaces */
-  --backdrop: rgba(11, 22, 17, 0.56);
-  --focus-ring: 0 0 0 3px rgba(27, 67, 50, 0.25);
-  --focus-canvas: #95D5B2;
-  --skeleton-hi: #E1E6E3;
-  --dot-ink: rgba(18, 26, 22, 0.055);
+  --role-buyer: #1E3A5F;
+  --role-buyer-soft: rgba(30, 58, 95, 0.08);
+  --role-brand: #1E3A5F;
+  --role-brand-soft: rgba(37, 99, 235, 0.08);
+  --role-workshop: #334155;
+  --role-workshop-soft: rgba(51, 65, 85, 0.08);
+  --role-admin: #475569;
+  --role-admin-soft: rgba(71, 85, 105, 0.09);
+
+  /* Placeholder architectural palettes */
+  --ph-moss: #EBF1F8;
+  --ph-moss-ink: #1E3A5F;
+  --ph-sage: #EEF4FB;
+  --ph-sage-ink: #2563EB;
+  --ph-slate: #E8EEF5;
+  --ph-slate-ink: #0F172A;
+  --ph-sand: #F1F5F9;
+  --ph-sand-ink: #334155;
+  --ph-stone: #ECEFF4;
+  --ph-stone-ink: #475569;
+
+  /* Effects & corner waves */
+  --backdrop: rgba(15, 23, 42, 0.45);
+  --focus-ring: 0 0 0 3px var(--accent-tint);
+  --focus-canvas: var(--accent-soft);
+  --skeleton-hi: #E2E8F0;
+  --dot-ink: rgba(15, 23, 42, 0.055);
+  --wave-1: rgba(148, 179, 214, 0.24);
+  --wave-2: rgba(186, 208, 235, 0.20);
+  --wave-line: rgba(100, 116, 139, 0.15);
 
   /* Radii */
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-xl: 18px;
   --radius-pill: 999px;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(10, 20, 15, 0.14), 0 1px 3px rgba(10, 20, 15, 0.1);
-  --shadow-md: 0 6px 18px rgba(10, 20, 15, 0.18), 0 2px 4px rgba(10, 20, 15, 0.1);
-  --shadow-lg: 0 16px 36px rgba(10, 20, 15, 0.26), 0 4px 12px rgba(10, 20, 15, 0.12);
+  /* Minimal outline shadows */
+  --shadow-sm: none;
+  --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.1);
 
   /* Motion & typography */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --font-display: 'Fraunces Variable', Georgia, serif;
-  --font-body: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Dark Mode core tokens */
+  --canvas-gradient: linear-gradient(135deg, #070D19 0%, #0C1526 52%, #08101E 100%);
+  --bg: #0A1121;
+  --surface: #0F172A;
+  --surface-translucent: rgba(15, 23, 42, 0.48);
+  --surface-subtle: #162033;
+  --surface-2: #162033;
+  --surface-glass: rgba(15, 23, 42, 0.82);
+
+  --ink: #F8FAFC;
+  --ink-secondary: #CBD5E1;
+  --muted: #94A3B8;
+  --border: rgba(148, 163, 184, 0.22);
+  --border-strong: rgba(148, 163, 184, 0.45);
+
+  --accent: #38BDF8;
+  --accent-hover: #7DD3FC;
+  --accent-soft: #60A5FA;
+  --accent-tint: rgba(56, 189, 248, 0.12);
+  --on-accent: #0A1121;
+
+  --amber: #F59E0B;
+  --danger: #EF4444;
+  --success: #22C55E;
+
+  /* Semantic status */
+  --ok: var(--success);
+  --ok-bg: rgba(34, 197, 94, 0.12);
+  --ok-border: rgba(34, 197, 94, 0.34);
+  --warn: var(--amber);
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-border: rgba(245, 158, 11, 0.34);
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --danger-border: rgba(239, 68, 68, 0.34);
+  --info: var(--ink-secondary);
+  --info-bg: var(--surface-subtle);
+  --info-border: var(--border);
+
+  --star: var(--amber);
+  --link: var(--accent);
+
+  /* Canvas & role accents */
+  --canvas-ink: var(--ink);
+  --canvas-muted: var(--muted);
+  --canvas-border: var(--border);
+  --accent-canvas: var(--accent);
+  --accent-canvas-hover: var(--accent-hover);
+
+  --role-buyer: #38BDF8;
+  --role-buyer-soft: rgba(56, 189, 248, 0.12);
+  --role-brand: #38BDF8;
+  --role-brand-soft: rgba(56, 189, 248, 0.12);
+  --role-workshop: #60A5FA;
+  --role-workshop-soft: rgba(96, 165, 250, 0.14);
+  --role-admin: #CBD5E1;
+  --role-admin-soft: rgba(148, 163, 184, 0.14);
+
+  /* Placeholder architectural palettes */
+  --ph-moss: #101C33;
+  --ph-moss-ink: #7DD3FC;
+  --ph-sage: #12203A;
+  --ph-sage-ink: #93C5FD;
+  --ph-slate: #162033;
+  --ph-slate-ink: #E2E8F0;
+  --ph-sand: #151E30;
+  --ph-sand-ink: #CBD5E1;
+  --ph-stone: #111A2C;
+  --ph-stone-ink: #94A3B8;
+
+  /* Effects & corner waves */
+  --backdrop: rgba(2, 6, 23, 0.72);
+  --focus-ring: 0 0 0 3px var(--accent-tint);
+  --focus-canvas: var(--accent-soft);
+  --skeleton-hi: #1E293B;
+  --dot-ink: rgba(248, 250, 252, 0.06);
+  --wave-1: rgba(37, 99, 235, 0.15);
+  --wave-2: rgba(56, 189, 248, 0.08);
+  --wave-line: rgba(148, 163, 184, 0.14);
+
+  /* Minimal outline shadows */
+  --shadow-sm: none;
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.45);
 }

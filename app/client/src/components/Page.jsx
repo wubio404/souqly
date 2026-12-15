@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { CloseIcon, SearchIcon } from './Icons.jsx';
+import BackdropArtwork from './BackdropArtwork.jsx';
+import { BrandMark, CloseIcon, SearchIcon } from './Icons.jsx';
 import Placeholder from './Placeholder.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 export function PageHead({ title, sub, children }) {
   return (
@@ -89,13 +91,15 @@ export function Thumb({ name, kind = 'brand' }) {
 export function AuthPage({ wide = false, children }) {
   return (
     <div className="auth-shell">
-      <header className="auth-top">
+      <BackdropArtwork />
+      <header className="auth-top shell-layer">
         <Link to="/" className="wordmark">
-          <span className="wordmark-mark" aria-hidden="true" />
-          SOUQLY
+          <BrandMark size={26} />
+          <span>SOUQLY</span>
         </Link>
+        <ThemeToggle />
       </header>
-      <main className="auth-center">
+      <main className="auth-center shell-layer">
         <div className={`auth-card-shell ${wide ? 'wide' : ''}`}>{children}</div>
       </main>
     </div>

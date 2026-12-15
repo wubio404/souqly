@@ -1,10 +1,8 @@
 import { StrictMode, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/plus-jakarta-sans';
-import '@fontsource-variable/jetbrains-mono';
 import { AuthProvider, RequireRole, useAuth } from './auth.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import Layout from './components/Layout.jsx';
 import Toaster from './components/Toaster.jsx';
 import Landing from './pages/Landing.jsx';
@@ -75,47 +73,49 @@ function RouteChangeHandler() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <BrowserRouter>
-        <RouteChangeHandler />
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route element={<Layout />}>
-            <Route index element={<IndexRoute />} />
-            <Route path="account/password" element={only(null, <ChangePassword />)} />
-            <Route path="reports" element={only([...admin, ...bo, ...wo], <Reports />)} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <RouteChangeHandler />
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route element={<Layout />}>
+              <Route index element={<IndexRoute />} />
+              <Route path="account/password" element={only(null, <ChangePassword />)} />
+              <Route path="reports" element={only([...admin, ...bo, ...wo], <Reports />)} />
 
-            <Route path="brands" element={<Brands />} />
-            <Route path="brands/:id" element={<Brand />} />
-            <Route path="cart" element={only(buyer, <Cart />)} />
-            <Route path="orders" element={only(buyer, <BuyerOrders />)} />
-            <Route path="profile" element={only(buyer, <Profile />)} />
+              <Route path="brands" element={<Brands />} />
+              <Route path="brands/:id" element={<Brand />} />
+              <Route path="cart" element={only(buyer, <Cart />)} />
+              <Route path="orders" element={only(buyer, <BuyerOrders />)} />
+              <Route path="profile" element={only(buyer, <Profile />)} />
 
-            <Route path="bo/brands" element={only(bo, <Storefronts />)} />
-            <Route path="bo/brands/:id" element={only(bo, <Products />)} />
-            <Route path="bo/orders" element={only(bo, <BoOrders />)} />
-            <Route path="equipment" element={only(bo, <FindEquipment />)} />
-            <Route path="equipment/:id" element={only(bo, <BookEquipment />)} />
-            <Route path="bo/requests/new" element={only(bo, <NewRequest />)} />
-            <Route path="bo/requests" element={only(bo, <BoRequests />)} />
-            <Route path="bo/bookings" element={only(bo, <BoBookings />)} />
+              <Route path="bo/brands" element={only(bo, <Storefronts />)} />
+              <Route path="bo/brands/:id" element={only(bo, <Products />)} />
+              <Route path="bo/orders" element={only(bo, <BoOrders />)} />
+              <Route path="equipment" element={only(bo, <FindEquipment />)} />
+              <Route path="equipment/:id" element={only(bo, <BookEquipment />)} />
+              <Route path="bo/requests/new" element={only(bo, <NewRequest />)} />
+              <Route path="bo/requests" element={only(bo, <BoRequests />)} />
+              <Route path="bo/bookings" element={only(bo, <BoBookings />)} />
 
-            <Route path="wo/workshops" element={only(wo, <Workshops />)} />
-            <Route path="wo/equipment" element={only(wo, <WoEquipment />)} />
-            <Route path="wo/availability" element={only(wo, <Availability />)} />
-            <Route path="wo/bookings" element={only(wo, <WoBookings />)} />
-            <Route path="wo/requests" element={only(wo, <WoRequests />)} />
+              <Route path="wo/workshops" element={only(wo, <Workshops />)} />
+              <Route path="wo/equipment" element={only(wo, <WoEquipment />)} />
+              <Route path="wo/availability" element={only(wo, <Availability />)} />
+              <Route path="wo/bookings" element={only(wo, <WoBookings />)} />
+              <Route path="wo/requests" element={only(wo, <WoRequests />)} />
 
-            <Route path="admin/users" element={only(admin, <Users />)} />
-            <Route path="admin/admins/new" element={only(admin, <CreateAdmin />)} />
-            <Route path="admin/complaints" element={only(admin, <Complaints />)} />
-            <Route path="admin/listings" element={only(admin, <Listings />)} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        <Toaster />
-      </BrowserRouter>
-    </AuthProvider>
+              <Route path="admin/users" element={only(admin, <Users />)} />
+              <Route path="admin/admins/new" element={only(admin, <CreateAdmin />)} />
+              <Route path="admin/complaints" element={only(admin, <Complaints />)} />
+              <Route path="admin/listings" element={only(admin, <Listings />)} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          <Toaster />
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   </StrictMode>,
 );
