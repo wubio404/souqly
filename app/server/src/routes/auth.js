@@ -1,39 +1,9 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { z } from 'zod';
 import { query, tx } from '../db.js';
 import { checkStatus, clearSession, requireAuth, setSession } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
-
-export const password = z.string().min(8, 'Password must be at least 8 characters').max(72);
-const text = (max) => z.string().trim().min(1).max(max);
-const optional = (max) => z.string().trim().max(max).optional();
-
-export const account = z.object({
-  email: z.email().transform((e) => e.toLowerCase()),
-  password,
-  fname: text(50),
-  lname: text(50),
-  phone_number: optional(20),
-});
-
-const address = { street: text(150), city: text(60), governorate: text(60) };
-const time = z.union([z.string().regex(/^\d{2}:\d{2}$/, 'Use HH:MM'), z.literal('')]);
-
-const signup = z.discriminatedUnion('user_type', [
-  account.extend({ user_type: z.literal('buyer'), ...address }),
-  account.extend({
-    user_type: z.literal('business_owner'),
-    storefront: z.object({ brand_name: text(80), description: z.string().optional() }),
-  }),
-  account.extend({
-    user_type: z.literal('workshop_owner'),
-    workshop: z.object({
-      wname: text(100), ...address,
-      open_time: time.optional(), close_time: time.optional(), working_days: optional(60),
-    }),
-  }),
-]);
+import { validateChangePassword, validateLogin, validateSignup } from '../validate.js';
 
 export async function insertUser(client, data, userType) {
   const hash = await bcrypt.hash(data.password, 10);
@@ -48,7 +18,7 @@ export async function insertUser(client, data, userType) {
 export const router = Router();
 
 router.post('/signup', async (req, res) => {
-  const data = signup.parse(req.body);
+  const data = validateSignup(req.body);
   const user = await tx(async (c) => {
     const u = await insertUser(c, data, data.user_type);
     if (data.user_type === 'buyer') {
@@ -63,8 +33,8 @@ router.post('/signup', async (req, res) => {
       await c.query('INSERT INTO workshop_owners (user_id) VALUES ($1)', [u.user_id]);
       await c.query(
         `INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days)
-         VALUES ($1, $2, $3, $4, $5, COALESCE($6::time, '09:00'), COALESCE($7::time, '17:00'), COALESCE($8, 'Sun-Thu'))`,
-        [u.user_id, w.wname, w.street, w.city, w.governorate, w.open_time || null, w.close_time || null, w.working_days || null]);
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [u.user_id, w.wname, w.street, w.city, w.governorate, w.open_time || '09:00', w.close_time || '17:00', w.working_days || 'Sun-Thu']);
     }
     return u;
   });
@@ -73,7 +43,7 @@ router.post('/signup', async (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
-  const { email, password } = z.object({ email: z.string().trim().toLowerCase(), password: z.string().min(1) }).parse(req.body);
+  const { email, password } = validateLogin(req.body);
   const { rows } = await query('SELECT * FROM users WHERE email = $1', [email]);
   const user = rows[0];
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
@@ -92,7 +62,7 @@ router.post('/logout', (req, res) => {
 router.get('/me', requireAuth, (req, res) => res.json(req.user));
 
 router.post('/change-password', requireAuth, async (req, res) => {
-  const body = z.object({ current_password: z.string().min(1), new_password: password }).parse(req.body);
+  const body = validateChangePassword(req.body);
   const { rows } = await query('SELECT password_hash FROM users WHERE user_id = $1', [req.user.user_id]);
   if (!(await bcrypt.compare(body.current_password, rows[0].password_hash))) {
     throw new HttpError(400, 'Current password is wrong');
