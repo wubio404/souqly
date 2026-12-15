@@ -1,71 +1,93 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
-import Placeholder from '../../components/Placeholder.jsx';
-import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
 import { toast } from '../../toast.js';
-import useTitle from '../../useTitle.js';
 import { iso, money, num, useLoad } from '../../util.js';
 
 function isExactMatch(row, maxBudget) {
   if (typeof row.is_exact_match === 'boolean') return row.is_exact_match;
-  const free = Number(row.free_hours || 0);
-  const est = Number(row.est_hours || 0);
+  const free = Number(row.free_hours ?? 0);
+  const est = Number(row.est_hours ?? 0);
   const withinBudget = !maxBudget || Number(row.renting_price_per_hour) <= Number(maxBudget);
   return free >= est && withinBudget;
 }
 
 function nearReason(row, maxBudget) {
   const reasons = [];
-  const free = Number(row.free_hours || 0);
-  const est = Number(row.est_hours || 0);
-  if (free < est) reasons.push(`Needs ${est} h free (${free} h available in window)`);
+  const free = Number(row.free_hours ?? 0);
+  const est = Number(row.est_hours ?? 0);
+  if (free < est) reasons.push('Insufficient free slots');
   if (maxBudget && Number(row.renting_price_per_hour) > Number(maxBudget)) {
-    reasons.push(`Above budget (${money(row.renting_price_per_hour)} / hr)`);
+    reasons.push('Above budget');
   }
   return reasons.join(' · ') || 'Partial match';
 }
 
-function RecommendationCard({ r, nearText }) {
-  const freeHours = Number(r.free_hours || 0);
+function RecommendationCard({ r, exact, reason }) {
+  const free = Number(r.free_hours ?? 0);
+  const est = Number(r.est_hours ?? 0);
+  const hasEnoughHours = free > 0 && free >= est;
+
   return (
-    <article className="market-card">
-      <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '1rem', padding: '1rem', alignItems: 'center' }}>
-        <Placeholder name={r.type_name || r.model} kind="machine" ratio="4/3" compact />
-        <div style={{ display: 'grid', gap: '0.35rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <strong>{r.model}</strong>
-            <span className="pill-neutral">Required type: {r.type_name}</span>
+    <article className="rec-card">
+      <div className="rec-top">
+        <div className="rec-identity">
+          <h3 className="rec-model">{r.model}</h3>
+          <div className="rec-type">{r.type_name}</div>
+          <div className="rec-workshop">
+            <span>{r.wname}{r.city ? `, ${r.city}` : ''}</span>
+            <Stars rating={r.avg_rating} />
           </div>
-          <span className="muted caption">{r.wname}, {r.city}</span>
-          <Stars rating={r.avg_rating} />
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '0.15rem' }}>
-            <PriceTag value={r.renting_price_per_hour} unit="/ hr" size="sm" />
-            <span className="mono caption muted">{r.units_per_hour} units/h</span>
-            <span className="mono caption muted">Est. {r.est_hours} h</span>
-            <span className="mono caption"><strong>Est. <PriceTag value={r.est_cost} size="sm" /></strong></span>
-            <span className="mono caption muted">{freeHours} h free</span>
-          </div>
-          {nearText && (
-            <div>
-              <span className="badge pending">{nearText}</span>
-            </div>
+        </div>
+        <div className="rec-status">
+          <span className={`match-badge ${exact ? 'exact' : 'near'}`}>
+            {exact ? 'Exact Match' : 'Nearest Option'}
+          </span>
+          {!exact && reason && (
+            <span className="caption muted">{reason}</span>
           )}
         </div>
       </div>
-      <div style={{ padding: '0 1rem 1rem', display: 'flex', justifyContent: 'flex-end' }}>
-        <Link to={`/equipment/${r.eid}`} className="button small">View &amp; book</Link>
+
+      <div className="rec-metrics">
+        <div className="rec-metric">
+          <span className="rec-metric-label">Available Slots</span>
+          <span className="rec-metric-val">
+            {hasEnoughHours
+              ? `${free} hrs free in your window`
+              : `Not enough free hours (${free}h / ${est}h needed)`}
+          </span>
+        </div>
+
+        <div className="rec-metric">
+          <span className="rec-metric-label">Estimated Duration</span>
+          <span className="rec-metric-val">~{est} hrs</span>
+          {r.units_per_hour != null && (
+            <span className="rec-metric-sub">{Number(r.units_per_hour)} units/hr</span>
+          )}
+        </div>
+
+        <div className="rec-metric">
+          <span className="rec-metric-label">Estimated Total Cost</span>
+          <span className="rec-metric-val cost">{money(r.est_cost)}</span>
+          <span className="rec-metric-sub">{money(r.renting_price_per_hour)} / hr</span>
+        </div>
+      </div>
+
+      <div className="rec-foot">
+        <Link to={`/equipment/${r.eid}`} className="button">
+          View &amp; Book Machine
+        </Link>
       </div>
     </article>
   );
 }
 
-export default function NewRequest() {
-  useTitle('New request');
+export default function NewRequest({ isModal = false, onSuccess } = {}) {
   const navigate = useNavigate();
   const [purpose, setPurpose] = useState('production');
   const [types] = useLoad('/catalog/equipment-types');
@@ -75,11 +97,21 @@ export default function NewRequest() {
   const [postError, setPostError] = useState('');
   const [posting, setPosting] = useState(false);
 
+  useEffect(() => {
+    if (!isModal) document.title = 'New request | SOUQLY';
+  }, [isModal]);
+
   const switchPurpose = (next) => {
     setPurpose(next);
     setRecs(null);
     setDraft(null);
     setPostError('');
+  };
+
+  const finish = () => {
+    toast.success('Request posted');
+    if (onSuccess) onSuccess();
+    else navigate('/bo/requests');
   };
 
   const toBody = (v) => {
@@ -106,8 +138,7 @@ export default function NewRequest() {
     setPosting(true);
     try {
       await api.post('/bo/requests', body);
-      toast.success('Request posted');
-      navigate('/bo/requests');
+      finish();
     } catch (e) {
       setPostError(e.message || 'Failed to post request');
       toast.error(e.message || 'Failed to post request');
@@ -121,8 +152,7 @@ export default function NewRequest() {
     const body = toBody(v);
     if (purpose === 'equipment') {
       await api.post('/bo/requests', body);
-      toast.success('Request posted');
-      navigate('/bo/requests');
+      finish();
       return;
     }
     const q = new URLSearchParams({
@@ -143,7 +173,7 @@ export default function NewRequest() {
 
   return (
     <section>
-      <PageHead title="New request" />
+      {!isModal && <PageHead title="New request" />}
 
       <div className="tabs">
         <button
@@ -162,8 +192,8 @@ export default function NewRequest() {
         </button>
       </div>
 
-      <div className={purpose === 'production' ? 'split' : 'narrow'}>
-        <div className="card">
+      <div style={{ display: 'grid', gap: '1.5rem' }}>
+        <div className="card" style={{ marginBottom: 0 }}>
           <Form
             key={purpose}
             submitLabel={purpose === 'production' ? 'Check Machine Recommendations' : 'Post Request'}
@@ -171,16 +201,30 @@ export default function NewRequest() {
           >
             {purpose === 'equipment' ? (
               <>
-                <Field
-                  label="Machine type"
-                  name="type_id"
-                  required
-                  options={types?.map((t) => [t.type_id, t.type_name]) ?? []}
-                />
-                <Field label="Machine name or model (optional)" name="equipment_name" />
                 <div className="row">
-                  <Field label="Quantity (optional)" name="quantity" type="number" min="1" step="1" />
-                  <Field label="Unit (optional)" name="unit" placeholder="pieces" />
+                  <Field
+                    label="Machine type"
+                    name="type_id"
+                    required
+                    options={types?.map((t) => [t.type_id, t.type_name]) ?? []}
+                  />
+                  <Field label="Machine name or model (optional)" name="equipment_name" maxLength={100} />
+                </div>
+                <div className="row">
+                  <Field
+                    label="Quantity to produce (optional)"
+                    name="quantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="e.g. 500 — how many you want to make (used to estimate hours & cost)"
+                  />
+                  <Field
+                    label="Unit (optional)"
+                    name="unit"
+                    maxLength={20}
+                    placeholder="e.g. pieces, mugs, meters, boxes"
+                  />
                 </div>
               </>
             ) : (
@@ -192,84 +236,103 @@ export default function NewRequest() {
                   options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? []}
                 />
                 <div className="row">
-                  <Field label="Quantity" name="quantity" type="number" min="1" step="1" required />
-                  <Field label="Unit (optional)" name="unit" placeholder="pieces" />
+                  <Field
+                    label="Quantity to produce"
+                    name="quantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    placeholder="e.g. 500 — how many you want to make (used to estimate hours & cost)"
+                  />
+                  <Field
+                    label="Unit"
+                    name="unit"
+                    maxLength={20}
+                    placeholder="e.g. pieces, mugs, meters, boxes"
+                  />
                 </div>
               </>
             )}
 
-            <Field label="Max budget per hour (EGP, optional)" name="max_budget_per_hour" type="number" min="0.01" step="0.01" />
             <div className="row">
               <Field label="From" name="desired_start" type="datetime-local" required />
               <Field label="Until" name="desired_end" type="datetime-local" required />
             </div>
+            <Field label="Max budget per hour (EGP, optional)" name="max_budget_per_hour" type="number" min="0.01" step="0.01" />
             <Field label="Description (optional)" name="description" textarea />
           </Form>
         </div>
 
-        {purpose === 'production' && (
-          <div>
-            {!recs && (
-              <Empty icon={<GearIcon size={22} />} title="Machine recommendations" />
-            )}
+        {purpose === 'production' && !recs && (
+          <Empty icon={<GearIcon size={22} />} title="Machine recommendations will appear here" />
+        )}
 
-            {recs && (
-              <div style={{ display: 'grid', gap: '1.15rem' }}>
-                {exactMatches.length > 0 && (
-                  <div style={{ display: 'grid', gap: '0.85rem' }}>
-                    <h2 style={{ margin: 0, color: 'var(--canvas-ink)' }}>
-                      Exact matches ({exactMatches.length})
-                    </h2>
-                    <div className="market-grid" style={{ gridTemplateColumns: '1fr' }}>
-                      {exactMatches.map((r) => (
-                        <RecommendationCard key={r.eid} r={r} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {exactMatches.length === 0 && (
-                  <div className="alert-info" role="status" style={{ marginBottom: 0 }}>
-                    <span>No exact match satisfies all constraints in this time window and budget.</span>
-                  </div>
-                )}
-
-                {nearMatches.length > 0 && (
-                  <div style={{ display: 'grid', gap: '0.85rem' }}>
-                    <h2 style={{ margin: 0, color: 'var(--canvas-ink)' }}>
-                      Nearest / suggested options ({nearMatches.length})
-                    </h2>
-                    <div className="market-grid" style={{ gridTemplateColumns: '1fr' }}>
-                      {nearMatches.map((r) => (
-                        <RecommendationCard
-                          key={r.eid}
-                          r={r}
-                          nearText={nearReason(r, maxBudget)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {recs.length === 0 && (
-                  <Empty title="No matching machines found" />
-                )}
-
-                {postError && (
-                  <div className="alert-error" role="alert">
-                    <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-                    <span>{postError}</span>
-                  </div>
-                )}
-
-                <div className="card" style={{ margin: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                  <strong>Open request to workshops</strong>
-                  <button type="button" disabled={posting} onClick={() => postRequest(draft)}>
-                    {posting ? 'Posting…' : 'Post as Open Request'}
-                  </button>
+        {purpose === 'production' && recs && (
+          <div style={{ display: 'grid', gap: '1.25rem' }}>
+            {exactMatches.length > 0 && (
+              <div style={{ display: 'grid', gap: '0.85rem' }}>
+                <h2 style={{ margin: 0 }}>Exact matches ({exactMatches.length})</h2>
+                <div className="rec-list">
+                  {exactMatches.map((r) => (
+                    <RecommendationCard key={r.eid} r={r} exact />
+                  ))}
                 </div>
               </div>
             )}
+
+            {exactMatches.length === 0 && (
+              <div className="alert-info" role="status" style={{ marginBottom: 0 }}>
+                <span>No exact match satisfies all constraints in this time window and budget.</span>
+              </div>
+            )}
+
+            {nearMatches.length > 0 && (
+              <div style={{ display: 'grid', gap: '0.85rem' }}>
+                <h2 style={{ margin: 0 }}>Nearest options ({nearMatches.length})</h2>
+                <div className="rec-list">
+                  {nearMatches.map((r) => (
+                    <RecommendationCard
+                      key={r.eid}
+                      r={r}
+                      exact={false}
+                      reason={nearReason(r, maxBudget)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {recs.length === 0 && (
+              <Empty title="No matching machines found" />
+            )}
+
+            {postError && (
+              <div className="alert-error" role="alert">
+                <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{postError}</span>
+              </div>
+            )}
+
+            <div
+              className="card"
+              style={{
+                margin: 0,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '1rem',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <strong>Need custom workshop offers?</strong>
+                <div className="muted caption">Post this job so workshops can send quotes for your window.</div>
+              </div>
+              <button type="button" disabled={posting} onClick={() => postRequest(draft)}>
+                {posting ? 'Posting…' : 'Post as Open Request'}
+              </button>
+            </div>
           </div>
         )}
       </div>

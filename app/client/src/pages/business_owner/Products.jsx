@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
@@ -17,16 +17,30 @@ export default function Products() {
   useRefreshOnFocus(load);
   const [editing, setEditing] = useState(null);
   const [catType, setCatType] = useState('');
+  const [catError, setCatError] = useState('');
 
   useTitle(data?.brand_name ? `${data.brand_name} products` : 'Products');
+
+  const categoryOptions = useMemo(() => {
+    const list = Array.isArray(categories) ? [...categories] : [];
+    const current = editing?.type?.trim();
+    if (current && !list.includes(current)) list.push(current);
+    return list;
+  }, [categories, editing]);
 
   const openModal = (item) => {
     setEditing(item);
     setCatType(item.type ?? '');
+    setCatError('');
   };
 
   const save = async (v) => {
     const cleanType = catType.trim();
+    if (!cleanType) {
+      setCatError('Please select a category.');
+      return;
+    }
+    setCatError('');
     const cleanDesc = v.description?.trim();
     const weightVal = num(v.weight);
     const isEdit = Boolean(editing.pid);
@@ -35,9 +49,9 @@ export default function Products() {
       ...(isEdit ? { pid: Number(editing.pid) } : {}),
       store_id: Number(id),
       pname: v.pname.trim(),
+      type: cleanType,
       price: Number(v.price),
       stock_qty: Number(v.stock_qty),
-      ...(cleanType ? { type: cleanType } : {}),
       ...(weightVal != null ? { weight: weightVal } : {}),
       ...(cleanDesc ? { description: cleanDesc } : {}),
     });
@@ -85,53 +99,43 @@ export default function Products() {
         <Modal title={editing.pid ? `Edit ${editing.pname}` : 'New product'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" onSubmit={save}>
             <Field label="Name" name="pname" required defaultValue={editing.pname} />
-            <div className="row">
-              <div className="field">
-                <label className="field-label" htmlFor="product-category">Category</label>
-                <input
-                  id="product-category"
-                  name="type"
-                  list="bo-product-categories"
-                  maxLength={50}
-                  value={catType}
-                  onChange={(e) => setCatType(e.target.value)}
-                  placeholder="Select or type category"
-                />
-                {categories?.length > 0 && (
-                  <>
-                    <datalist id="bo-product-categories">
-                      {categories.map((c) => <option key={c} value={c} />)}
-                    </datalist>
-                    <div className="pill-group" style={{ marginTop: '0.25rem' }}>
-                      {categories.slice(0, 6).map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          className={`pill-neutral ${catType === c ? 'active' : ''}`}
-                          style={{
-                            minHeight: 'auto',
-                            padding: '0.2rem 0.55rem',
-                            fontSize: '0.75rem',
-                            cursor: 'pointer',
-                            borderColor: catType === c ? 'var(--accent)' : undefined,
-                            background: catType === c ? 'var(--accent-soft)' : undefined,
-                            color: catType === c ? 'var(--accent)' : undefined,
-                          }}
-                          onClick={() => setCatType(c)}
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-              <Field label="Weight (kg)" name="weight" type="number" step="0.001" min="0.001" defaultValue={editing.weight ?? ''} />
+
+            <div className="field">
+              <span className="field-label">Category *</span>
+              {!categories && editing && !editing.type ? (
+                <div className="skeleton" style={{ height: 36, width: '60%' }} />
+              ) : categoryOptions.length > 0 ? (
+                <div className="cat-pill-group" role="radiogroup" aria-label="Product category">
+                  {categoryOptions.map((c) => {
+                    const selected = catType === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={`cat-pill ${selected ? 'selected' : ''}`}
+                        onClick={() => {
+                          setCatType(c);
+                          setCatError('');
+                        }}
+                      >
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="muted caption" style={{ margin: 0 }}>No categories available.</p>
+              )}
+              {catError && <span className="field-error" role="alert">{catError}</span>}
             </div>
+
             <div className="row">
               <Field label="Price (EGP)" name="price" type="number" step="0.01" min="0.01" required defaultValue={editing.price} />
               <Field label="In stock" name="stock_qty" type="number" min="0" required defaultValue={editing.stock_qty ?? 0} />
             </div>
+            <Field label="Weight (kg)" name="weight" type="number" step="0.001" min="0.001" defaultValue={editing.weight ?? ''} />
             <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
           </Form>
         </Modal>

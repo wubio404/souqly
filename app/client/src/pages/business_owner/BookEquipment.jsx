@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../../api.js';
 import { AlertIcon, ArrowLeftIcon, ClockIcon, MapPinIcon } from '../../components/Icons.jsx';
 import { Empty } from '../../components/Page.jsx';
+import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
 import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
@@ -266,20 +267,7 @@ export default function BookEquipment() {
 
               <div className="field">
                 <span className="field-label">Pay with</span>
-                <div className="pay-methods" role="radiogroup" aria-label="Payment method">
-                  {methods.map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      role="radio"
-                      aria-checked={method === val}
-                      className={`pay-card ${method === val ? 'selected' : ''}`}
-                      onClick={() => setMethod(val)}
-                    >
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
+                <PaymentMethodRadio value={method} onChange={setMethod} name="booking_payment_method" />
               </div>
 
               {formError && (

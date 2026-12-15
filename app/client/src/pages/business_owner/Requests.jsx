@@ -1,18 +1,88 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
-import { AlertIcon, PlusIcon } from '../../components/Icons.jsx';
+import { AlertIcon, CloseIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
+import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, methods, money, useLoad, when } from '../../util.js';
+import NewRequest from './NewRequest.jsx';
+
+const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function NewRequestModal({ onClose, onSuccess }) {
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    const prev = document.activeElement;
+    const box = boxRef.current;
+    if (box) {
+      const first = box.querySelector(FOCUSABLE);
+      (first || box).focus();
+    }
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && box) {
+        const list = [...box.querySelectorAll(FOCUSABLE)];
+        if (!list.length) return;
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (prev && typeof prev.focus === 'function') prev.focus();
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="req-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="New Request"
+      onClick={onClose}
+    >
+      <div
+        ref={boxRef}
+        className="req-modal-box"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="req-modal-head">
+          <h2>New Request</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
+            <CloseIcon size={18} />
+          </button>
+        </div>
+        <div className="req-modal-body">
+          <NewRequest isModal onSuccess={onSuccess} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Offers({ request, reload }) {
   const [offers, load] = useLoad(`/bo/requests/${request.request_id}/offers`);
   useRefreshOnFocus(load);
-  const [method, setMethod] = useState('card');
+  const [method, setMethod] = useState(methods[0][0]);
   const [accepting, setAccepting] = useState(null);
 
   if (!offers) return <div className="skeleton" style={{ height: 80 }} />;
@@ -23,12 +93,14 @@ function Offers({ request, reload }) {
   return (
     <div className="detail">
       {request.status === 'open' && (
-        <label className="toolbar" style={{ marginBottom: '0.5rem' }}>
-          <span>Pay accepted offers with</span>
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            {methods.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-          </select>
-        </label>
+        <div className="field" style={{ maxWidth: 520, marginBottom: '0.5rem' }}>
+          <span className="field-label">Pay accepted offers with</span>
+          <PaymentMethodRadio
+            value={method}
+            onChange={setMethod}
+            name={`offer_payment_method_${request.request_id}`}
+          />
+        </div>
       )}
       <div className="table-wrap" style={{ marginBottom: 0 }}>
         <table>
@@ -127,23 +199,44 @@ export default function Requests() {
   useTitle('My requests');
   const [requests, load, error] = useLoad('/bo/requests');
   useRefreshOnFocus(load);
+  const [showNew, setShowNew] = useState(false);
 
   return (
     <section>
       <PageHead title="My requests">
-        <Link to="/bo/requests/new" className="button">
-          <PlusIcon size={16} /> New request
-        </Link>
+        <button type="button" className="button secondary" onClick={() => setShowNew(true)}>
+          <PlusIcon size={16} /> New Request
+        </button>
       </PageHead>
+
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
           <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>{error}</span>
         </div>
       )}
+
       {requests?.map((r) => <Request key={r.request_id} r={r} reload={load} />)}
+
       {requests && !requests.length && (
-        <Empty title="No requests yet" action={<Link to="/bo/requests/new" className="button">New request</Link>} />
+        <Empty
+          title="No requests yet"
+          action={
+            <button type="button" className="secondary" onClick={() => setShowNew(true)}>
+              <PlusIcon size={16} /> New Request
+            </button>
+          }
+        />
+      )}
+
+      {showNew && (
+        <NewRequestModal
+          onClose={() => setShowNew(false)}
+          onSuccess={() => {
+            setShowNew(false);
+            load();
+          }}
+        />
       )}
     </section>
   );

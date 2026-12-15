@@ -45,7 +45,11 @@ export const local = (d) => {
   return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
-export const methods = [['card', 'Card'], ['cash', 'Cash'], ['wallet', 'Wallet']];
+export const methods = [
+  ['cash', 'Cash on Delivery (COD)'],
+  ['card', 'Card'],
+  ['wallet', 'Wallet'],
+];
 
 export const cart = {
   get: () => JSON.parse(localStorage.getItem('cart') || '[]'),

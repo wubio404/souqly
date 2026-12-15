@@ -834,30 +834,296 @@
 .pay-methods {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.55rem;
+  gap: 0.6rem;
 }
 
-.pay-card {
-  min-height: 68px;
-  padding: 0.65rem 0.45rem;
-  flex-direction: column;
-  gap: 0.35rem;
-  background: var(--surface);
+.pay-radio-card {
+  position: relative;
+  min-height: 54px;
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: transparent;
   color: var(--ink);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 500;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+}
+
+.pay-radio-card:hover {
+  background: var(--surface-subtle);
+}
+
+.pay-radio-card.selected {
+  border: 1.5px solid var(--accent);
+  background: var(--accent-tint);
+  font-weight: 600;
+}
+
+.pay-radio-card input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.pay-radio-card:has(input[type='radio']:focus-visible) {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+.pay-radio-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pay-radio-card.selected .pay-radio-dot {
+  border-color: var(--accent);
+}
+
+.pay-radio-card.selected .pay-radio-dot::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.pay-radio-label {
+  line-height: 1.25;
+}
+
+/* Request modal popup */
+.req-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(7, 13, 25, 0.58);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.req-modal-box {
+  width: min(1040px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.req-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.req-modal-head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.req-modal-body {
+  overflow-y: auto;
+  padding: 24px 28px;
+  flex: 1;
+}
+
+/* Recommendation cards */
+.rec-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.rec-card {
+  background: var(--surface-translucent);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 1rem;
+}
+
+.rec-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.rec-identity {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.rec-model {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.rec-type {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.rec-workshop {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.rec-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.match-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.7rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.match-badge.exact {
+  color: var(--ok);
+  border: 1px solid var(--ok-border);
+}
+
+.match-badge.near {
+  color: var(--warn);
+  border: 1px solid var(--warn-border);
+}
+
+.rec-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+}
+
+.rec-metric {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+
+.rec-metric-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.rec-metric-val {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.rec-metric-val.cost {
+  font-size: 1.18rem;
+  font-weight: 700;
+}
+
+.rec-metric-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.rec-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* Product category single-choice pills */
+.cat-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cat-pill {
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
   box-shadow: none;
   font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.pay-card:hover:not(:disabled) {
-  background: var(--surface-2);
+.cat-pill:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  border-color: var(--ink-secondary);
 }
 
-.pay-card.selected {
-  border: 2px solid var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+.cat-pill.selected {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .pay-methods,
+  .rec-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .rec-status {
+    align-items: flex-start;
+  }
+
+  .req-modal-head,
+  .req-modal-body {
+    padding-inline: 18px;
+  }
 }
 
 /* Order cards */
