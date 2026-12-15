@@ -1,8 +1,19 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import { query, tx } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
+import {
+  validateBoBooking,
+  validateBoOrderStatus,
+  validateBoOrdersQuery,
+  validateBoRequest,
+  validatePaymentMethod,
+  validateProduct,
+  validateProductListed,
+  validateRating,
+  validateRecommendationsQuery,
+  validateStorefront,
+} from '../validate.js';
 
 export const router = Router();
 router.use(requireAuth, requireRole('business_owner'));
@@ -17,53 +28,6 @@ router.param('id', (req, res, next, v) => {
     }
 });
 
-const intId = z.int().positive().max(2147483647);
-const text = (max) => z.string().trim().min(1).max(max);
-const method = z.enum(['card', 'cash', 'wallet']);
-const date = z.coerce.date();
-const count = z.coerce.number().int().positive().max(1_000_000_000);
-const afterStart = [(v) => v.desired_end > v.desired_start, { message: 'End must be after start', path: ['desired_end'] }];
-
-const storefront = z.object({ brand_name: text(80), description: z.string().trim().optional() });
-
-const product = z.object({
-  pid: intId.optional(),
-  store_id: intId,
-  pname: text(100),
-  type: z.string().trim().max(50).optional(),
-  weight: z.number().positive().max(99999).optional(),
-  description: z.string().trim().optional(),
-  price: z.number().positive().max(99999999),
-  stock_qty: z.int().min(0).max(1_000_000),
-});
-
-const booking = z.object({ eid: intId, start_time: date, end_time: date, method })
-  .refine((v) => v.end_time > v.start_time, { message: 'End must be after start', path: ['end_time'] });
-
-const review = z.object({ rating: z.int().min(1).max(5), comment: z.string().trim().max(1000).optional() });
-
-const recommendations = z.object({
-  capability_id: count,
-  quantity: count,
-  max_budget_per_hour: z.coerce.number().positive().optional(),
-  desired_start: date,
-  desired_end: date,
-}).refine(...afterStart);
-
-const requestBase = {
-  equipment_name: z.string().trim().max(100).optional(),
-  description: z.string().trim().optional(),
-  unit: z.string().trim().max(20).optional(),
-  max_budget_per_hour: z.number().positive().max(99999999).optional(),
-  desired_start: date,
-  desired_end: date,
-};
-const request = z.discriminatedUnion('request_purpose', [
-  z.object({ request_purpose: z.literal('equipment'), type_id: intId, quantity: count.optional(), ...requestBase }),
-  z.object({ request_purpose: z.literal('production'), capability_id: intId, quantity: count, ...requestBase }),
-]).refine(...afterStart);
-
-const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered', 'cancelled']);
 const movableFrom = { shipped: ['pending', 'paid'], delivered: ['shipped'] };
 
 // Storefronts -----------------------------------------------------------------
@@ -81,7 +45,7 @@ router.get('/storefronts', async (req, res) => {
 });
 
 router.post('/storefronts', async (req, res) => {
-  const b = storefront.parse(req.body);
+  const b = validateStorefront(req.body);
   const { rows } = await query(
     'INSERT INTO storefronts (owner_id, brand_name, description) VALUES ($1, $2, $3) RETURNING store_id',
     [req.user.user_id, b.brand_name, b.description || null],
@@ -90,7 +54,7 @@ router.post('/storefronts', async (req, res) => {
 });
 
 router.put('/storefronts/:id', async (req, res) => {
-  const b = storefront.parse(req.body);
+  const b = validateStorefront(req.body);
   const { rowCount } = await query(
     'UPDATE storefronts SET brand_name = $1, description = $2 WHERE store_id = $3 AND owner_id = $4',
     [b.brand_name, b.description || null, Number(req.params.id), req.user.user_id],
@@ -128,16 +92,16 @@ router.get('/storefronts/:id/products', async (req, res) => {
 // Products --------------------------------------------------------------------
 
 router.put('/products', async (req, res) => {
-  const b = product.parse(req.body);
+  const b = validateProduct(req.body);
   const { rows } = await query('SELECT sp_upsert_product($1, $2, $3, $4, $5, $6, $7, $8, $9) AS pid', [
-    req.user.user_id, b.pid ?? null, b.store_id, b.pname, b.type || null, b.weight ?? null,
+    req.user.user_id, b.store_id,  b.pid ?? null,b.pname, b.type || null, b.weight ?? null,
     b.description || null, b.price, b.stock_qty,
   ]);
   res.json(rows[0]);
 });
 
 router.patch('/products/:id', async (req, res) => {
-  const { is_listed } = z.object({ is_listed: z.boolean() }).parse(req.body);
+  const { is_listed } = validateProductListed(req.body);
   const { rowCount } = await query(
     `UPDATE products p SET is_listed = $1 FROM storefronts s
      WHERE p.pid = $2 AND s.store_id = p.store_id AND s.owner_id = $3`,
@@ -150,7 +114,7 @@ router.patch('/products/:id', async (req, res) => {
 // Buyer orders containing my products -----------------------------------------
 
 router.get('/orders', async (req, res) => {
-  const { status } = z.object({ status: orderStatus.or(z.literal('')).optional() }).parse(req.query);
+  const { status } = validateBoOrdersQuery(req.query);
   const { rows } = await query(
     `SELECT o.order_id, o.order_date, o.status,
             u.fname || ' ' || u.lname AS buyer_name, u.phone_number AS buyer_phone,
@@ -173,11 +137,11 @@ router.get('/orders', async (req, res) => {
 });
 
 router.patch('/orders/:id/status', async (req, res) => {
-  const { status } = z.object({ status: z.enum(['shipped', 'delivered']) }).parse(req.body);
+  const { status } = validateBoOrderStatus(req.body);
   const id = Number(req.params.id);
   const mine = `EXISTS (SELECT 1 FROM order_items oi
-                         JOIN products p    ON p.pid = oi.pid
-                         JOIN storefronts s ON s.store_id = p.store_id
+                        JOIN products p    ON p.pid = oi.pid
+                        JOIN storefronts s ON s.store_id = p.store_id
                         WHERE oi.order_id = o.order_id AND s.owner_id = $2)`;
   const { rowCount } = await query(
     `UPDATE product_orders o
@@ -195,7 +159,7 @@ router.patch('/orders/:id/status', async (req, res) => {
 // Equipment bookings ----------------------------------------------------------
 
 router.post('/bookings', async (req, res) => {
-  const b = booking.parse(req.body);
+  const b = validateBoBooking(req.body);
   const { rows } = await query('SELECT sp_book_equipment($1, $2, $3, $4, $5) AS booking_id',
     [req.user.user_id, b.eid, b.start_time, b.end_time, b.method]);
   res.status(201).json(rows[0]);
@@ -236,7 +200,7 @@ router.post('/bookings/:id/cancel', async (req, res) => {
 
 router.post('/bookings/:id/review', async (req, res) => {
   const id = Number(req.params.id);
-  const b = review.parse(req.body);
+  const b = validateRating(req.body);
   const { rows } = await query('SELECT status FROM bookings WHERE booking_id = $1 AND business_owner_id = $2', [id, req.user.user_id]);
   if (!rows[0]) throw new HttpError(404, 'Booking not found');
   if (rows[0].status !== 'completed') throw new HttpError(400, 'You can rate a machine after the booking is completed');
@@ -252,14 +216,14 @@ router.post('/bookings/:id/review', async (req, res) => {
 // Requests and offers ---------------------------------------------------------
 
 router.get('/recommendations', async (req, res) => {
-  const q = recommendations.parse(req.query);
+  const q = validateRecommendationsQuery(req.query);
   const { rows } = await query('SELECT * FROM fn_recommend_equipment($1, $2, $3, $4, $5)',
     [q.capability_id, q.quantity, q.max_budget_per_hour ?? null, q.desired_start, q.desired_end]);
   res.json(rows);
 });
 
 router.post('/requests', async (req, res) => {
-  const b = request.parse(req.body);
+  const b = validateBoRequest(req.body);
   const { rows } = await query(
     `INSERT INTO requests (business_owner_id, request_purpose, type_id, capability_id, equipment_name, description,
                            quantity, unit, max_budget_per_hour, desired_start, desired_end)
@@ -324,7 +288,7 @@ router.get('/requests/:id/offers', async (req, res) => {
 });
 
 router.post('/offers/:id/accept', async (req, res) => {
-  const { method: m } = z.object({ method }).parse(req.body);
+  const { method: m } = validatePaymentMethod(req.body);
   const { rows } = await query('SELECT sp_accept_offer($1, $2, $3) AS booking_id', [req.user.user_id, Number(req.params.id), m]);
   res.json(rows[0]);
 });

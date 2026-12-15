@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { z } from 'zod';
 import { query, tx } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
+import { validateBuyerOrder, validateBuyerProfile, validateRating } from '../validate.js';
 
 export const router = Router();
 
@@ -18,23 +18,6 @@ router.param('id', (req, res, next, v) => {
         next();
     }
 });
-const intId = z.int().positive().max(2147483647);
-const text = (max) => z.string().trim().min(1).max(max);
-
-const profile = z.object({
-  phone_number: z.string().trim().max(20).optional(),
-  street: text(150),
-  city: text(60),
-  governorate: text(60),
-});
-
-const order = z.object({
-  items: z.array(z.object({ pid: intId, qty: z.int().positive().max(1000) })).min(1, 'Your cart is empty').max(100),
-  method: z.enum(['card', 'cash', 'wallet']),
-});
-
-const review = z.object({ rating: z.int().min(1).max(5), comment: z.string().trim().max(1000).optional() });
-
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 router.get('/profile', async (req, res) => {
@@ -48,7 +31,7 @@ router.get('/profile', async (req, res) => {
 });
 
 router.put('/profile', async (req, res) => {
-  const b = profile.parse(req.body);
+  const b = validateBuyerProfile(req.body);
   await tx(async (c) => {
     await c.query('UPDATE users SET phone_number = $1 WHERE user_id = $2', [b.phone_number || null, req.user.user_id]);
     await c.query('UPDATE buyers SET street = $1, city = $2, governorate = $3 WHERE user_id = $4',
@@ -58,7 +41,7 @@ router.put('/profile', async (req, res) => {
 });
 
 router.post('/orders', async (req, res) => {
-  const b = order.parse(req.body);
+  const b = validateBuyerOrder(req.body);
   const { rows } = await query('SELECT sp_place_order($1, $2::jsonb, $3) AS order_id',
     [req.user.user_id, JSON.stringify(b.items), b.method]);
   res.status(201).json(rows[0]);
@@ -115,7 +98,7 @@ router.post('/orders/:id/cancel', async (req, res) => {
 
 router.post('/orders/:id/review', async (req, res) => {
   const id = Number(req.params.id);
-  const b = review.parse(req.body);
+  const b = validateRating(req.body);
   const { rows } = await query('SELECT status FROM product_orders WHERE order_id = $1 AND buyer_id = $2', [id, req.user.user_id]);
   if (!rows[0]) throw new HttpError(404, 'Order not found');
   if (rows[0].status !== 'delivered') throw new HttpError(400, 'You can rate an order after it is delivered');
