@@ -3,10 +3,20 @@ import { query, tx } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
 import { insertUser } from './auth.js';
-import { validateAccount, validateUsersQuery, validateUserStatus } from '../validate.js';
+import {
+  validateAccount,
+  validateComplaintDecision,
+  validateSearchQuery,
+  validateUsersQuery,
+  validateUserStatus,
+} from '../validate.js';
 
 export const router = Router();
 router.use(requireAuth, requireRole('admin'));
+
+router.param('id', (req, res, next, v) => {
+  next(/^\d{1,9}$/.test(v) ? undefined : new HttpError(404, 'Not found'));
+});
 
 router.post('/admins', async (req, res) => {
   const data = validateAccount(req.body);
@@ -33,11 +43,118 @@ router.get('/users', async (req, res) => {
 
 router.patch('/users/:id/status', async (req, res) => {
   const body = validateUserStatus(req.body);
-  if (!/^\d{1,9}$/.test(req.params.id)) throw new HttpError(404, 'User not found');
   const id = Number(req.params.id);
   if (id === req.user.user_id) throw new HttpError(400, 'You cannot change your own status');
   const { rowCount } = await query('UPDATE users SET account_status = $1, suspended_until = $2 WHERE user_id = $3',
     [body.account_status, body.suspended_until, id]);
   if (!rowCount) throw new HttpError(404, 'User not found');
+  res.status(204).end();
+});
+
+////////////////////////////////// Complaints ///////////////////////////////////////
+
+router.get('/complaints', async (req, res) => {
+  const status = typeof req.query.status === 'string' ? req.query.status : '';
+  const { rows } = await query(
+    `SELECT c.complaint_id, c.type, c.description, c.filed_at, c.status, c.action_taken, c.resolution_note,
+            wu.fname || ' ' || wu.lname AS filed_by,
+            bu.fname || ' ' || bu.lname AS business_owner_name,
+            bu.account_status AS business_owner_status,
+            e.model, b.start_time, b.end_time,
+            au.fname || ' ' || au.lname AS handled_by
+     FROM complaints c
+     JOIN bookings b   ON b.booking_id = c.booking_id
+     JOIN equipment e  ON e.eid = b.eid
+     JOIN workshops w  ON w.workshop_id = e.workshop_id
+     JOIN users wu     ON wu.user_id = w.owner_id
+     JOIN users bu     ON bu.user_id = b.business_owner_id
+     LEFT JOIN users au ON au.user_id = c.admin_id
+     WHERE $1 = '' OR c.status = $1
+     ORDER BY (c.status = 'open') DESC, c.filed_at DESC`,
+    [status],
+  );
+  res.json(rows);
+});
+
+// Resolving or dismissing, an unresolved complaint can also suspend the business owner.
+router.patch('/complaints/:id', async (req, res) => {
+  const b = validateComplaintDecision(req.body);
+  await tx(async (c) => {
+    const { rows } = await c.query(
+                                    `SELECT c.status, bk.business_owner_id
+                                    FROM complaints c JOIN bookings bk ON bk.booking_id = c.booking_id
+                                    WHERE c.complaint_id = $1
+                                    FOR UPDATE OF c`,
+                                    [Number(req.params.id)],
+                                  );
+    if (!rows[0]) throw new HttpError(404, 'Complaint not found');
+    if (rows[0].status !== 'open') throw new HttpError(409, 'This complaint has already been handled');
+
+    await c.query(
+                    'UPDATE complaints SET status = $1, admin_id = $2, action_taken = $3, resolution_note = $4 WHERE complaint_id = $5',
+                    [b.status, req.user.user_id, b.action_taken, b.resolution_note, Number(req.params.id)],
+                  );
+
+
+    // Never lift a ban or shorten an existing suspension.
+    //only edit suspension if a user get more suspension days than they originally had or account is active 
+    if (b.suspend_until)  
+    {
+      await c.query(
+        `UPDATE users SET account_status = 'suspended', suspended_until = $1
+         WHERE user_id = $2
+           AND (account_status = 'active' OR (account_status = 'suspended' AND suspended_until < $1))`,
+        [b.suspend_until, rows[0].business_owner_id],
+      );
+    }
+  });
+  res.status(204).end();
+});
+
+
+
+////////////////////////////////// Listing ///////////////////////////////////////
+
+router.get('/products', async (req, res) => {
+  const { q } = validateSearchQuery(req.query);
+  const { rows } = await query(
+    `SELECT p.pid, p.pname, p.type, s.brand_name, u.fname || ' ' || u.lname AS owner_name, p.price, p.stock_qty, p.is_listed
+     FROM products p
+     JOIN storefronts s ON s.store_id = p.store_id
+     JOIN users u       ON u.user_id = s.owner_id
+     WHERE p.pname ILIKE $1 OR p.type ILIKE $1 OR s.brand_name ILIKE $1 OR u.fname || ' ' || u.lname ILIKE $1
+     ORDER BY p.created_at DESC, p.pid DESC`,
+    ['%' + q + '%'],
+  );
+  res.json(rows);
+});
+
+router.patch('/products/:id', async (req, res) => {
+  const { rowCount } = await query('UPDATE products SET is_listed = $1 WHERE pid = $2', [req.body.is_listed, Number(req.params.id)]);
+  if (!rowCount) throw new HttpError(404, 'Product not found');
+  res.status(204).end();
+});
+
+router.get('/equipment', async (req, res) => {
+  const { q } = validateSearchQuery(req.query);
+  const { rows } = await query(
+    `SELECT e.eid, e.model, t.type_name, w.wname, w.city, 
+            u.fname || ' ' || u.lname AS owner_name, 
+            e.renting_price_per_hour, e.operational_status, e.status
+     FROM equipment e
+     JOIN equipment_types t ON t.type_id = e.type_id
+     JOIN workshops w       ON w.workshop_id = e.workshop_id
+     JOIN users u           ON u.user_id = w.owner_id
+     WHERE e.model ILIKE $1 OR t.type_name ILIKE $1 OR w.wname ILIKE $1 OR w.city ILIKE $1
+        OR u.fname || ' ' || u.lname ILIKE $1
+     ORDER BY e.created_at DESC, e.eid DESC`,
+    ['%' + q + '%'],
+  );
+  res.json(rows);
+});
+
+router.patch('/equipment/:id', async (req, res) => {
+  const { rowCount } = await query('UPDATE equipment SET status = $1 WHERE eid = $2', [req.body.status, Number(req.params.id)]);
+  if (!rowCount) throw new HttpError(404, 'Equipment not found');
   res.status(204).end();
 });
