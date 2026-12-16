@@ -97,113 +97,112 @@ VALUES
 -- ============================================================================
 -- 2. Storefronts (store_id 1 to 12) & Products (pid 1 to 48)
 -- ============================================================================
-
-INSERT INTO storefronts (owner_id, brand_name, description, created_at)
+INSERT INTO storefronts (owner_id, brand_name, image_url, description, created_at)
 VALUES
-  (10, 'Lego World',    '3D printed toys, blocks and keychains.',                CURRENT_TIMESTAMP - INTERVAL '63 days'),
-  (11, 'Zara',          'Everyday cotton and linen clothing.',                   CURRENT_TIMESTAMP - INTERVAL '60 days'),
-  (12, 'Ikea',          'Handmade wooden kitchenware, games and shelves.',       CURRENT_TIMESTAMP - INTERVAL '58 days'),
-  (13, 'Print Shop',    'Printed bags, mugs, shirts and posters.',               CURRENT_TIMESTAMP - INTERVAL '55 days'),
-  (14, 'Home Pottery',  'Handmade ceramic mugs, bowls and planters.',            CURRENT_TIMESTAMP - INTERVAL '53 days'),
-  (15, 'Home Decor',    'Natural lamps, baskets, cushions and candle holders.',  CURRENT_TIMESTAMP - INTERVAL '50 days'),
-  (16, 'Toy World',     '3D printed toys, stands and desk organizers.',          CURRENT_TIMESTAMP - INTERVAL '48 days'),
-  (17, 'Leather Club',  'Handmade leather bags, wallets and belts.',             CURRENT_TIMESTAMP - INTERVAL '46 days'),
-  (18, 'Cotton Home',   'Embroidered caps, towels, table runners and bags.',     CURRENT_TIMESTAMP - INTERVAL '45 days'),
-  (19, 'Gift Box',      'Engraved and custom photo gifts.',                      CURRENT_TIMESTAMP - INTERVAL '44 days'),
-  (10, 'Party Shop',    'Gift sets, desk items and party lights.',               CURRENT_TIMESTAMP - INTERVAL '43 days'),
-  (11, 'Nike',          'Casual hoodies, printed shirts and cotton tote bags.',  CURRENT_TIMESTAMP - INTERVAL '42 days');
+  (10, 'Lego World',    '/images/demo/storefronts/LegoWorld/lego-world.jpeg',     '3D printed toys, blocks and keychains.',                CURRENT_TIMESTAMP - INTERVAL '63 days'),
+  (11, 'Zara',          '/images/demo/storefronts/Zara/zara.jpeg',                'Everyday cotton and linen clothing.',                   CURRENT_TIMESTAMP - INTERVAL '60 days'),
+  (12, 'Ikea',          '/images/demo/storefronts/Ikea/ikea.jpeg',                'Handmade wooden kitchenware, games and shelves.',       CURRENT_TIMESTAMP - INTERVAL '58 days'),
+  (13, 'Print Shop',    '/images/demo/storefronts/PrintShop/print-shop.jpeg',     'Printed bags, mugs, shirts and posters.',               CURRENT_TIMESTAMP - INTERVAL '55 days'),
+  (14, 'Home Pottery',  '/images/demo/storefronts/HomePottery/home-pottery.jpeg', 'Handmade ceramic mugs, bowls and planters.',            CURRENT_TIMESTAMP - INTERVAL '53 days'),
+  (15, 'Home Decor',    '/images/demo/storefronts/HomeDecor/home-decor.jpeg',     'Natural lamps, baskets, cushions and candle holders.',  CURRENT_TIMESTAMP - INTERVAL '50 days'),
+  (16, 'Toy World',     '/images/demo/storefronts/ToyWorld/toy-world.jpeg',       '3D printed toys, stands and desk organizers.',          CURRENT_TIMESTAMP - INTERVAL '48 days'),
+  (17, 'Leather Club',  '/images/demo/storefronts/LeatherClub/leather-club.jpeg', 'Handmade leather bags, wallets and belts.',             CURRENT_TIMESTAMP - INTERVAL '46 days'),
+  (18, 'Cotton Home',   '/images/demo/storefronts/CottonHome/cotton-home.jpeg',   'Embroidered caps, towels, table runners and bags.',     CURRENT_TIMESTAMP - INTERVAL '45 days'),
+  (19, 'Gift Box',      '/images/demo/storefronts/GiftBox/gift-box.jpeg',         'Engraved and custom photo gifts.',                      CURRENT_TIMESTAMP - INTERVAL '44 days'),
+  (10, 'Party Shop',    '/images/demo/storefronts/PartyShop/party-shop.jpeg',     'Gift sets, desk items and party lights.',               CURRENT_TIMESTAMP - INTERVAL '43 days'),
+  (11, 'Nike',          '/images/demo/storefronts/Nike/nike.jpeg',                'Casual hoodies, printed shirts and cotton tote bags.',  CURRENT_TIMESTAMP - INTERVAL '42 days');
 
-INSERT INTO products (store_id, pname, type, weight, description, price, stock_qty, is_listed)
+INSERT INTO products (store_id, pname, image_url, type, weight, description, price, stock_qty, is_listed)
 VALUES
   -- Store 1: Lego World (pid 1 to 4)
-  (1, 'Lego Blocks',       'Toys',         0.050, 'Set of colourful 3D printed building blocks.',               35.00,  120, true),
-  (1, 'Toy Car',           'Toys',         0.600, 'Small 3D printed racing car with moving wheels.',           240.00,   40, true),
-  (1, 'Toy Robot',         'Toys',         0.120, 'Posable 3D printed robot figure.',                          310.00,   55, true),
-  (1, 'Toy Castle',        'Toys',         0.800, '3D printed toy castle with towers.',                        420.00,   25, true),
+(1, 'Lego Blocks',       '/images/demo/storefronts/LegoWorld/lego-blocks.jpeg',         'Toys',         0.050, 'Set of colourful 3D printed building blocks.',               35.00,  120, true),
+(1, 'Toy Car',           '/images/demo/storefronts/LegoWorld/toy-car.jpeg',             'Toys',         0.600, 'Small 3D printed racing car with moving wheels.',           240.00,   40, true),
+(1, 'Toy Robot',         '/images/demo/storefronts/LegoWorld/toy-robot.jpeg',           'Toys',         0.120, 'Posable 3D printed robot figure.',                          310.00,   55, true),
+(1, 'Toy Castle',        '/images/demo/storefronts/LegoWorld/toy-castle.jpeg',          'Toys',         0.800, '3D printed toy castle with towers.',                        420.00,   25, true),
 
   -- Store 2: Zara (pid 5 to 8)
-  (2, 'Cotton Shirt',      'Clothing',     0.350, 'Light cotton shirt for everyday wear.',                     380.00,   60, true),
-  (2, 'Polo Shirt',        'Clothing',     0.300, 'Cotton polo shirt with a small embroidered logo.',          290.00,   80, true),
-  (2, 'Denim Jacket',      'Clothing',     0.900, 'Medium-weight blue denim jacket.',                          780.00,   30, true),
-  (2, 'Linen Scarf',       'Accessories',  0.100, 'Thin linen scarf in three colours.',                        160.00,    0, true),
+(2, 'Cotton Shirt',      '/images/demo/storefronts/Zara/cotton-shirt.jpeg',             'Clothing',     0.350, 'Light cotton shirt for everyday wear.',                     380.00,   60, true),
+(2, 'Polo Shirt',        '/images/demo/storefronts/Zara/polo-shirt.jpeg',               'Clothing',     0.300, 'Cotton polo shirt with a small embroidered logo.',          290.00,   80, true),
+(2, 'Denim Jacket',      '/images/demo/storefronts/Zara/denim-jacket.jpeg',             'Clothing',     0.900, 'Medium-weight blue denim jacket.',                          780.00,   30, true),
+(2, 'Linen Scarf',       '/images/demo/storefronts/Zara/linen-scarf.jpeg',              'Accessories',  0.100, 'Thin linen scarf in three colours.',                        160.00,    0, true),
 
   -- Store 3: Ikea (pid 9 to 12)
-  (3, 'Cutting Board',     'Kitchen',      1.200, 'Solid wood cutting board for the kitchen.',                 260.00,   45, true),
-  (3, 'Phone Stand',       'Accessories',  0.250, 'Simple wooden stand for phones and tablets.',               120.00,  100, true),
-  (3, 'Chess Set',         'Games',        2.100, 'Wooden chess pieces with a folding board.',                 650.00,   20, true),
-  (3, 'Wall Shelf',        'Home',         3.500, 'Floating wall shelf, painted white.',                       410.00,   18, true),
+(3, 'Cutting Board',     '/images/demo/storefronts/Ikea/cutting-board.jpeg',            'Kitchen',      1.200, 'Solid wood cutting board for the kitchen.',                 260.00,   45, true),
+(3, 'Phone Stand',       '/images/demo/storefronts/Ikea/phone-stand.jpeg',              'Accessories',  0.250, 'Simple wooden stand for phones and tablets.',               120.00,  100, true),
+(3, 'Chess Set',         '/images/demo/storefronts/Ikea/chess-set.jpeg',                'Games',        2.100, 'Wooden chess pieces with a folding board.',                 650.00,   20, true),
+(3, 'Wall Shelf',        '/images/demo/storefronts/Ikea/wall-shelf.jpeg',               'Home',         3.500, 'Floating wall shelf, painted white.',                       410.00,   18, true),
 
   -- Store 4: Print Shop (pid 13 to 16)
-  (4, 'Tote Bag',          'Accessories',  0.200, 'Canvas tote bag with a custom print.',                       95.00,  150, true),
-  (4, 'Coffee Mug',        'Kitchen',      0.400, 'Ceramic mug printed with your name.',                        85.00,  200, true),
-  (4, 'Printed Shirt',     'Clothing',     0.250, 'Cotton T-shirt with a colourful print.',                    210.00,   90, true),
-  (4, 'Wall Poster',       'Decor',        0.100, 'Art poster printed on thick paper.',                         70.00,  120, true),
+(4, 'Tote Bag',          '/images/demo/storefronts/PrintShop/tote-bag.jpeg',            'Accessories',  0.200, 'Canvas tote bag with a custom print.',                       95.00,  150, true),
+(4, 'Coffee Mug',        '/images/demo/storefronts/PrintShop/coffee-mug.jpeg',          'Kitchen',      0.400, 'Ceramic mug printed with your name.',                        85.00,  200, true),
+(4, 'Printed Shirt',     '/images/demo/storefronts/PrintShop/printed-shirt.jpeg',       'Clothing',     0.250, 'Cotton T-shirt with a colourful print.',                    210.00,   90, true),
+(4, 'Wall Poster',       '/images/demo/storefronts/PrintShop/wall-poster.jpeg',         'Decor',        0.100, 'Art poster printed on thick paper.',                         70.00,  120, true),
 
   -- Store 5: Home Pottery (pid 17 to 20)
-  (5, 'Blue Mug',          'Kitchen',      0.350, 'Ceramic mug with a smooth blue finish.',                    110.00,   75, true),
-  (5, 'Bowl Set',          'Kitchen',      2.400, 'Set of four ceramic dinner bowls.',                         520.00,   22, true),
-  (5, 'Plant Pot',         'Garden',       1.800, 'Ceramic plant pot with a drainage hole.',                   190.00,   40, true),
-  (5, 'Drink Coasters',    'Home',         0.600, 'Six ceramic drink coasters with a cork back.',              150.00,   60, true),
+(5, 'Blue Mug',          '/images/demo/storefronts/HomePottery/blue-mug.jpeg',          'Kitchen',      0.350, 'Ceramic mug with a smooth blue finish.',                    110.00,   75, true),
+(5, 'Bowl Set',          '/images/demo/storefronts/HomePottery/bowl-set.jpeg',          'Kitchen',      2.400, 'Set of four ceramic dinner bowls.',                         520.00,   22, true),
+(5, 'Plant Pot',         '/images/demo/storefronts/HomePottery/plant-pot.jpeg',         'Garden',       1.800, 'Ceramic plant pot with a drainage hole.',                   190.00,   40, true),
+(5, 'Drink Coasters',    '/images/demo/storefronts/HomePottery/drink-coasters.jpeg',    'Home',         0.600, 'Six ceramic drink coasters with a cork back.',              150.00,   60, true),
 
   -- Store 6: Home Decor (pid 21 to 24)
-  (6, 'Salt Lamp',         'Home',         2.000, 'Warm glowing salt lamp with a wooden base.',                340.00,   35, true),
-  (6, 'Woven Basket',      'Home',         0.700, 'Handwoven storage basket.',                                 180.00,   50, true),
-  (6, 'Sofa Cushion',      'Home',         0.900, 'Woven cushion cover with a soft pillow insert.',            275.00,   28, true),
-  (6, 'Candle Holder',     'Home',         0.500, 'Smooth wooden holder for pillar candles.',                  130.00,   65, true),
+(6, 'Salt Lamp',         '/images/demo/storefronts/HomeDecor/salt-lamp.jpeg',           'Home',         2.000, 'Warm glowing salt lamp with a wooden base.',                340.00,   35, true),
+(6, 'Woven Basket',      '/images/demo/storefronts/HomeDecor/woven-basket.jpeg',        'Home',         0.700, 'Handwoven storage basket.',                                 180.00,   50, true),
+(6, 'Sofa Cushion',      '/images/demo/storefronts/HomeDecor/sofa-cushion.jpeg',        'Home',         0.900, 'Woven cushion cover with a soft pillow insert.',            275.00,   28, true),
+(6, 'Candle Holder',     '/images/demo/storefronts/HomeDecor/candle-holder.jpeg',       'Home',         0.500, 'Smooth wooden holder for pillar candles.',                  130.00,   65, true),
 
   -- Store 7: Toy World (pid 25 to 28)
-  (7, 'Desk Stand',        'Accessories',  0.080, 'Foldable desk stand printed in plastic.',                  60.00,  140, true),
-  (7, 'Toy Figure',        'Toys',         0.120, 'Detailed 10 cm toy figure, hand painted.',                  220.00,   45, true),
-  (7, 'Name Keychain',     'Gifts',        0.030, 'Keychain printed with any name.',                            40.00,  200, true),
-  (7, 'Cable Holder',      'Office',       0.060, 'Holds up to six charging cables.',                           55.00,  110, true),
+(7, 'Desk Stand',        '/images/demo/storefronts/ToyWorld/desk-stand.jpeg',           'Accessories',  0.080, 'Foldable desk stand printed in plastic.',                  60.00,  140, true),
+(7, 'Toy Figure',        '/images/demo/storefronts/ToyWorld/toy-figure.jpeg',           'Toys',         0.120, 'Detailed 10 cm toy figure, hand painted.',                  220.00,   45, true),
+(7, 'Name Keychain',     '/images/demo/storefronts/ToyWorld/name-keychain.jpeg',        'Gifts',        0.030, 'Keychain printed with any name.',                            40.00,  200, true),
+(7, 'Cable Holder',      '/images/demo/storefronts/ToyWorld/cable-holder.jpeg',         'Office',       0.060, 'Holds up to six charging cables.',                           55.00,  110, true),
 
   -- Store 8: Leather Club (pid 29 to 32)
-  (8, 'Laptop Sleeve',     'Accessories',  0.400, 'Fits 13 and 14 inch laptops.',                              480.00,   30, true),
-  (8, 'Leather Wallet',    'Accessories',  0.100, 'Slim leather wallet with six card slots.',                  350.00,   50, true),
-  (8, 'Passport Holder',   'Accessories',  0.080, 'Holds a passport and two cards.',                           230.00,   70, true),
-  (8, 'Leather Belt',      'Accessories',  0.250, 'Classic leather belt with a metal buckle.',                 290.00,   12, true),
+(8, 'Laptop Sleeve',     '/images/demo/storefronts/LeatherClub/laptop-sleeve.jpeg',     'Accessories',  0.400, 'Fits 13 and 14 inch laptops.',                              480.00,   30, true),
+(8, 'Leather Wallet',    '/images/demo/storefronts/LeatherClub/leather-wallet.jpeg',    'Accessories',  0.100, 'Slim leather wallet with six card slots.',                  350.00,   50, true),
+(8, 'Passport Holder',   '/images/demo/storefronts/LeatherClub/passport-holder.jpeg',   'Accessories',  0.080, 'Holds a passport and two cards.',                           230.00,   70, true),
+(8, 'Leather Belt',      '/images/demo/storefronts/LeatherClub/leather-belt.jpeg',      'Accessories',  0.250, 'Classic leather belt with a metal buckle.',                 290.00,   12, true),
 
   -- Store 9: Cotton Home (pid 33 to 36)
-  (9, 'Printed Cap',       'Clothing',     0.100, 'Cotton cap with custom printed lettering.',                 140.00,   85, true),
-  (9, 'Embroidered Towel', 'Home',         0.600, 'Soft cotton bath towel with embroidered initials.',         320.00,   40, true),
-  (9, 'Table Runner',      'Home',         0.300, 'Linen table runner with a floral pattern.',                 260.00,   33, true),
-  (9, 'Shoulder Bag',      'Accessories',  0.350, 'Canvas shoulder bag with stitched patterns.',               410.00,   20, true),
+(9, 'Printed Cap',       '/images/demo/storefronts/CottonHome/printed-cap.jpeg',        'Clothing',     0.100, 'Cotton cap with custom printed lettering.',                 140.00,   85, true),
+(9, 'Embroidered Towel', '/images/demo/storefronts/CottonHome/embroidered-towel.jpeg',  'Home',         0.600, 'Soft cotton bath towel with embroidered initials.',         320.00,   40, true),
+(9, 'Table Runner',      '/images/demo/storefronts/CottonHome/table-runner.jpeg',       'Home',         0.300, 'Linen table runner with a floral pattern.',                 260.00,   33, true),
+(9, 'Shoulder Bag',      '/images/demo/storefronts/CottonHome/shoulder-bag.jpeg',       'Accessories',  0.350, 'Canvas shoulder bag with stitched patterns.',               410.00,   20, true),
 
   -- Store 10: Gift Box (pid 37 to 40)
-  (10, 'Wood Plaque',      'Gifts',        0.500, 'Wood plaque with a custom engraved message.',               190.00,   60, true),
-  (10, 'Acrylic Sign',     'Gifts',        0.300, 'Clear acrylic sign for a desk or door.',                    230.00,   45, true),
-  (10, 'Photo Frame',      'Gifts',        0.400, 'Engraved wooden photo frame, 15x20 cm.',                    175.00,   70, true),
-  (10, 'Gift Box',         'Gifts',        1.500, 'Gift box with a plaque, mug and notebook.',                 450.00,   15, true),
+(10, 'Wood Plaque',      '/images/demo/storefronts/GiftBox/wood-plaque.jpeg',           'Gifts',        0.500, 'Wood plaque with a custom engraved message.',               190.00,   60, true),
+(10, 'Acrylic Sign',     '/images/demo/storefronts/GiftBox/acrylic-sign.jpeg',          'Gifts',        0.300, 'Clear acrylic sign for a desk or door.',                    230.00,   45, true),
+(10, 'Photo Frame',      '/images/demo/storefronts/GiftBox/photo-frame.jpeg',           'Gifts',        0.400, 'Engraved wooden photo frame, 15x20 cm.',                    175.00,   70, true),
+(10, 'Gift Box',         '/images/demo/storefronts/GiftBox/gift-box-.jpeg',             'Gifts',        1.500, 'Gift box with a plaque, mug and notebook.',                 450.00,   15, true),
 
   -- Store 11: Party Shop (pid 41 to 44)
-  (11, 'Soap Set',         'Gifts',        0.350, 'Three natural soaps in a paper gift box.',                  120.00,   90, true),
-  (11, 'Desk Organizer',   'Office',       0.800, 'Four-compartment wooden desk organizer.',                   210.00,   38, true),
-  (11, 'LED Lantern',      'Decor',        0.500, 'Hanging lantern with warm LED lights.',                     160.00,   55, true),
-  (11, 'Water Bottle',     'Kitchen',      0.400, 'Insulated 750 ml water bottle. Discontinued.',              250.00,    0, false),
+(11, 'Soap Set',         '/images/demo/storefronts/PartyShop/soap-set.jpeg',            'Gifts',        0.350, 'Three natural soaps in a paper gift box.',                  120.00,   90, true),
+(11, 'Desk Organizer',   '/images/demo/storefronts/PartyShop/desk-organizer.jpeg',      'Office',       0.800, 'Four-compartment wooden desk organizer.',                   210.00,   38, true),
+(11, 'LED Lantern',      '/images/demo/storefronts/PartyShop/led-lantern.jpeg',         'Decor',        0.500, 'Hanging lantern with warm LED lights.',                     160.00,   55, true),
+(11, 'Water Bottle',     '/images/demo/storefronts/PartyShop/water-bottle.jpeg',        'Kitchen',      0.400, 'Insulated 750 ml water bottle. Discontinued.',              250.00,    0, false),
 
   -- Store 12: Nike (pid 45 to 48)
-  (12, 'Cotton Hoodie',    'Clothing',     0.650, 'Heavy cotton hoodie with a front print.',                   560.00,   40, true),
-  (12, 'Retro Tee',        'Clothing',     0.220, 'Washed cotton T-shirt with a retro print.',                 240.00,   95, true),
-  (12, 'Graphic Tee',      'Clothing',     0.220, 'Cotton T-shirt with a black ink graphic.',                  260.00,   70, true),
-  (12, 'Canvas Bag',       'Accessories',  0.200, 'Everyday cotton tote bag with a city print.',               120.00,   80, true);
+(12, 'Cotton Hoodie',    '/images/demo/storefronts/Nike/cotton-hoodie.jpeg',            'Clothing',     0.650, 'Heavy cotton hoodie with a front print.',                   560.00,   40, true),
+(12, 'Retro Tee',        '/images/demo/storefronts/Nike/retro-tee.jpeg',                'Clothing',     0.220, 'Washed cotton T-shirt with a retro print.',                 240.00,   95, true),
+(12, 'Graphic Tee',      '/images/demo/storefronts/Nike/graphic-tee.jpeg',              'Clothing',     0.220, 'Cotton T-shirt with a black ink graphic.',                  260.00,   70, true),
+(12, 'Canvas Bag',       '/images/demo/storefronts/Nike/canvas-bag.jpeg',               'Accessories',  0.200, 'Everyday cotton tote bag with a city print.',               120.00,   80, true);
 
 -- ============================================================================
 -- 3. Workshops (workshop_id 1 to 10), Equipment (eid 1 to 28) & Capabilities
 -- ============================================================================
 
-INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days)
+INSERT INTO workshops (owner_id, wname, image_url, street, city, governorate, open_time, close_time, working_days)
 VALUES
-  (2, 'Fathy Laser and CNC',         '18 El Sahel St',            'Shubra',          'Cairo',      '09:00:00', '17:00:00', 'Sat-Thu'),
-  (2, 'Fathy Textile Corner',        '5 Makram Ebeid St',         'Nasr City',       'Cairo',      '09:00:00', '17:00:00', 'Sat-Thu'),
-  (3, 'Mansour Makers Space',        '12 Road 233',               'Maadi',           'Cairo',      '09:00:00', '17:00:00', 'Sun-Thu'),
-  (4, 'El-Sayed Wood and Metal',     'Industrial Zone 3',         '6th of October',  'Giza',       '09:00:00', '17:00:00', 'Sat-Thu'),
-  (5, 'Farouk Print House',          '40 Smouha Axis',            'Smouha',          'Alexandria', '09:00:00', '17:00:00', 'Sun-Thu'),
-  (6, 'Abdelrahman Ceramics Studio', '7 El Gomhoreya St',         'Mansoura',        'Dakahlia',   '09:00:00', '17:00:00', 'Sat-Wed'),
-  (7, 'Helmy 3D and Prototyping',    '23 Tahrir St',              'Dokki',           'Giza',       '09:00:00', '17:00:00', 'Sun-Thu'),
-  (8, 'Shawky Industrial Workshop',  'Block 14, Industrial Area', '10th of Ramadan', 'Sharqia',    '09:00:00', '17:00:00', 'Sat-Thu'),
-  (9, 'Gaber Sewing Atelier',        '15 El Bahr St',             'Tanta',           'Gharbia',    '09:00:00', '17:00:00', 'Sat-Thu'),
-  (7, 'Assiut Craft Hub',            '9 El Walideya St',          'Assiut',          'Assiut',     '09:00:00', '17:00:00', 'Sat-Wed');
-
+  (2, 'Fathy Laser and CNC',         '/images/demo/workshops/fathy-laser-and-cnc.jpeg',         '18 El Sahel St',            'Shubra',          'Cairo',      '09:00:00', '17:00:00', 'Sat-Thu'),
+  (2, 'Fathy Textile Corner',        '/images/demo/workshops/fathy-textile-corner.jpeg',        '5 Makram Ebeid St',         'Nasr City',       'Cairo',      '09:00:00', '17:00:00', 'Sat-Thu'),
+  (3, 'Mansour Makers Space',        '/images/demo/workshops/mansour-makers-space.jpeg',        '12 Road 233',               'Maadi',           'Cairo',      '09:00:00', '17:00:00', 'Sun-Thu'),
+  (4, 'El-Sayed Wood and Metal',     '/images/demo/workshops/el-sayed-wood-and-metal.jpeg',     'Industrial Zone 3',         '6th of October',  'Giza',       '09:00:00', '17:00:00', 'Sat-Thu'),
+  (5, 'Farouk Print House',          '/images/demo/workshops/farouk-print-house.jpeg',          '40 Smouha Axis',            'Smouha',          'Alexandria', '09:00:00', '17:00:00', 'Sun-Thu'),
+  (6, 'Abdelrahman Ceramics Studio', '/images/demo/workshops/abdelrahman-ceramics-studio.jpeg', '7 El Gomhoreya St',         'Mansoura',        'Dakahlia',   '09:00:00', '17:00:00', 'Sat-Wed'),
+  (7, 'Helmy 3D and Prototyping',    '/images/demo/workshops/helmy-3d-and-prototyping.jpeg',    '23 Tahrir St',              'Dokki',           'Giza',       '09:00:00', '17:00:00', 'Sun-Thu'),
+  (8, 'Shawky Industrial Workshop',  '/images/demo/workshops/shawky-industrial-workshop.jpeg',  'Block 14, Industrial Area', '10th of Ramadan', 'Sharqia',    '09:00:00', '17:00:00', 'Sat-Thu'),
+  (9, 'Gaber Sewing Atelier',        '/images/demo/workshops/gaber-sewing-atelier.jpeg',        '15 El Bahr St',             'Tanta',           'Gharbia',    '09:00:00', '17:00:00', 'Sat-Thu'),
+  (7, 'Assiut Craft Hub',            '/images/demo/workshops/assiut-craft-hub.jpeg',            '9 El Walideya St',          'Assiut',          'Assiut',     '09:00:00', '17:00:00', 'Sat-Wed');
+  
 INSERT INTO equipment (workshop_id, type_id, model, description, condition, renting_price_per_hour, minimum_time_slot, operational_status)
 VALUES
   (1,  (SELECT type_id FROM equipment_types WHERE type_name = 'Laser Cutter'),       'Thunder Laser Nova 51',    '80W CO2 laser, 1300x900 mm bed.',                  'good', 180.00,  60, 'operational'),

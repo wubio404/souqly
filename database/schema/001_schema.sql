@@ -70,6 +70,7 @@ CREATE TABLE storefronts (
     store_id    SERIAL,
     owner_id    INT         NOT NULL,
     brand_name  VARCHAR(80) NOT NULL,
+    image_url TEXT,
     description TEXT,
     created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -82,6 +83,7 @@ CREATE TABLE products (
     pid         SERIAL,
     store_id    INT           NOT NULL,
     pname       VARCHAR(100)  NOT NULL,
+    image_url TEXT,
     type        VARCHAR(50),
     weight      DECIMAL(8,3),
     description TEXT,
@@ -134,6 +136,7 @@ CREATE TABLE workshops (
     workshop_id  SERIAL,
     owner_id     INT          NOT NULL,
     wname        VARCHAR(100) NOT NULL,
+    image_url TEXT,
     street       VARCHAR(150) NOT NULL,
     city         VARCHAR(60)  NOT NULL,
     governorate  VARCHAR(60)  NOT NULL,
@@ -149,6 +152,7 @@ CREATE TABLE workshops (
 CREATE TABLE equipment_types (
     type_id   SERIAL,
     type_name VARCHAR(60) NOT NULL,
+    default_image_url TEXT,
 
     PRIMARY KEY (type_id),
     UNIQUE (type_name)
@@ -168,6 +172,7 @@ CREATE TABLE equipment (
     workshop_id             INT           NOT NULL,
     type_id                 INT           NOT NULL,
     model                   VARCHAR(100)  NOT NULL,
+    image_url TEXT,
     description             TEXT,
     condition               VARCHAR(10)   NOT NULL DEFAULT 'good',
     renting_price_per_hour  DECIMAL(10,2) NOT NULL,
