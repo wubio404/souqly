@@ -83,7 +83,7 @@ router.get('/orders/:id', async (req, res) => {
   if (!rows[0]) throw new HttpError(404, 'Order not found');
   const [items, rev] = await Promise.all([
     query(
-          `SELECT p.pname, s.brand_name, oi.qty, oi.unit_price
+          `SELECT p.pname, s.brand_name, oi.qty, oi.unit_price, p.image_url
           FROM order_items oi
           JOIN products p    ON p.pid = oi.pid
           JOIN storefronts s ON s.store_id = p.store_id

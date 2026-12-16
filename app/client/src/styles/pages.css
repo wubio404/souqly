@@ -750,6 +750,37 @@
   flex: 1;
 }
 
+.storefront-header-main {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.storefront-header-logo {
+  width: 84px;
+  height: 84px;
+}
+
+.workshop-card-logo {
+  width: 56px;
+  height: 56px;
+}
+
+.rec-identity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.rec-thumb {
+  width: 88px;
+  flex-shrink: 0;
+}
+
 .storefront-meta {
   display: flex;
   align-items: center;
@@ -802,6 +833,11 @@
 .cart-item-thumb {
   width: 88px;
   height: 88px;
+}
+
+.cart-item-img {
+  width: 100%;
+  height: 100%;
 }
 
 .cart-item-actions {
@@ -1318,6 +1354,19 @@
 
   .slot-grid {
     grid-template-columns: 1fr;
+  }
+
+  .storefront-header-logo {
+    width: 64px;
+    height: 64px;
+  }
+
+  .rec-identity-row {
+    flex-direction: column;
+  }
+
+  .rec-thumb {
+    width: 112px;
   }
 }
 

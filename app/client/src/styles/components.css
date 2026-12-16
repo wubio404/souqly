@@ -709,3 +709,251 @@ input[type="password"]::-ms-clear {
     padding: 1.5rem;
   }
 }
+
+/* Aspect-ratio & object-fit helpers for EntityImage */
+.aspect-square {
+  aspect-ratio: 1 / 1;
+}
+
+.aspect-\[4\/3\] {
+  aspect-ratio: 4 / 3;
+}
+
+.aspect-\[16\/9\] {
+  aspect-ratio: 16 / 9;
+}
+
+.shrink-0 {
+  flex-shrink: 0;
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+/* EntityImage — architectural outline frame + Serif initials fallback */
+.entity-image {
+  position: relative;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.entity-image--logo {
+  border-radius: var(--radius-md);
+}
+
+.entity-image--hero {
+  border-radius: var(--radius-lg);
+}
+
+.entity-image--thumbnail {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+}
+
+.entity-image--card {
+  border-radius: var(--radius-md);
+}
+
+.market-card > .entity-image,
+.product-media-btn > .entity-image {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.entity-image-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.entity-img-cover {
+  object-fit: cover;
+}
+
+.entity-img-contain {
+  object-fit: contain;
+  padding: 6px;
+}
+
+.entity-image-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  user-select: none;
+}
+
+.entity-image-initials {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.35rem, 2.5vw, 2.1rem);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.entity-image--thumbnail .entity-image-initials {
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.entity-image-badge {
+  position: absolute;
+  left: 0.65rem;
+  bottom: 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  max-width: calc(100% - 1.3rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Table entity media cell */
+.table-entity-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.table-entity-text {
+  min-width: 0;
+  flex: 1;
+}
+
+/* ImageUploadField */
+.image-upload-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.image-upload-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.image-upload-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.image-upload-dropzone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.image-upload-dropzone.is-drag {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.image-upload-dropzone.is-disabled {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.image-upload-preview-wrap {
+  width: 88px;
+  flex-shrink: 0;
+}
+
+.image-upload-thumb {
+  width: 88px;
+}
+
+.image-upload-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.image-upload-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.image-upload-meta,
+.image-upload-helper {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.image-upload-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.image-upload-btn {
+  min-height: 34px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.image-upload-btn.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.image-upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 520px) {
+  .image-upload-dropzone {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .image-upload-preview-wrap,
+  .image-upload-thumb {
+    width: 100%;
+    max-width: 140px;
+  }
+}

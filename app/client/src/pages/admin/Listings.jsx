@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
+import EntityImage from '../../components/EntityImage.jsx';
 import { AlertIcon, SearchIcon, StoreIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
-import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
@@ -97,11 +97,15 @@ export default function Listings() {
               {products.map((p) => (
                 <tr key={p.pid}>
                   <td>
-                    <div className="table-item-cell">
-                      <div className="thumb-44">
-                        <Placeholder name={p.type || p.pname} kind="product" ratio="1/1" compact />
-                      </div>
-                      <div>
+                    <div className="table-entity-cell">
+                      <EntityImage
+                        src={p.image_url}
+                        alt={p.pname}
+                        fallbackName={p.pname}
+                        variant="thumbnail"
+                        aspectClass="aspect-square"
+                      />
+                      <div className="table-entity-text">
                         <strong>{p.pname}</strong>
                         {p.type && (
                           <>
@@ -169,11 +173,15 @@ export default function Listings() {
               {equipment.map((e) => (
                 <tr key={e.eid}>
                   <td className="machine-name-cell">
-                    <div className="table-item-cell">
-                      <div className="thumb-44">
-                        <Placeholder name={e.type_name || e.model} kind="machine" ratio="1/1" compact />
-                      </div>
-                      <div>
+                    <div className="table-entity-cell">
+                      <EntityImage
+                        src={e.image_url}
+                        alt={e.model}
+                        fallbackName={e.type_name || e.model}
+                        variant="thumbnail"
+                        aspectClass="aspect-square"
+                      />
+                      <div className="table-entity-text">
                         <strong>{e.model}</strong>
                         <br />
                         <small className="muted">{e.type_name}</small>

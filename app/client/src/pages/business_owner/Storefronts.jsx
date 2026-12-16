@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, EditIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
+import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Modal, PageHead } from '../../components/Page.jsx';
-import Placeholder from '../../components/Placeholder.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
@@ -17,7 +18,15 @@ export default function Storefronts() {
   const [stores, load, error] = useLoad('/bo/storefronts');
   const [catalogBrands, setCatalogBrands] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [imageUrl, setImageUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+
+  const openModal = (item) => {
+    setEditing(item);
+    setImageUrl(item?.image_url ?? null);
+    setUploading(false);
+  };
 
   const loadRatings = () => {
     api.get('/catalog/brands')
@@ -46,6 +55,7 @@ export default function Storefronts() {
     const desc = v.description?.trim();
     const body = {
       brand_name: v.brand_name.trim(),
+      image_url: imageUrl ?? null,
       ...(desc ? { description: desc } : {}),
     };
     const isEdit = Boolean(editing.store_id);
@@ -62,7 +72,7 @@ export default function Storefronts() {
   return (
     <section>
       <PageHead title="My brands">
-        <button type="button" onClick={() => setEditing({})}>
+        <button type="button" onClick={() => openModal({})}>
           <PlusIcon size={16} /> Add a brand
         </button>
       </PageHead>
@@ -76,7 +86,16 @@ export default function Storefronts() {
 
       {editing && (
         <Modal title={editing.store_id ? `Edit ${editing.brand_name}` : 'New brand'} onClose={() => setEditing(null)}>
-          <Form submitLabel="Save" onSubmit={save}>
+          <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
+            <ImageUploadField
+              label="Brand logo"
+              value={imageUrl}
+              onChange={setImageUrl}
+              onUploadingChange={setUploading}
+              fallbackName={editing.brand_name || 'Brand'}
+              variant="logo"
+              aspectClass="aspect-square"
+            />
             <Field label="Brand name" name="brand_name" required defaultValue={editing.brand_name} />
             <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
           </Form>
@@ -98,7 +117,15 @@ export default function Storefronts() {
           const r = ratingByStore.get(Number(s.store_id));
           return (
             <article key={s.store_id} className="owner-card">
-              <Placeholder name={s.brand_name} kind="brand" ratio="4/3" label="Storefront" />
+              <EntityImage
+                src={s.image_url}
+                alt={s.brand_name}
+                fallbackName={s.brand_name}
+                variant="logo"
+                aspectClass="aspect-square"
+                fit="cover"
+                badge="Storefront"
+              />
               <div>
                 <h3 style={{ margin: '0 0 0.25rem' }}>{s.brand_name}</h3>
                 {s.description && <p className="muted caption" style={{ margin: '0 0 0.45rem' }}>{s.description}</p>}
@@ -114,7 +141,7 @@ export default function Storefronts() {
                   Open products
                 </Link>
                 <div className="row-actions">
-                  <button type="button" className="secondary small" onClick={() => setEditing(s)}>
+                  <button type="button" className="secondary small" onClick={() => openModal(s)}>
                     <EditIcon size={14} /> Edit
                   </button>
                   <button
@@ -132,7 +159,7 @@ export default function Storefronts() {
         })}
 
         {stores && (
-          <button type="button" className="add-dashed-card" onClick={() => setEditing({})}>
+          <button type="button" className="add-dashed-card" onClick={() => openModal({})}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
               <PlusIcon size={18} /> Add a brand
             </span>

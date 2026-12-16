@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import EntityImage from '../../components/EntityImage.jsx';
 import { AlertIcon, TruckIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
@@ -60,7 +61,18 @@ function OrderDetail({ id, reload }) {
           <tbody>
             {o.items.map((i) => (
               <tr key={i.pname + i.brand_name}>
-                <td><strong>{i.pname}</strong></td>
+                <td>
+                  <div className="table-entity-cell">
+                    <EntityImage
+                      src={i.image_url}
+                      alt={i.pname}
+                      fallbackName={i.pname}
+                      variant="thumbnail"
+                      aspectClass="aspect-square"
+                    />
+                    <strong className="table-entity-text">{i.pname}</strong>
+                  </div>
+                </td>
                 <td>{i.brand_name}</td>
                 <td className="mono">{i.qty}</td>
                 <td className="mono">{money(i.unit_price)}</td>

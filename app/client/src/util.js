@@ -64,8 +64,20 @@ export const cart = {
   add(product, brand_name, qty) {
     const items = cart.get();
     const found = items.find((i) => i.pid === product.pid);
-    if (found) found.qty += qty;
-    else items.push({ pid: product.pid, pname: product.pname, price: product.price, stock_qty: product.stock_qty, brand_name, qty });
+    if (found) {
+      found.qty += qty;
+      if (!found.image_url && product.image_url) found.image_url = product.image_url;
+    } else {
+      items.push({
+        pid: product.pid,
+        pname: product.pname,
+        price: product.price,
+        stock_qty: product.stock_qty,
+        image_url: product.image_url ?? null,
+        brand_name,
+        qty,
+      });
+    }
     cart.set(items);
   },
 };

@@ -45,10 +45,10 @@ function optionalText(obj, key, max, errors, path = key) {
   return trimmed;
 }
 
-function readImageUrl(obj, errors, out) {
+function readImageUrl(obj, errors, out, path = 'image_url') {
   if (obj.image_url === undefined) return;
   if (obj.image_url === null) return void (out.image_url = null);
-  const v = optionalText(obj, 'image_url', 500, errors);
+  const v = optionalText(obj, 'image_url', 500, errors, path);
   if (v !== undefined) out.image_url = v || null;
 }
 
@@ -200,6 +200,7 @@ export function validateSignup(raw) {
           sf.description = body.storefront.description;
         }
       }
+      readImageUrl(body.storefront, errors, sf, 'storefront.image_url');
       out.storefront = sf;
     }
   } else {
@@ -217,6 +218,7 @@ export function validateSignup(raw) {
       if (open !== undefined) ws.open_time = open;
       if (close !== undefined) ws.close_time = close;
       if (days !== undefined) ws.working_days = days;
+      readImageUrl(w, errors, ws, 'workshop.image_url');
       out.workshop = ws;
     }
   }

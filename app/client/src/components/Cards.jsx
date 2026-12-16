@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import Placeholder from './Placeholder.jsx';
+import EntityImage from './EntityImage.jsx';
 import Stars from './Stars.jsx';
 import PriceTag from './PriceTag.jsx';
 import QtyStepper from './QtyStepper.jsx';
@@ -9,7 +9,15 @@ import { CheckIcon, ClockIcon, MapPinIcon } from './Icons.jsx';
 export function BrandCard({ brand }) {
   return (
     <Link to={`/brands/${brand.store_id}`} className="market-card card-interactive">
-      <Placeholder name={brand.brand_name} kind="brand" ratio="4/3" label={brand.owner_name ? `by ${brand.owner_name}` : 'Local brand'} />
+      <EntityImage
+        src={brand.image_url}
+        alt={brand.brand_name}
+        fallbackName={brand.brand_name}
+        variant="logo"
+        aspectClass="aspect-square"
+        fit="cover"
+        badge={brand.owner_name ? `by ${brand.owner_name}` : 'Local brand'}
+      />
       <div className="market-card-body">
         <h3 className="market-card-title">{brand.brand_name}</h3>
         {brand.description && <p className="market-card-desc muted">{brand.description}</p>}
@@ -42,7 +50,15 @@ export function MachineCard({ machine, variant = 'grid', action }) {
     return (
       <article className="machine-row card-interactive">
         <div className="machine-row-media">
-          <Placeholder name={machine.type_name || machine.model} kind="machine" ratio="4/3" label={machine.type_name} />
+          <EntityImage
+            src={machine.image_url}
+            alt={machine.model}
+            fallbackName={machine.type_name || machine.model}
+            variant="card"
+            aspectClass="aspect-[4/3]"
+            fit="cover"
+            badge={machine.type_name}
+          />
         </div>
         <div className="machine-row-info">
           <div className="machine-row-top">
@@ -97,7 +113,15 @@ export function MachineCard({ machine, variant = 'grid', action }) {
 
   return (
     <Link to={`/equipment/${machine.eid}`} className="market-card card-interactive">
-      <Placeholder name={machine.type_name || machine.model} kind="machine" ratio="4/3" label={machine.type_name} />
+      <EntityImage
+        src={machine.image_url}
+        alt={machine.model}
+        fallbackName={machine.type_name || machine.model}
+        variant="card"
+        aspectClass="aspect-[4/3]"
+        fit="cover"
+        badge={machine.type_name}
+      />
       <div className="market-card-body">
         <h3 className="market-card-title">{machine.model}</h3>
         {(machine.type_name || machine.condition) && (
@@ -158,7 +182,15 @@ export function ProductCard({ product, canBuy = false, isGuest = false, onSelect
         onClick={() => onSelect?.(product)}
         aria-label={`View ${product.pname} details`}
       >
-        <Placeholder name={product.type || product.pname} kind="product" ratio="1/1" label={product.type || 'Product'} />
+        <EntityImage
+          src={product.image_url}
+          alt={product.pname}
+          fallbackName={product.pname}
+          variant="card"
+          aspectClass="aspect-[4/3]"
+          fit="cover"
+          badge={product.type || 'Product'}
+        />
       </button>
       <div className="market-card-body">
         <button type="button" className="product-name-btn" onClick={() => onSelect?.(product)}>

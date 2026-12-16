@@ -68,7 +68,7 @@ const ownsMachine = (c, eid, uid) => c.query(
 
 router.get('/workshops', async (req, res) => {
   const { rows } = await query(
-    `SELECT w.workshop_id, w.wname, w.street, w.city, w.governorate, w.open_time, w.close_time, w.working_days,
+    `SELECT w.workshop_id, w.wname, w.street, w.city, w.governorate, w.open_time, w.close_time, w.working_days,w.image_url,
             v.total_equipment, v.available_equipment, v.rented_equipment, v.in_maintenance_equipment,
             v.completed_bookings, v.pending_requests
      FROM workshops w JOIN v_workshop_stats v ON v.workshop_id = w.workshop_id
@@ -82,8 +82,8 @@ router.get('/workshops', async (req, res) => {
 router.post('/workshops', async (req, res) => {
   const b = validateWorkshop(req.body);
   const { rows } = await query(
-    `INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days, image_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING workshop_id`,
     [
       req.user.user_id,
@@ -94,6 +94,7 @@ router.post('/workshops', async (req, res) => {
       b.open_time || '09:00',
       b.close_time || '17:00',
       b.working_days || 'Sun-Thu',
+      b.image_url ?? null,
     ],
   );
   res.status(201).json(rows[0]);

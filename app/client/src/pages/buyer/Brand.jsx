@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '../../auth.jsx';
 import { CardSkeleton, ProductCard } from '../../components/Cards.jsx';
+import EntityImage from '../../components/EntityImage.jsx';
 import { FilterRail, FilterSection, ResultsBar } from '../../components/FilterRail.jsx';
 import { AlertIcon, ArrowLeftIcon, CartIcon } from '../../components/Icons.jsx';
 import { Empty, Modal } from '../../components/Page.jsx';
@@ -79,13 +80,24 @@ export default function Brand() {
       </Link>
 
       <div className="storefront-header">
-        <div>
-          <h1 tabIndex={-1}>{brand.brand_name}</h1>
-          {brand.description && <p className="muted">{brand.description}</p>}
-          <div className="storefront-meta">
-            <Stars rating={brand.avg_rating} />
-            <span className="muted caption">by {brand.owner_name}</span>
-            <span className="pill-neutral mono">{brand.products.length} products</span>
+        <div className="storefront-header-main">
+          <EntityImage
+            src={brand.image_url}
+            alt={brand.brand_name}
+            fallbackName={brand.brand_name}
+            variant="logo"
+            aspectClass="aspect-square"
+            fit="cover"
+            className="storefront-header-logo"
+          />
+          <div className="min-w-0" style={{ flex: 1 }}>
+            <h1 tabIndex={-1}>{brand.brand_name}</h1>
+            {brand.description && <p className="muted">{brand.description}</p>}
+            <div className="storefront-meta">
+              <Stars rating={brand.avg_rating} />
+              <span className="muted caption">by {brand.owner_name}</span>
+              <span className="pill-neutral mono">{brand.products.length} products</span>
+            </div>
           </div>
         </div>
         {canBuy && (
@@ -191,6 +203,14 @@ export default function Brand() {
       {detail && (
         <Modal title={detail.pname} onClose={() => setDetail(null)}>
           <div style={{ display: 'grid', gap: '0.85rem' }}>
+            <EntityImage
+              src={detail.image_url}
+              alt={detail.pname}
+              fallbackName={detail.pname}
+              variant="card"
+              aspectClass="aspect-[4/3]"
+              fit="cover"
+            />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
               <PriceTag value={detail.price} size="lg" />
               <span className={`badge ${detail.stock_qty <= 0 ? 'removed' : detail.stock_qty <= 5 ? 'pending' : 'available'}`}>

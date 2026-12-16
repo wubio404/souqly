@@ -166,6 +166,7 @@ router.get('/equipment/:id', async (req, res) => {
   const id = Number(req.params.id);
   const { rows } = await query(
     `SELECT e.eid, e.model, e.description, t.type_name, e.condition, e.renting_price_per_hour, e.minimum_time_slot,
+            w.image_url AS workshop_image_url,
             w.wname, w.street, w.city, w.governorate, w.open_time, w.close_time, w.working_days,
             wu.fname || ' ' || wu.lname AS workshop_owner_name, er.avg_rating,
             COALESCE(e.image_url, t.default_image_url) AS image_url

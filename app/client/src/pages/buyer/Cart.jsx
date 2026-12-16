@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api.js';
+import EntityImage from '../../components/EntityImage.jsx';
 import { AlertIcon, CartIcon, StoreIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
-import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import QtyStepper from '../../components/QtyStepper.jsx';
 import { toast } from '../../toast.js';
@@ -82,9 +82,16 @@ export default function Cart() {
                 {list.map((i) => (
                   <div key={i.pid} className="cart-item-row">
                     <div className="cart-item-thumb">
-                      <Placeholder name={i.pname} kind="product" ratio="1/1" compact />
+                      <EntityImage
+                        src={i.image_url}
+                        alt={i.pname}
+                        fallbackName={i.pname}
+                        variant="thumbnail"
+                        aspectClass="aspect-square"
+                        className="cart-item-img"
+                      />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h3 style={{ margin: '0 0 0.25rem' }}>{i.pname}</h3>
                       <div className="muted caption" style={{ marginBottom: '0.6rem' }}>
                         Unit price: <PriceTag value={i.price} size="sm" />

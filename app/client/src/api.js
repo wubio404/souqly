@@ -1,9 +1,10 @@
 async function request(method, path, body) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method,
     credentials: 'include',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body && !isFormData ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
   });
   if (res.status === 204) return null;
   const text = await res.text();

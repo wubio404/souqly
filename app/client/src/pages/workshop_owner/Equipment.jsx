@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, EditIcon, GearIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
+import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
-import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
@@ -82,8 +83,24 @@ export default function Equipment() {
   const [types] = useLoad('/catalog/equipment-types');
   const [caps] = useLoad('/catalog/capabilities');
   const [editing, setEditing] = useState(null);
+  const [selectedTypeId, setSelectedTypeId] = useState('');
+  const [imageUrl, setImageUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [jobsFor, setJobsFor] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(null);
+
+  const openModal = (item) => {
+    setEditing(item);
+    setSelectedTypeId(item?.type_id ?? types?.[0]?.type_id ?? '');
+    // Preserve only the equipment's custom override; never prefill the type default as custom image_url.
+    setImageUrl(item?.custom_image_url ?? null);
+    setUploading(false);
+  };
+
+  const selectedTypeDefault =
+    types?.find((t) => Number(t.type_id) === Number(selectedTypeId || editing?.type_id))?.default_image_url ??
+    editing?.default_image_url ??
+    null;
 
   const save = async (v) => {
     const desc = v.description?.trim();
@@ -95,6 +112,7 @@ export default function Equipment() {
       operational_status: v.operational_status,
       renting_price_per_hour: Number(v.renting_price_per_hour),
       minimum_time_slot: Number(v.minimum_time_slot),
+      image_url: imageUrl ?? null,
       ...(desc ? { description: desc } : {}),
     };
     const isEdit = Boolean(editing.eid);
@@ -110,7 +128,7 @@ export default function Equipment() {
   return (
     <section>
       <PageHead title="My machines">
-        <button type="button" onClick={() => setEditing({})}>
+        <button type="button" onClick={() => openModal({})}>
           <PlusIcon size={16} /> Add a machine
         </button>
       </PageHead>
@@ -126,10 +144,27 @@ export default function Equipment() {
 
       {editing && (
         <Modal title={editing.eid ? `Edit ${editing.model}` : 'New machine'} onClose={() => setEditing(null)}>
-          <Form submitLabel="Save" onSubmit={save}>
+          <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
+            <ImageUploadField
+              label="Machine photo"
+              value={imageUrl}
+              onChange={setImageUrl}
+              onUploadingChange={setUploading}
+              fallbackUrl={selectedTypeDefault}
+              fallbackName={editing.model || editing.type_name || 'Machine'}
+              helperText="Optional — uses the default equipment photo if left empty."
+              variant="card"
+              aspectClass="aspect-[4/3]"
+            />
             <div className="row">
               <Field label="Workshop" name="workshop_id" defaultValue={editing.workshop_id} options={workshops?.map((w) => [w.workshop_id, w.wname]) ?? []} />
-              <Field label="Machine type" name="type_id" defaultValue={editing.type_id} options={types?.map((t) => [t.type_id, t.type_name]) ?? []} />
+              <Field
+                label="Machine type"
+                name="type_id"
+                defaultValue={editing.type_id}
+                onChange={(ev) => setSelectedTypeId(ev.target.value)}
+                options={types?.map((t) => [t.type_id, t.type_name]) ?? []}
+              />
             </div>
             <Field label="Model" name="model" required defaultValue={editing.model} />
             <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
@@ -180,11 +215,15 @@ export default function Equipment() {
               {list.map((e) => (
                 <tr key={e.eid}>
                   <td className="machine-name-cell">
-                    <div className="table-item-cell">
-                      <div className="thumb-44">
-                        <Placeholder name={e.type_name || e.model} kind="machine" ratio="1/1" compact />
-                      </div>
-                      <div>
+                    <div className="table-entity-cell">
+                      <EntityImage
+                        src={e.image_url}
+                        alt={e.model}
+                        fallbackName={e.type_name || e.model}
+                        variant="thumbnail"
+                        aspectClass="aspect-square"
+                      />
+                      <div className="table-entity-text">
                         <strong>{e.model}</strong>
                         <br />
                         <small className="muted">{e.type_name}</small>
@@ -220,7 +259,7 @@ export default function Equipment() {
                   <td className="actions">
                     <div className="row-actions">
                       <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
-                      <button type="button" className="link" onClick={() => setEditing(e)}>
+                      <button type="button" className="link" onClick={() => openModal(e)}>
                         <EditIcon size={13} /> Edit
                       </button>
                       <button type="button" className="link danger" onClick={() => setConfirmRemove(e)}>
@@ -239,7 +278,7 @@ export default function Equipment() {
         <Empty
           icon={<GearIcon size={22} />}
           title="No machines yet"
-          action={<button type="button" onClick={() => setEditing({})}><PlusIcon size={16} /> Add a machine</button>}
+          action={<button type="button" onClick={() => openModal({})}><PlusIcon size={16} /> Add a machine</button>}
         />
       )}
     </section>

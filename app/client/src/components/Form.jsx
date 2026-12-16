@@ -46,7 +46,7 @@ export function Field({ label, hint, error, options, textarea, type, className =
   );
 }
 
-export function Form({ onSubmit, submitLabel, submitClass = '', children }) {
+export function Form({ onSubmit, submitLabel, submitClass = '', submitDisabled = false, children }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -72,7 +72,7 @@ export function Form({ onSubmit, submitLabel, submitClass = '', children }) {
           <span>{error}</span>
         </div>
       )}
-      <button className={submitClass} disabled={busy}>
+      <button className={submitClass} disabled={busy || submitDisabled}>
         {busy ? 'Please wait…' : submitLabel}
       </button>
     </form>

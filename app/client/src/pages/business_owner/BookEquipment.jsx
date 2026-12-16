@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../../api.js';
+import EntityImage from '../../components/EntityImage.jsx';
 import { AlertIcon, ArrowLeftIcon, ClockIcon, MapPinIcon } from '../../components/Icons.jsx';
 import { Empty } from '../../components/Page.jsx';
 import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
-import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
@@ -140,7 +140,15 @@ export default function BookEquipment() {
 
       <div className="booking-layout">
         <div className="booking-main">
-          <Placeholder name={e.type_name || e.model} kind="machine" ratio="16/10" label={e.type_name} />
+          <EntityImage
+            src={e.image_url}
+            alt={e.model}
+            fallbackName={e.type_name || e.model}
+            variant="card"
+            aspectClass="aspect-[4/3]"
+            fit="cover"
+            badge={e.type_name}
+          />
 
           <div className="card" style={{ margin: 0 }}>
             <h1 tabIndex={-1} style={{ overflowWrap: 'break-word', minWidth: 0 }}>{e.model}</h1>
@@ -183,16 +191,28 @@ export default function BookEquipment() {
           )}
 
           <div className="card" style={{ margin: 0 }}>
-            <h2 style={{ margin: '0 0 0.65rem', fontSize: '1.2rem' }}>Workshop</h2>
-            <p style={{ margin: '0 0 0.25rem' }}>
-              <strong>{e.wname}</strong> · run by {e.workshop_owner_name}
-            </p>
-            <p className="machine-loc muted" style={{ margin: '0.2rem 0' }}>
-              <MapPinIcon size={15} /> {e.street}, {e.city}, {e.governorate}
-            </p>
-            <p className="machine-loc muted" style={{ margin: '0.2rem 0' }}>
-              <ClockIcon size={15} /> {e.working_days}, {hm(e.open_time)}–{hm(e.close_time)}
-            </p>
+            <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.2rem' }}>Workshop</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+              <EntityImage
+                src={e.workshop_image_url}
+                alt={e.wname}
+                fallbackName={e.wname}
+                variant="logo"
+                aspectClass="aspect-square"
+                className="workshop-card-logo"
+              />
+              <div className="min-w-0">
+                <p style={{ margin: '0 0 0.25rem' }}>
+                  <strong>{e.wname}</strong> · run by {e.workshop_owner_name}
+                </p>
+                <p className="machine-loc muted" style={{ margin: '0.2rem 0' }}>
+                  <MapPinIcon size={15} /> {e.street}, {e.city}, {e.governorate}
+                </p>
+                <p className="machine-loc muted" style={{ margin: '0.2rem 0' }}>
+                  <ClockIcon size={15} /> {e.working_days}, {hm(e.open_time)}–{hm(e.close_time)}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 

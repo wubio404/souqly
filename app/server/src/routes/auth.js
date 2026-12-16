@@ -26,15 +26,15 @@ router.post('/signup', async (req, res) => {
         [u.user_id, data.street, data.city, data.governorate]);
     } else if (data.user_type === 'business_owner') {
       await c.query('INSERT INTO business_owners (user_id) VALUES ($1)', [u.user_id]);
-      await c.query('INSERT INTO storefronts (owner_id, brand_name, description) VALUES ($1, $2, $3)',
-        [u.user_id, data.storefront.brand_name, data.storefront.description || null]);
+      await c.query('INSERT INTO storefronts (owner_id, brand_name, description, image_url) VALUES ($1, $2, $3, $4)',
+        [u.user_id, data.storefront.brand_name, data.storefront.description || null, data.storefront.image_url ?? null]);
     } else {
       const w = data.workshop;
       await c.query('INSERT INTO workshop_owners (user_id) VALUES ($1)', [u.user_id]);
       await c.query(
-        `INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [u.user_id, w.wname, w.street, w.city, w.governorate, w.open_time || '09:00', w.close_time || '17:00', w.working_days || 'Sun-Thu']);
+        `INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days, image_url)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [u.user_id, w.wname, w.street, w.city, w.governorate, w.open_time || '09:00', w.close_time || '17:00', w.working_days || 'Sun-Thu', w.image_url ?? null]);
     }
     return u;
   });

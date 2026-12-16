@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api.js';
+import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
@@ -35,17 +36,28 @@ function RecommendationCard({ r, exact, reason }) {
   return (
     <article className="rec-card">
       <div className="rec-top">
-        <div className="rec-identity">
-          <h3 className="rec-model">{r.model}</h3>
-          {(r.type_name || r.condition) && (
-            <div className="machine-pills-row">
-              {r.type_name && <span className="pill-neutral">{r.type_name}</span>}
-              {r.condition && <span className="pill-neutral">{r.condition} condition</span>}
+        <div className="rec-identity-row">
+          <EntityImage
+            src={r.image_url || r.default_image_url}
+            alt={r.model}
+            fallbackName={r.type_name || r.model}
+            variant="card"
+            aspectClass="aspect-[4/3]"
+            fit="cover"
+            className="rec-thumb"
+          />
+          <div className="rec-identity">
+            <h3 className="rec-model">{r.model}</h3>
+            {(r.type_name || r.condition) && (
+              <div className="machine-pills-row">
+                {r.type_name && <span className="pill-neutral">{r.type_name}</span>}
+                {r.condition && <span className="pill-neutral">{r.condition} condition</span>}
+              </div>
+            )}
+            <div className="rec-workshop">
+              <span>{r.wname}{r.city ? `, ${r.city}` : ''}</span>
+              <Stars rating={r.avg_rating} />
             </div>
-          )}
-          <div className="rec-workshop">
-            <span>{r.wname}{r.city ? `, ${r.city}` : ''}</span>
-            <Stars rating={r.avg_rating} />
           </div>
         </div>
         <div className="rec-status">

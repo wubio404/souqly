@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api.js';
+import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ArrowLeftIcon, PlusIcon } from '../../components/Icons.jsx';
+import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
-import Placeholder from '../../components/Placeholder.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
@@ -19,6 +20,8 @@ export default function Products() {
   const [editing, setEditing] = useState(null);
   const [catType, setCatType] = useState('');
   const [catError, setCatError] = useState('');
+  const [imageUrl, setImageUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
   useTitle(data?.brand_name ? `${data.brand_name} products` : 'Products');
 
@@ -33,6 +36,8 @@ export default function Products() {
     setEditing(item);
     setCatType(item.type ?? '');
     setCatError('');
+    setImageUrl(item?.image_url ?? null);
+    setUploading(false);
   };
 
   const save = async (v) => {
@@ -53,6 +58,7 @@ export default function Products() {
       type: cleanType,
       price: Number(v.price),
       stock_qty: Number(v.stock_qty),
+      image_url: imageUrl ?? null,
       ...(weightVal != null ? { weight: weightVal } : {}),
       ...(cleanDesc ? { description: cleanDesc } : {}),
     });
@@ -98,7 +104,16 @@ export default function Products() {
 
       {editing && (
         <Modal title={editing.pid ? `Edit ${editing.pname}` : 'New product'} onClose={() => setEditing(null)}>
-          <Form submitLabel="Save" onSubmit={save}>
+          <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
+            <ImageUploadField
+              label="Product photo"
+              value={imageUrl}
+              onChange={setImageUrl}
+              onUploadingChange={setUploading}
+              fallbackName={editing.pname || 'Product'}
+              variant="card"
+              aspectClass="aspect-[4/3]"
+            />
             <Field label="Name" name="pname" required defaultValue={editing.pname} />
 
             <div className="field">
@@ -159,11 +174,15 @@ export default function Products() {
               {data.products.map((p) => (
                 <tr key={p.pid}>
                   <td>
-                    <div className="table-item-cell">
-                      <div className="thumb-44">
-                        <Placeholder name={p.type || p.pname} kind="product" ratio="1/1" compact />
-                      </div>
-                      <div>
+                    <div className="table-entity-cell">
+                      <EntityImage
+                        src={p.image_url}
+                        alt={p.pname}
+                        fallbackName={p.pname}
+                        variant="thumbnail"
+                        aspectClass="aspect-square"
+                      />
+                      <div className="table-entity-text">
                         <strong>{p.pname}</strong>
                         {p.description && <><br /><small>{p.description}</small></>}
                       </div>

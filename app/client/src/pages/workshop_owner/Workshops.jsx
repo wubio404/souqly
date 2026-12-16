@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ClockIcon, EditIcon, MapPinIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
+import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
@@ -15,7 +17,15 @@ export default function Workshops() {
   const [workshops, load, error] = useLoad('/wo/workshops');
   useRefreshOnFocus(load);
   const [editing, setEditing] = useState(null);
+  const [imageUrl, setImageUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+
+  const openModal = (item) => {
+    setEditing(item);
+    setImageUrl(item?.image_url ?? null);
+    setUploading(false);
+  };
 
   const save = async (v) => {
     const isEdit = Boolean(editing.workshop_id);
@@ -27,6 +37,7 @@ export default function Workshops() {
       street: v.street.trim(),
       city: v.city.trim(),
       governorate: v.governorate.trim(),
+      image_url: imageUrl ?? null,
       ...(open ? { open_time: open } : {}),
       ...(close ? { close_time: close } : {}),
       ...(days ? { working_days: days } : {}),
@@ -43,7 +54,7 @@ export default function Workshops() {
   return (
     <section>
       <PageHead title="My workshops">
-        <button type="button" onClick={() => setEditing({})}>
+        <button type="button" onClick={() => openModal({})}>
           <PlusIcon size={16} /> Add a workshop
         </button>
       </PageHead>
@@ -64,7 +75,16 @@ export default function Workshops() {
 
       {editing && (
         <Modal title={editing.workshop_id ? `Edit ${editing.wname}` : 'New workshop'} onClose={() => setEditing(null)}>
-          <Form submitLabel="Save" onSubmit={save}>
+          <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
+            <ImageUploadField
+              label="Workshop logo"
+              value={imageUrl}
+              onChange={setImageUrl}
+              onUploadingChange={setUploading}
+              fallbackName={editing.wname || 'Workshop'}
+              variant="logo"
+              aspectClass="aspect-square"
+            />
             <Field label="Workshop name" name="wname" required defaultValue={editing.wname} />
             <Field label="Street" name="street" required defaultValue={editing.street} />
             <div className="row">
@@ -102,12 +122,22 @@ export default function Workshops() {
             return (
               <article key={w.workshop_id} className="owner-card workshop">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 0.3rem', fontSize: '1.12rem' }}>{w.wname}</h3>
-                    <p className="muted caption" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <MapPinIcon size={14} />
-                      <span>{w.street}, {w.city}, {w.governorate}</span>
-                    </p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: 1 }}>
+                    <EntityImage
+                      src={w.image_url}
+                      alt={w.wname}
+                      fallbackName={w.wname}
+                      variant="logo"
+                      aspectClass="aspect-square"
+                      className="workshop-card-logo"
+                    />
+                    <div className="min-w-0">
+                      <h3 style={{ margin: '0 0 0.3rem', fontSize: '1.12rem' }}>{w.wname}</h3>
+                      <p className="muted caption" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <MapPinIcon size={14} />
+                        <span>{w.street}, {w.city}, {w.governorate}</span>
+                      </p>
+                    </div>
                   </div>
                   {rating !== undefined && <Stars rating={rating} />}
                 </div>
@@ -129,7 +159,7 @@ export default function Workshops() {
                 </div>
 
                 <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.7rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
-                  <button type="button" className="secondary small" onClick={() => setEditing(w)}>
+                  <button type="button" className="secondary small" onClick={() => openModal(w)}>
                     <EditIcon size={14} /> Edit
                   </button>
                   <button
@@ -150,7 +180,7 @@ export default function Workshops() {
       {workshops && !workshops.length && (
         <Empty
           title="No workshops yet"
-          action={<button type="button" onClick={() => setEditing({})}><PlusIcon size={16} /> Add a workshop</button>}
+          action={<button type="button" onClick={() => openModal({})}><PlusIcon size={16} /> Add a workshop</button>}
         />
       )}
     </section>
