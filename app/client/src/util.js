@@ -48,7 +48,6 @@ export const local = (d) => {
 export const methods = [
   ['cash', 'Cash on Delivery (COD)'],
   ['card', 'Card'],
-  ['wallet', 'Wallet'],
 ];
 
 export const cart = {
