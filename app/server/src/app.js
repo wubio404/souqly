@@ -8,6 +8,8 @@ import { router as wo } from './routes/wo.js';
 import { router as catalog } from './routes/catalog.js';
 import { errorHandler } from './middleware/error.js';
 
+import { router as uploads, uploadsDir } from './routes/uploads.js';
+
 export const app = express();
 app.use(express.json());
 app.use(cookieParser());
@@ -19,7 +21,8 @@ app.use('/api/buyer', buyer);
 app.use('/api/bo', bo);
 app.use('/api/wo', wo);
 app.use('/api/catalog', catalog);
-
+app.use('/uploads', express.static(uploadsDir));
+app.use('/api/uploads', uploads);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(errorHandler);

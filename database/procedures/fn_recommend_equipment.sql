@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION fn_recommend_equipment(
 RETURNS TABLE (
   eid INT, model VARCHAR, type_name VARCHAR, wname VARCHAR, city VARCHAR,
   renting_price_per_hour NUMERIC, units_per_hour NUMERIC, est_hours NUMERIC, est_cost NUMERIC,
-  free_hours NUMERIC, avg_rating NUMERIC)
+  free_hours NUMERIC, avg_rating NUMERIC, image_url TEXT)
 LANGUAGE sql AS $$
   SELECT e.eid, e.model, t.type_name, w.wname, w.city, e.renting_price_per_hour, ec.units_per_hour,
          ROUND(p_quantity / ec.units_per_hour, 2),
@@ -18,7 +18,8 @@ LANGUAGE sql AS $$
                   FROM availability_slots s
                  WHERE s.eid = e.eid AND s.status = 'available'
                    AND s.start_time >= p_desired_start AND s.end_time <= p_desired_end), 2),
-         er.avg_rating
+         er.avg_rating,
+         COALESCE(e.image_url, t.default_image_url)::TEXT
   FROM equipment e
   JOIN equipment_capabilities ec ON ec.eid = e.eid
   JOIN equipment_types t         ON t.type_id = e.type_id

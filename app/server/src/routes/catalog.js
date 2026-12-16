@@ -63,7 +63,7 @@ router.get('/brands', async (req, res) => {
     where.push(`EXISTS (SELECT 1 FROM products p WHERE p.store_id = s.store_id AND p.is_listed AND p.type = $${params.length})`);
   }
   const { rows } = await query(
-    `SELECT s.store_id, s.brand_name, s.description, u.fname || ' ' || u.lname AS owner_name,
+    `SELECT s.store_id, s.brand_name, s.description, s.image_url, u.fname || ' ' || u.lname AS owner_name,
             ${brandAvgSubquery} AS avg_rating, ${brandReviewsSubquery} AS reviews, v.available_products
      FROM storefronts s
      JOIN v_storefront_stats v ON v.store_id = s.store_id
@@ -78,7 +78,7 @@ router.get('/brands', async (req, res) => {
 router.get('/brands/:id', async (req, res) => {
   const id = Number(req.params.id);
   const { rows } = await query(
-    `SELECT s.store_id, s.brand_name, s.description, u.fname || ' ' || u.lname AS owner_name,
+    `SELECT s.store_id, s.brand_name, s.description, s.image_url, u.fname || ' ' || u.lname AS owner_name,
             ${brandAvgSubquery} AS avg_rating
      FROM storefronts s
      JOIN users u ON u.user_id = s.owner_id AND u.account_status = 'active'
@@ -87,7 +87,7 @@ router.get('/brands/:id', async (req, res) => {
   );
   if (!rows[0]) throw new HttpError(404, 'Brand not found');
   const products = await query(
-    `SELECT pid, pname, type, weight, description, price, stock_qty
+    `SELECT pid, pname, type, weight, description, price, stock_qty, image_url
      FROM products WHERE store_id = $1 AND is_listed ORDER BY pname`,
     [id],
   );
@@ -95,7 +95,7 @@ router.get('/brands/:id', async (req, res) => {
 });
 
 router.get('/equipment-types', async (req, res) => {
-  const { rows } = await query('SELECT type_id, type_name FROM equipment_types ORDER BY type_name');
+  const { rows } = await query('SELECT type_id, type_name, default_image_url FROM equipment_types ORDER BY type_name');
   res.json(rows);
 });
 
@@ -126,7 +126,8 @@ router.get('/equipment', async (req, res) => {
   }
   const { rows } = await query(
     `SELECT e.eid, e.model, t.type_name, e.condition, e.renting_price_per_hour, e.minimum_time_slot,
-            w.wname, w.city, wu.fname || ' ' || wu.lname AS workshop_owner_name, er.avg_rating
+            w.wname, w.city, wu.fname || ' ' || wu.lname AS workshop_owner_name, er.avg_rating,
+            COALESCE(e.image_url, t.default_image_url) AS image_url
      FROM equipment e
      JOIN equipment_types t ON t.type_id = e.type_id
      JOIN workshops w       ON w.workshop_id = e.workshop_id
@@ -166,7 +167,8 @@ router.get('/equipment/:id', async (req, res) => {
   const { rows } = await query(
     `SELECT e.eid, e.model, e.description, t.type_name, e.condition, e.renting_price_per_hour, e.minimum_time_slot,
             w.wname, w.street, w.city, w.governorate, w.open_time, w.close_time, w.working_days,
-            wu.fname || ' ' || wu.lname AS workshop_owner_name, er.avg_rating
+            wu.fname || ' ' || wu.lname AS workshop_owner_name, er.avg_rating,
+            COALESCE(e.image_url, t.default_image_url) AS image_url
      FROM equipment e
      JOIN equipment_types t ON t.type_id = e.type_id
      JOIN workshops w       ON w.workshop_id = e.workshop_id
