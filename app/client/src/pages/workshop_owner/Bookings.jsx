@@ -170,6 +170,24 @@ export default function Bookings() {
 
               {review && <ReviewBadge review={review} />}
 
+              {b.complained && b.complaint_type && (
+                <div className="review-panel">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <strong>Complaint: {b.complaint_type.replaceAll('_', ' ')}</strong>
+                    <span className={`badge ${b.complaint_status || 'open'}`}>{b.complaint_status || 'open'}</span>
+                  </div>
+                  {b.complaint_description && (
+                    <p className="caption" style={{ margin: '0.35rem 0 0' }}>{b.complaint_description}</p>
+                  )}
+                  {(b.complaint_action_taken || b.complaint_resolution_note) && (
+                    <p className="muted caption" style={{ margin: '0.35rem 0 0' }}>
+                      {b.complaint_action_taken && <><strong>Action:</strong> {b.complaint_action_taken}. </>}
+                      {b.complaint_resolution_note && <><strong>Note:</strong> {b.complaint_resolution_note}</>}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {(b.status === 'pending' || b.status === 'accepted' || b.status === 'completed') && (
                 <div className="order-card-foot">
                   <span className="muted caption">

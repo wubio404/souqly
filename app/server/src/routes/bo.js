@@ -30,6 +30,43 @@ router.param('id', (req, res, next, v) => {
 
 const movableFrom = { shipped: ['pending', 'paid'], delivered: ['shipped'] };
 
+// Profile, trust score, reviews & complaints ----------------------------------
+
+router.get('/profile', async (req, res) => {
+  const [trust, reviews, complaints] = await Promise.all([
+    query(
+      `SELECT bookings, completed, cancelled, upheld_complaints, avg_rating, trust_score
+       FROM v_business_owner_trust WHERE business_owner_id = $1`,
+      [req.user.user_id],
+    ),
+    query(
+      `SELECT r.review_id, r.rating, r.comment, r.created_at,
+              wu.fname || ' ' || wu.lname AS reviewer_name, e.model, w.wname
+       FROM reviews r
+       JOIN bookings b  ON b.booking_id = r.booking_id
+       JOIN equipment e ON e.eid = b.eid
+       JOIN workshops w ON w.workshop_id = e.workshop_id
+       JOIN users wu    ON wu.user_id = r.reviewer_id
+       WHERE r.kind = 'business_owner' AND b.business_owner_id = $1
+       ORDER BY r.created_at DESC, r.review_id DESC`,
+      [req.user.user_id],
+    ),
+    query(
+      `SELECT c.complaint_id, c.type, c.description, c.filed_at, c.status, c.action_taken, c.resolution_note,
+              wu.fname || ' ' || wu.lname AS filed_by, e.model, w.wname
+       FROM complaints c
+       JOIN bookings b  ON b.booking_id = c.booking_id
+       JOIN equipment e ON e.eid = b.eid
+       JOIN workshops w ON w.workshop_id = e.workshop_id
+       JOIN users wu    ON wu.user_id = w.owner_id
+       WHERE b.business_owner_id = $1
+       ORDER BY c.filed_at DESC, c.complaint_id DESC`,
+      [req.user.user_id],
+    ),
+  ]);
+  res.json({ ...(trust.rows[0] || {}), reviews: reviews.rows, complaints: complaints.rows });
+});
+
 // Storefronts -----------------------------------------------------------------
 
 router.get('/storefronts', async (req, res) => {
@@ -84,12 +121,44 @@ router.get('/storefronts/:id/products', async (req, res) => {
   const id = Number(req.params.id);
   const store = await query('SELECT brand_name FROM storefronts WHERE store_id = $1 AND owner_id = $2', [id, req.user.user_id]);
   if (!store.rows[0]) throw new HttpError(404, 'Brand not found');
-  const { rows } = await query(
-    `SELECT pid, pname, type, weight, description, price, stock_qty, is_listed, image_url
-     FROM products WHERE store_id = $1 ORDER BY pname`,
-    [id],
-  );
-  res.json({ brand_name: store.rows[0].brand_name, products: rows });
+  const [products, reviews, orderItems] = await Promise.all([
+    query(
+      `SELECT pid, pname, type, weight, description, price, stock_qty, is_listed, image_url
+       FROM products WHERE store_id = $1 ORDER BY pname`,
+      [id],
+    ),
+    query(
+      `SELECT r.review_id, r.order_id, r.rating, r.comment, r.created_at,
+              u.fname || ' ' || u.lname AS reviewer_name
+       FROM reviews r
+       JOIN users u ON u.user_id = r.reviewer_id
+       WHERE r.kind = 'product'
+         AND r.order_id IN (
+           SELECT oi.order_id FROM order_items oi JOIN products px ON px.pid = oi.pid WHERE px.store_id = $1
+         )
+       ORDER BY r.created_at DESC, r.review_id DESC`,
+      [id],
+    ),
+    query(
+      `SELECT oi.order_id, px.pname
+       FROM order_items oi
+       JOIN products px ON px.pid = oi.pid
+       WHERE px.store_id = $1
+       ORDER BY px.pname`,
+      [id],
+    ),
+  ]);
+  const namesByOrder = new Map();
+  for (const row of orderItems.rows) {
+    const list = namesByOrder.get(row.order_id);
+    if (list) list.push(row.pname);
+    else namesByOrder.set(row.order_id, [row.pname]);
+  }
+  const reviewList = reviews.rows.map(({ order_id, ...r }) => ({
+    ...r,
+    ordered_items: namesByOrder.get(order_id) || [],
+  }));
+  res.json({ brand_name: store.rows[0].brand_name, products: products.rows, reviews: reviewList });
 });
 
 // Products --------------------------------------------------------------------
@@ -124,15 +193,17 @@ router.get('/orders', async (req, res) => {
             b.street, b.city, b.governorate,
             string_agg(oi.qty::text || ' × ' || p.pname || ' (' || s.brand_name || ')', ', '
                        ORDER BY s.brand_name, p.pname) AS items,
-            SUM(oi.qty * oi.unit_price) AS my_total
+            SUM(oi.qty * oi.unit_price) AS my_total,
+            r.rating AS buyer_rating, r.comment AS buyer_comment
      FROM product_orders o
      JOIN order_items oi ON oi.order_id = o.order_id
      JOIN products p     ON p.pid = oi.pid
      JOIN storefronts s  ON s.store_id = p.store_id AND s.owner_id = $1
      JOIN buyers b       ON b.user_id = o.buyer_id
      JOIN users u        ON u.user_id = o.buyer_id
+     LEFT JOIN reviews r ON r.order_id = o.order_id AND r.kind = 'product'
      WHERE ($2::text IS NULL OR o.status = $2)
-     GROUP BY o.order_id, u.user_id, b.user_id
+     GROUP BY o.order_id, u.user_id, b.user_id, r.review_id
      ORDER BY o.order_date DESC, o.order_id DESC`,
     [req.user.user_id, status || null],
   );
@@ -173,13 +244,15 @@ router.get('/bookings', async (req, res) => {
     `SELECT b.booking_id, e.model, t.type_name, w.wname, w.city,
             wu.fname || ' ' || wu.lname AS workshop_owner_name, wu.phone_number AS workshop_owner_phone,
             b.start_time, b.end_time, b.duration, b.total_price, b.status, p.status AS payment_status,
-            EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS reviewed
+            EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS reviewed,
+            rr.rating AS received_rating, rr.comment AS received_comment
      FROM v_bookings b
      JOIN equipment e       ON e.eid = b.eid
      JOIN equipment_types t ON t.type_id = e.type_id
      JOIN workshops w       ON w.workshop_id = e.workshop_id
      JOIN users wu          ON wu.user_id = w.owner_id
      LEFT JOIN payments p   ON p.booking_id = b.booking_id
+     LEFT JOIN reviews rr   ON rr.booking_id = b.booking_id AND rr.kind = 'business_owner'
      WHERE b.business_owner_id = $1
      ORDER BY b.created_at DESC, b.booking_id DESC`,
     [req.user.user_id],

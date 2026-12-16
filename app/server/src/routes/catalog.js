@@ -86,12 +86,46 @@ router.get('/brands/:id', async (req, res) => {
     [id],
   );
   if (!rows[0]) throw new HttpError(404, 'Brand not found');
-  const products = await query(
-    `SELECT pid, pname, type, weight, description, price, stock_qty, image_url
-     FROM products WHERE store_id = $1 AND is_listed ORDER BY pname`,
-    [id],
-  );
-  res.json({ ...rows[0], products: products.rows });
+  const [products, reviews, orderPids] = await Promise.all([
+    query(
+      `SELECT pid, pname, type, weight, description, price, stock_qty, image_url
+       FROM products WHERE store_id = $1 AND is_listed ORDER BY pname`,
+      [id],
+    ),
+    query(
+      `SELECT r.review_id, r.order_id, r.rating, r.comment, r.created_at,
+              u.fname || ' ' || u.lname AS reviewer_name
+       FROM reviews r
+       JOIN users u ON u.user_id = r.reviewer_id
+       WHERE r.kind = 'product'
+         AND r.order_id IN (
+           SELECT oi.order_id FROM order_items oi JOIN products px ON px.pid = oi.pid WHERE px.store_id = $1
+         )
+       ORDER BY r.created_at DESC, r.review_id DESC`,
+      [id],
+    ),
+    query(
+      `SELECT oi.order_id, oi.pid, px.pname
+       FROM order_items oi
+       JOIN products px ON px.pid = oi.pid
+       WHERE px.store_id = $1
+       ORDER BY px.pname`,
+      [id],
+    ),
+  ]);
+  const itemsByOrder = new Map();
+  for (const row of orderPids.rows) {
+    const entry = itemsByOrder.get(row.order_id) || { pids: [], names: [] };
+    entry.pids.push(row.pid);
+    entry.names.push(row.pname);
+    itemsByOrder.set(row.order_id, entry);
+  }
+  const reviewList = reviews.rows.map(({ order_id, ...r }) => ({
+    ...r,
+    product_ids: itemsByOrder.get(order_id)?.pids || [],
+    ordered_items: itemsByOrder.get(order_id)?.names || [],
+  }));
+  res.json({ ...rows[0], products: products.rows, reviews: reviewList });
 });
 
 router.get('/equipment-types', async (req, res) => {
@@ -179,7 +213,7 @@ router.get('/equipment/:id', async (req, res) => {
     [id],
   );
   if (!rows[0]) throw new HttpError(404, 'Machine not found');
-  const [caps, slots] = await Promise.all([
+  const [caps, slots, reviews] = await Promise.all([
     query(
       `SELECT c.operation, c.material, ec.units_per_hour
        FROM equipment_capabilities ec JOIN capabilities c ON c.capability_id = ec.capability_id
@@ -191,6 +225,16 @@ router.get('/equipment/:id', async (req, res) => {
        WHERE eid = $1 AND status = 'available' AND start_time > now() ORDER BY start_time`,
       [id],
     ),
+    query(
+      `SELECT r.review_id, r.rating, r.comment, r.created_at,
+              u.fname || ' ' || u.lname AS reviewer_name
+       FROM reviews r
+       JOIN bookings b ON b.booking_id = r.booking_id
+       JOIN users u    ON u.user_id = r.reviewer_id
+       WHERE r.kind = 'equipment' AND b.eid = $1
+       ORDER BY r.created_at DESC, r.review_id DESC`,
+      [id],
+    ),
   ]);
-  res.json({ ...rows[0], capabilities: caps.rows, slots: slots.rows });
+  res.json({ ...rows[0], capabilities: caps.rows, slots: slots.rows, reviews: reviews.rows });
 });

@@ -59,7 +59,13 @@ router.post('/logout', (req, res) => {
   res.status(204).end();
 });
 
-router.get('/me', requireAuth, (req, res) => res.json(req.user));
+router.get('/me', requireAuth, async (req, res) => {
+  if (req.user.user_type === 'business_owner') {
+    const { rows } = await query('SELECT trust_score FROM v_business_owner_trust WHERE business_owner_id = $1', [req.user.user_id]);
+    return res.json({ ...req.user, trust_score: rows[0]?.trust_score ?? null });
+  }
+  res.json(req.user);
+});
 
 router.post('/change-password', requireAuth, async (req, res) => {
   const body = validateChangePassword(req.body);

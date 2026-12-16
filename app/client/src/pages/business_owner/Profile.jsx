@@ -2,12 +2,18 @@ import { Link } from 'react-router';
 import { useAuth } from '../../auth.jsx';
 import { ShieldIcon } from '../../components/Icons.jsx';
 import { PageHead } from '../../components/Page.jsx';
+import Stars from '../../components/Stars.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
+import { day, useLoad } from '../../util.js';
 
 export default function Profile() {
   useTitle('Account & Trust score');
   const { user } = useAuth();
-  const hasTrustScore = user?.trust_score != null;
+  const [profile, load] = useLoad('/bo/profile');
+  useRefreshOnFocus(load);
+
+  const trustScore = profile?.trust_score ?? user?.trust_score ?? null;
 
   return (
     <section className="centered-form-page">
@@ -35,21 +41,81 @@ export default function Profile() {
             <h2 style={{ margin: 0, fontSize: '1.18rem' }}>Trust score</h2>
           </div>
 
-          {hasTrustScore ? (
+          {trustScore != null ? (
             <div className="trust-score-box">
-              <div>
-                <div className="trust-score-num">{user.trust_score} / 100</div>
+              <div style={{ display: 'grid', gap: '0.45rem' }}>
+                <div className="trust-score-num">{trustScore} / 100</div>
                 <span className="muted caption">
                   Visible to workshops when you book machines or post job requests.
                 </span>
+                {profile && (
+                  <div className="stat-pills-row" style={{ marginTop: '0.25rem' }}>
+                    <span className="stat-pill"><strong>{profile.completed ?? 0}</strong> completed bookings</span>
+                    <span className="stat-pill"><strong>{profile.avg_rating ?? '—'}</strong> avg rating</span>
+                    <span className="stat-pill"><strong>{profile.upheld_complaints ?? 0}</strong> upheld complaints</span>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
-            <div className="alert-info" role="status" style={{ marginBottom: 0 }}>
-              <span>
-                Trust score endpoint pending backend — `/api/auth/me` and `/api/bo/*` do not expose `trust_score` yet.
-              </span>
+            <div className="skeleton" style={{ height: 76 }} />
+          )}
+        </div>
+
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem', display: 'grid', gap: '0.75rem' }}>
+          <h2 style={{ margin: 0, fontSize: '1.18rem' }}>
+            Reviews from workshops ({profile?.reviews?.length || 0})
+          </h2>
+          {profile?.reviews?.length > 0 ? (
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              {profile.reviews.map((r) => (
+                <div key={r.review_id} className="review-panel">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <strong>{r.reviewer_name}</strong>
+                    <span className="muted caption mono">{day(r.created_at)}</span>
+                  </div>
+                  <div className="muted caption" style={{ margin: '0.15rem 0 0.25rem' }}>
+                    {r.model} · {r.wname}
+                  </div>
+                  <Stars rating={r.rating} />
+                  <p className="caption" style={{ margin: '0.35rem 0 0' }}>
+                    {r.comment || 'No written comment.'}
+                  </p>
+                </div>
+              ))}
             </div>
+          ) : (
+            <p className="muted caption" style={{ margin: 0 }}>No workshop reviews yet.</p>
+          )}
+        </div>
+
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem', display: 'grid', gap: '0.75rem' }}>
+          <h2 style={{ margin: 0, fontSize: '1.18rem' }}>
+            Complaints ({profile?.complaints?.length || 0})
+          </h2>
+          {profile?.complaints?.length > 0 ? (
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              {profile.complaints.map((c) => (
+                <div key={c.complaint_id} className="review-panel">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <strong>{c.type.replaceAll('_', ' ')}</strong>
+                    <span className={`badge ${c.status}`}>{c.status}</span>
+                  </div>
+                  <div className="muted caption" style={{ margin: '0.15rem 0 0.35rem' }}>
+                    Filed by {c.filed_by} ({c.model} · {c.wname}) on {day(c.filed_at)}
+                  </div>
+                  <p className="caption" style={{ margin: 0 }}>{c.description}</p>
+                  {(c.action_taken || c.resolution_note) && (
+                    <p className="muted caption" style={{ margin: '0.35rem 0 0' }}>
+                      {c.action_taken && <><strong>Action:</strong> {c.action_taken}. </>}
+                      {c.resolution_note && <><strong>Note:</strong> {c.resolution_note}</>}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted caption" style={{ margin: 0 }}>No complaints filed against your account.</p>
           )}
         </div>
 

@@ -337,12 +337,17 @@ router.get('/bookings', async (req, res) => {
             b.start_time, b.end_time, b.duration, b.total_price, b.status,
             b.offer_id IS NOT NULL AS from_offer,
             EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'business_owner') AS reviewed,
-            EXISTS (SELECT 1 FROM complaints c WHERE c.booking_id = b.booking_id) AS complained
+            c.complaint_id IS NOT NULL AS complained,
+            er.rating AS equipment_rating, er.comment AS equipment_comment,
+            c.type AS complaint_type, c.status AS complaint_status, c.description AS complaint_description,
+            c.action_taken AS complaint_action_taken, c.resolution_note AS complaint_resolution_note
      FROM v_bookings b
      JOIN equipment e ON e.eid = b.eid
      JOIN workshops w ON w.workshop_id = e.workshop_id AND w.owner_id = $1
      JOIN users bu    ON bu.user_id = b.business_owner_id
      JOIN v_business_owner_trust tr ON tr.business_owner_id = b.business_owner_id
+     LEFT JOIN reviews er    ON er.booking_id = b.booking_id AND er.kind = 'equipment'
+     LEFT JOIN complaints c  ON c.booking_id = b.booking_id
      ORDER BY b.created_at DESC, b.booking_id DESC`,
     [req.user.user_id],
   );

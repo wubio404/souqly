@@ -7,10 +7,11 @@ import { AlertIcon, ArrowLeftIcon, PlusIcon } from '../../components/Icons.jsx';
 import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
+import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, num, useLoad } from '../../util.js';
+import { act, day, num, useLoad } from '../../util.js';
 
 export default function Products() {
   const { id } = useParams();
@@ -215,6 +216,37 @@ export default function Products() {
         </div>
       )}
       {!data.products.length && <Empty title="No products yet" />}
+
+      <div className="card" style={{ marginTop: '1.5rem' }}>
+        <h2 style={{ margin: '0 0 0.85rem', fontSize: '1.2rem' }}>
+          Customer reviews ({data.reviews?.length || 0})
+        </h2>
+        {data.reviews?.length > 0 ? (
+          <div style={{ display: 'grid', gap: '0.75rem' }}>
+            {data.reviews.map((r) => (
+              <div key={r.review_id} className="review-panel">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <strong>{r.reviewer_name}</strong>
+                  <span className="muted caption mono">{day(r.created_at)}</span>
+                </div>
+                {r.ordered_items?.length > 0 && (
+                  <div className="muted caption" style={{ marginTop: '0.15rem' }}>
+                    Ordered: {r.ordered_items.join(', ')}
+                  </div>
+                )}
+                <div style={{ marginTop: '0.25rem' }}>
+                  <Stars rating={r.rating} />
+                </div>
+                <p className="caption" style={{ margin: '0.35rem 0 0' }}>
+                  {r.comment || 'No written comment.'}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="muted caption" style={{ margin: 0 }}>No reviews yet.</p>
+        )}
+      </div>
     </section>
   );
 }

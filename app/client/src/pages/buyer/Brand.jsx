@@ -10,7 +10,7 @@ import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
-import { cart, useLoad } from '../../util.js';
+import { cart, day, useLoad } from '../../util.js';
 
 export default function Brand() {
   const { id } = useParams();
@@ -94,7 +94,7 @@ export default function Brand() {
             <h1 tabIndex={-1}>{brand.brand_name}</h1>
             {brand.description && <p className="muted">{brand.description}</p>}
             <div className="storefront-meta">
-              <Stars rating={brand.avg_rating} />
+              <Stars rating={brand.avg_rating} count={brand.reviews?.length} />
               <span className="muted caption">by {brand.owner_name}</span>
               <span className="pill-neutral mono">{brand.products.length} products</span>
             </div>
@@ -200,6 +200,37 @@ export default function Brand() {
         </div>
       </div>
 
+      <div className="card" style={{ marginTop: '1.5rem' }}>
+        <h2 style={{ margin: '0 0 0.85rem', fontSize: '1.2rem' }}>
+          Customer reviews ({brand.reviews?.length || 0})
+        </h2>
+        {brand.reviews?.length > 0 ? (
+          <div style={{ display: 'grid', gap: '0.75rem' }}>
+            {brand.reviews.map((r) => (
+              <div key={r.review_id} className="review-panel">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <strong>{r.reviewer_name}</strong>
+                  <span className="muted caption mono">{day(r.created_at)}</span>
+                </div>
+                {r.ordered_items?.length > 0 && (
+                  <div className="muted caption" style={{ marginTop: '0.15rem' }}>
+                    Ordered: {r.ordered_items.join(', ')}
+                  </div>
+                )}
+                <div style={{ marginTop: '0.25rem' }}>
+                  <Stars rating={r.rating} />
+                </div>
+                <p className="caption" style={{ margin: '0.35rem 0 0' }}>
+                  {r.comment || 'No written comment.'}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="muted caption" style={{ margin: 0 }}>No reviews yet.</p>
+        )}
+      </div>
+
       {detail && (
         <Modal title={detail.pname} onClose={() => setDetail(null)}>
           <div style={{ display: 'grid', gap: '0.85rem' }}>
@@ -225,6 +256,37 @@ export default function Brand() {
               </p>
             )}
             <p style={{ margin: 0 }}>{detail.description || 'No description provided.'}</p>
+            {(() => {
+              const prodReviews = (brand.reviews || []).filter((r) => r.product_ids?.includes(detail.pid));
+              return (
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.85rem', display: 'grid', gap: '0.6rem' }}>
+                  <strong className="caption">Order reviews ({prodReviews.length})</strong>
+                  {prodReviews.length > 0 ? (
+                    prodReviews.map((r) => (
+                      <div key={r.review_id} className="review-panel">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <strong>{r.reviewer_name}</strong>
+                          <span className="muted caption mono">{day(r.created_at)}</span>
+                        </div>
+                        {r.ordered_items?.length > 0 && (
+                          <div className="muted caption" style={{ marginTop: '0.15rem' }}>
+                            Ordered: {r.ordered_items.join(', ')}
+                          </div>
+                        )}
+                        <div style={{ marginTop: '0.2rem' }}>
+                          <Stars rating={r.rating} />
+                        </div>
+                        <p className="caption" style={{ margin: '0.3rem 0 0' }}>
+                          {r.comment || 'No written comment.'}
+                        </p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="muted caption" style={{ margin: 0 }}>No reviews for this product yet.</p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </Modal>
       )}

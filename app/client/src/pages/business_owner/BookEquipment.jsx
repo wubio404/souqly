@@ -10,7 +10,7 @@ import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { hm, methods, useLoad } from '../../util.js';
+import { day, hm, methods, useLoad } from '../../util.js';
 
 function dayKey(isoStr) {
   const d = new Date(isoStr);
@@ -159,7 +159,7 @@ export default function BookEquipment() {
               </div>
             )}
             <div style={{ marginTop: '0.65rem' }}>
-              <Stars rating={e.avg_rating} />
+              <Stars rating={e.avg_rating} count={e.reviews?.length} />
             </div>
             {e.description && <p style={{ marginTop: '0.85rem', marginBottom: 0 }}>{e.description}</p>}
           </div>
@@ -213,6 +213,32 @@ export default function BookEquipment() {
                 </p>
               </div>
             </div>
+          </div>
+
+          <div className="card" style={{ margin: 0 }}>
+            <h2 style={{ margin: '0 0 0.85rem', fontSize: '1.2rem' }}>
+              Machine reviews ({e.reviews?.length || 0})
+            </h2>
+            {e.reviews?.length > 0 ? (
+              <div style={{ display: 'grid', gap: '0.75rem' }}>
+                {e.reviews.map((r) => (
+                  <div key={r.review_id} className="review-panel">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <strong>{r.reviewer_name}</strong>
+                      <span className="muted caption mono">{day(r.created_at)}</span>
+                    </div>
+                    <div style={{ marginTop: '0.25rem' }}>
+                      <Stars rating={r.rating} />
+                    </div>
+                    <p className="caption" style={{ margin: '0.35rem 0 0' }}>
+                      {r.comment || 'No written comment.'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted caption" style={{ margin: 0 }}>No reviews yet.</p>
+            )}
           </div>
         </div>
 
