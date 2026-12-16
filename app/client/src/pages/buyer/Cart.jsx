@@ -5,6 +5,7 @@ import EntityImage from '../../components/EntityImage.jsx';
 import { AlertIcon, CartIcon, StoreIcon, TrashIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
+import PaymentModal from '../../components/PaymentModal.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import QtyStepper from '../../components/QtyStepper.jsx';
 import { toast } from '../../toast.js';
@@ -15,6 +16,7 @@ export default function Cart() {
   useTitle('Cart');
   const [items, setItems] = useState(cart.get());
   const [method, setMethod] = useState(methods[0][0]);
+  const [paying, setPaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -39,8 +41,7 @@ export default function Cart() {
   const totalCount = items.reduce((s, i) => s + i.qty, 0);
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
 
-  const placeOrder = async (e) => {
-    e.preventDefault();
+  const submitOrder = async () => {
     setError('');
     setBusy(true);
     try {
@@ -53,8 +54,23 @@ export default function Cart() {
       navigate('/orders');
     } catch (err) {
       setError(err.message);
+      throw err;
     } finally {
       setBusy(false);
+    }
+  };
+
+  const placeOrder = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (method !== 'cash') {
+      setPaying(true);
+      return;
+    }
+    try {
+      await submitOrder();
+    } catch {
+      // handled in submitOrder
     }
   };
 
@@ -143,10 +159,20 @@ export default function Cart() {
             )}
 
             <button type="submit" className="full-width" disabled={busy}>
-              {busy ? 'Placing order…' : 'Place order and pay'}
+              {busy ? 'Placing order…' : method === 'cash' ? 'Place order' : 'Continue to payment'}
             </button>
           </form>
         </div>
+      )}
+
+      {paying && (
+        <PaymentModal
+          method={method}
+          amount={total}
+          summary={`${totalCount} ${totalCount === 1 ? 'item' : 'items'}`}
+          onConfirm={submitOrder}
+          onClose={() => setPaying(false)}
+        />
       )}
     </section>
   );

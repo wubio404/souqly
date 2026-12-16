@@ -5,6 +5,7 @@ import EntityImage from '../../components/EntityImage.jsx';
 import { AlertIcon, ArrowLeftIcon, ClockIcon, MapPinIcon } from '../../components/Icons.jsx';
 import { Empty } from '../../components/Page.jsx';
 import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
+import PaymentModal from '../../components/PaymentModal.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
@@ -39,6 +40,7 @@ export default function BookEquipment() {
   const [fromIdx, setFromIdx] = useState(null);
   const [toIdx, setToIdx] = useState(null);
   const [method, setMethod] = useState(methods[0][0]);
+  const [paying, setPaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -97,13 +99,8 @@ export default function BookEquipment() {
     ? (new Date(slots[toIdx].end_time) - new Date(slots[fromIdx].start_time)) / 36e5
     : 0;
 
-  const book = async (ev) => {
-    ev.preventDefault();
+  const submitBooking = async () => {
     setFormError('');
-    if (fromIdx == null || toIdx == null) {
-      setFormError('Choose a start and an end slot.');
-      return;
-    }
     setBusy(true);
     try {
       await api.post('/bo/bookings', {
@@ -116,8 +113,27 @@ export default function BookEquipment() {
       navigate('/bo/bookings');
     } catch (err) {
       setFormError(err.message);
+      throw err;
     } finally {
       setBusy(false);
+    }
+  };
+
+  const book = async (ev) => {
+    ev.preventDefault();
+    setFormError('');
+    if (fromIdx == null || toIdx == null) {
+      setFormError('Choose a start and an end slot.');
+      return;
+    }
+    if (method !== 'cash') {
+      setPaying(true);
+      return;
+    }
+    try {
+      await submitBooking();
+    } catch {
+      // handled in submitBooking
     }
   };
 
@@ -326,12 +342,22 @@ export default function BookEquipment() {
               )}
 
               <button type="submit" className="full-width" disabled={busy || hours <= 0}>
-                {busy ? 'Booking…' : 'Book and pay'}
+                {busy ? 'Booking…' : method === 'cash' ? 'Book machine' : 'Continue to payment'}
               </button>
             </form>
           )}
         </div>
       </div>
+
+      {paying && (
+        <PaymentModal
+          method={method}
+          amount={hours * e.renting_price_per_hour}
+          summary={`${e.model} · ${hours} ${hours === 1 ? 'hour' : 'hours'}`}
+          onConfirm={submitBooking}
+          onClose={() => setPaying(false)}
+        />
+      )}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { AlertIcon, CloseIcon, PlusIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
+import PaymentModal from '../../components/PaymentModal.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
@@ -143,12 +144,22 @@ function Offers({ request, reload }) {
         </table>
       </div>
 
-      {accepting && (
+      {accepting && method === 'cash' && (
         <ConfirmDialog
           title="Accept offer"
           message={`Accept the offer from ${accepting.wname} for ${money(accepting.total_price)}?`}
           confirmLabel="Accept and pay"
           danger={false}
+          onConfirm={() => act(() => api.post(`/bo/offers/${accepting.offer_id}/accept`, { method }), done, 'Offer accepted')}
+          onClose={() => setAccepting(null)}
+        />
+      )}
+
+      {accepting && method !== 'cash' && (
+        <PaymentModal
+          method={method}
+          amount={accepting.total_price}
+          summary={`${accepting.model} · ${accepting.wname}`}
           onConfirm={() => act(() => api.post(`/bo/offers/${accepting.offer_id}/accept`, { method }), done, 'Offer accepted')}
           onClose={() => setAccepting(null)}
         />
