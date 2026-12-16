@@ -22,7 +22,7 @@ Each is a `rpt_*` SQL function in `database/reports/managerial.sql` and is drawn
 5. Renting price per hour min/max/avg per equipment type
 6. Average rating per review kind, plus review count
 7. Platform utilisation: booked slot hours ÷ published slot hours
-8. Complaints: open/resolved/dismissed counts and average resolution time
+8. Complaints: open/resolved/dismissed counts and average age of the open ones in days (the ER has no resolved-at time, so resolution time is not available)
 9. Offers: average offers per request, acceptance rate, average proposed price vs. max budget per hour
 
 ## Detailed reports (≥3, tables with GROUP BY and ORDER BY)

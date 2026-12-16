@@ -118,7 +118,7 @@ Returns an array of rows from the matching `rpt_*` function. Rows hold display c
 | equipment-prices | managerial | admin | type_name, equipment, min_rate, max_rate, avg_rate |
 | ratings | managerial | admin | kind, reviews, avg_rating |
 | utilisation | managerial | admin, workshop_owner | published_hours, booked_hours, utilisation_pct |
-| complaints | managerial | admin | open, resolved, dismissed, avg_resolution_days |
+| complaints | managerial | admin | open, resolved, dismissed, avg_open_days |
 | offers | managerial | admin | requests, offers, avg_offers_per_request, acceptance_rate_pct, avg_proposed_price, avg_max_budget |
 | top-storefronts | detailed | admin, business_owner | brand_name, owner_name, orders, units_sold, revenue, avg_rating |
 | equipment-performance | detailed | admin, workshop_owner | model, wname, type_name, bookings, hours_rented, revenue, avg_rating |

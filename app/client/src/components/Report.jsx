@@ -24,13 +24,7 @@ function formatValue(key, v) {
     }
   }
 
-  if (col.includes('price') || col.includes('revenue') || col.includes('total') || col.includes('amount')) {
-    if (!Number.isNaN(Number(v)) && v !== '') {
-      return <span className="mono">{money(v)}</span>;
-    }
-  }
-
-  if (col.endsWith('pct') || col.endsWith('rate')) {
+  if (col.endsWith('pct')) {
     const n = Number(v);
     if (!Number.isNaN(n) && v !== '') {
       return (
@@ -38,6 +32,12 @@ function formatValue(key, v) {
           {n.toLocaleString(undefined, { maximumFractionDigits: 2 })}%
         </span>
       );
+    }
+  }
+
+  if (/price|revenue|total|amount|budget|_order$|_value$|_rate$/.test(col)) {
+    if (!Number.isNaN(Number(v)) && v !== '') {
+      return <span className="mono">{money(v)}</span>;
     }
   }
 

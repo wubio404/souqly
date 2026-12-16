@@ -6,6 +6,7 @@ import { router as buyer } from './routes/buyer.js';
 import { router as bo } from './routes/bo.js';
 import { router as wo } from './routes/wo.js';
 import { router as catalog } from './routes/catalog.js';
+import { router as reports } from './routes/reports.js';
 import { errorHandler } from './middleware/error.js';
 
 import { router as uploads, uploadsDir } from './routes/uploads.js';
@@ -21,6 +22,7 @@ app.use('/api/buyer', buyer);
 app.use('/api/bo', bo);
 app.use('/api/wo', wo);
 app.use('/api/catalog', catalog);
+app.use('/api/reports', reports);
 app.use('/uploads', express.static(uploadsDir));
 app.use('/api/uploads', uploads);
 

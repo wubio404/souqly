@@ -32,7 +32,7 @@ Work top to bottom. Tick each box only after it runs end to end.
 
 ## M5 · Admin and reports
 - [ ] A3 user management UI, A4 complaints, A5 moderation
-- [ ] 9 managerial and 4 detailed reports (API and UI), role-scoped O10 and W12
+- [x] 9 managerial and 4 detailed reports (API and UI), role-scoped O10 and W12
 
 ## M6 · Data and delivery
 - [ ] `020_demo.sql`: ≥20 meaningful rows in every major table (Egyptian names, cities and brands)
