@@ -45,6 +45,13 @@ function optionalText(obj, key, max, errors, path = key) {
   return trimmed;
 }
 
+function readImageUrl(obj, errors, out) {
+  if (obj.image_url === undefined) return;
+  if (obj.image_url === null) return void (out.image_url = null);
+  const v = optionalText(obj, 'image_url', 500, errors);
+  if (v !== undefined) out.image_url = v || null;
+}
+
 function readPassword(obj, key, errors) {
   const v = obj[key];
   if (typeof v !== 'string') return errors.push(`${key}: Expected a string`), '';
@@ -347,6 +354,7 @@ export function validateWorkshop(raw) {
   if (open && close && close <= open) {
     errors.push('close_time: Closing time must be after opening time');
   }
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }
@@ -365,6 +373,7 @@ export function validateEquipment(raw) {
   };
   const description = optionalText(body, 'description', undefined, errors);
   if (description !== undefined) out.description = description;
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }
@@ -491,6 +500,8 @@ export function validateStorefront(raw) {
   const out = { brand_name: requiredText(body, 'brand_name', 80, errors) };
   const description = optionalText(body, 'description', undefined, errors);
   if (description !== undefined) out.description = description;
+
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }
@@ -510,6 +521,7 @@ export function validateProduct(raw) {
   if (body.weight !== undefined) out.weight = readNumber(body, 'weight', 0, 99999, true, errors);
   const description = optionalText(body, 'description', undefined, errors);
   if (description !== undefined) out.description = description;
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }

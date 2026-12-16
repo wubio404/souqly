@@ -34,7 +34,7 @@ const movableFrom = { shipped: ['pending', 'paid'], delivered: ['shipped'] };
 
 router.get('/storefronts', async (req, res) => {
   const { rows } = await query(
-    `SELECT s.store_id, s.brand_name, s.description, v.listed_products, v.available_products,
+    `SELECT s.store_id, s.brand_name, s.description,s.image_url, v.listed_products, v.available_products,
             v.out_of_stock_products, v.total_orders
      FROM storefronts s JOIN v_storefront_stats v ON v.store_id = s.store_id
      WHERE s.owner_id = $1
@@ -47,8 +47,8 @@ router.get('/storefronts', async (req, res) => {
 router.post('/storefronts', async (req, res) => {
   const b = validateStorefront(req.body);
   const { rows } = await query(
-    'INSERT INTO storefronts (owner_id, brand_name, description) VALUES ($1, $2, $3) RETURNING store_id',
-    [req.user.user_id, b.brand_name, b.description || null],
+    'INSERT INTO storefronts (owner_id, brand_name, description, image_url) VALUES ($1, $2, $3, $4) RETURNING store_id',
+    [req.user.user_id, b.brand_name, b.description || null, b.image_url ?? null],
   );
   res.status(201).json(rows[0]);
 });
@@ -56,8 +56,8 @@ router.post('/storefronts', async (req, res) => {
 router.put('/storefronts/:id', async (req, res) => {
   const b = validateStorefront(req.body);
   const { rowCount } = await query(
-    'UPDATE storefronts SET brand_name = $1, description = $2 WHERE store_id = $3 AND owner_id = $4',
-    [b.brand_name, b.description || null, Number(req.params.id), req.user.user_id],
+    'UPDATE storefronts SET brand_name = $1, description = $2, image_url = $3 WHERE store_id = $4 AND owner_id = $5',
+    [b.brand_name, b.description || null, b.image_url ?? null, Number(req.params.id), req.user.user_id],
   );
   if (!rowCount) throw new HttpError(404, 'Brand not found');
   res.status(204).end();
@@ -82,7 +82,7 @@ router.get('/storefronts/:id/products', async (req, res) => {
   const store = await query('SELECT brand_name FROM storefronts WHERE store_id = $1 AND owner_id = $2', [id, req.user.user_id]);
   if (!store.rows[0]) throw new HttpError(404, 'Brand not found');
   const { rows } = await query(
-    `SELECT pid, pname, type, weight, description, price, stock_qty, is_listed
+    `SELECT pid, pname, type, weight, description, price, stock_qty, is_listed, image_url
      FROM products WHERE store_id = $1 ORDER BY pname`,
     [id],
   );
@@ -93,9 +93,9 @@ router.get('/storefronts/:id/products', async (req, res) => {
 
 router.put('/products', async (req, res) => {
   const b = validateProduct(req.body);
-  const { rows } = await query('SELECT sp_upsert_product($1, $2, $3, $4, $5, $6, $7, $8, $9) AS pid', [
+  const { rows } = await query('SELECT sp_upsert_product($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS pid', [
     req.user.user_id, b.store_id,  b.pid ?? null,b.pname, b.type || null, b.weight ?? null,
-    b.description || null, b.price, b.stock_qty,
+    b.description || null, b.price, b.stock_qty,b.image_url ?? null,
   ]);
   res.json(rows[0]);
 });

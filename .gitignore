@@ -44,3 +44,10 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 ~$*
+
+
+
+
+
+app/server/uploads/*
+!app/server/uploads/.gitkeep

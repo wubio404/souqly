@@ -111,8 +111,8 @@ router.put('/workshops/:id', async (req, res) => {
   await query(
     `UPDATE workshops
      SET wname = $1, street = $2, city = $3, governorate = $4,
-         open_time = $5, close_time = $6, working_days = $7
-     WHERE workshop_id = $8 AND owner_id = $9`,
+         open_time = $5, close_time = $6, working_days = $7, image_url = $8
+     WHERE workshop_id = $9 AND owner_id = $10`,
     [
       b.wname,
       b.street,
@@ -121,6 +121,7 @@ router.put('/workshops/:id', async (req, res) => {
       b.open_time ?? prev.open_time,
       b.close_time ?? prev.close_time,
       b.working_days ?? prev.working_days,
+      b.image_url ?? null,
       id,
       req.user.user_id,
     ],
@@ -149,7 +150,8 @@ router.delete('/workshops/:id', async (req, res) => {
 router.get('/equipment', async (req, res) => {
   const { rows } = await query(
     `SELECT e.eid, e.workshop_id, w.wname, e.type_id, t.type_name, e.model, e.description, e.condition,
-            e.renting_price_per_hour, e.minimum_time_slot, e.operational_status, er.avg_rating
+            e.renting_price_per_hour, e.minimum_time_slot, e.operational_status, er.avg_rating,
+            COALESCE(e.image_url, t.default_image_url) AS image_url, e.image_url AS custom_image_url, t.default_image_url
      FROM equipment e
      JOIN workshops w       ON w.workshop_id = e.workshop_id
      JOIN equipment_types t ON t.type_id = e.type_id
@@ -189,11 +191,11 @@ router.post('/equipment', async (req, res) => {
   if (!ws.rows[0]) throw new HttpError(404, 'Workshop not found');
   const { rows } = await query(
     `INSERT INTO equipment (workshop_id, type_id, model, description, condition, renting_price_per_hour,
-                            minimum_time_slot, operational_status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     RETURNING eid`,
+                        minimum_time_slot, operational_status, image_url)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    RETURNING eid`,
     [b.workshop_id, b.type_id, b.model, b.description || null, b.condition, b.renting_price_per_hour,
-      b.minimum_time_slot, b.operational_status],
+      b.minimum_time_slot, b.operational_status, b.image_url ?? null],
   );
   res.status(201).json(rows[0]);
 });
@@ -201,14 +203,14 @@ router.post('/equipment', async (req, res) => {
 router.put('/equipment/:id', async (req, res) => {
   const b = validateEquipment(req.body);
   const { rowCount } = await query(
-    `UPDATE equipment
-     SET workshop_id = $1, type_id = $2, model = $3, description = $4, condition = $5,
-         renting_price_per_hour = $6, minimum_time_slot = $7, operational_status = $8
-     WHERE eid = $9 AND status = 'listed'
-       AND workshop_id IN (SELECT workshop_id FROM workshops WHERE owner_id = $10)
-       AND EXISTS (SELECT 1 FROM workshops WHERE workshop_id = $1 AND owner_id = $10)`,
-    [b.workshop_id, b.type_id, b.model, b.description || null, b.condition, b.renting_price_per_hour,
-      b.minimum_time_slot, b.operational_status, Number(req.params.id), req.user.user_id],
+      `UPDATE equipment
+       SET workshop_id = $1, type_id = $2, model = $3, description = $4, condition = $5,
+        renting_price_per_hour = $6, minimum_time_slot = $7, operational_status = $8, image_url = $9
+       WHERE eid = $10 AND status = 'listed'
+             AND workshop_id IN (SELECT workshop_id FROM workshops WHERE owner_id = $11)
+             AND EXISTS (SELECT 1 FROM workshops WHERE workshop_id = $1 AND owner_id = $11)`,
+      [b.workshop_id, b.type_id, b.model, b.description || null, b.condition, b.renting_price_per_hour,
+      b.minimum_time_slot, b.operational_status, b.image_url ?? null, Number(req.params.id), req.user.user_id],
   );
   if (!rowCount) throw new HttpError(404, 'Machine or workshop not found');
   res.status(204).end();
