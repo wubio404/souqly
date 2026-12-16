@@ -30,6 +30,7 @@ import WoEquipment from './pages/workshop_owner/Equipment.jsx';
 import Availability from './pages/workshop_owner/Availability.jsx';
 import WoBookings from './pages/workshop_owner/Bookings.jsx';
 import WoRequests from './pages/workshop_owner/Requests.jsx';
+import WoProfile from './pages/workshop_owner/Profile.jsx';
 import Users from './pages/admin/Users.jsx';
 import CreateAdmin from './pages/admin/CreateAdmin.jsx';
 import Complaints from './pages/admin/Complaints.jsx';
@@ -107,6 +108,7 @@ createRoot(document.getElementById('root')).render(
               <Route path="wo/availability" element={only(wo, <Availability />)} />
               <Route path="wo/bookings" element={only(wo, <WoBookings />)} />
               <Route path="wo/requests" element={only(wo, <WoRequests />)} />
+              <Route path="wo/profile" element={only(wo, <WoProfile />)} />
 
               <Route path="admin/users" element={only(admin, <Users />)} />
               <Route path="admin/admins/new" element={only(admin, <CreateAdmin />)} />

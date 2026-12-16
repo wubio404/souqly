@@ -104,6 +104,11 @@ function AccountMenu({ user, onLogout }) {
               Account &amp; Trust score
             </Link>
           )}
+          {user.user_type === 'workshop_owner' && (
+            <Link to="/wo/profile" role="menuitem" onClick={() => setOpen(false)}>
+              Account
+            </Link>
+          )}
           <Link to="/account/password" role="menuitem" onClick={() => setOpen(false)}>
             Change password
           </Link>

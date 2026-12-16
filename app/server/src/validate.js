@@ -53,6 +53,14 @@ const readAddress = (b) => ({ street: reqText(b, 'street'), city: reqText(b, 'ci
 
 export const validateAccount = (raw) => readAccount(obj(raw));
 
+export function validateUserProfile(raw) {
+  const b = obj(raw);
+  const out = { fname: reqText(b, 'fname'), lname: reqText(b, 'lname') };
+  const phone = optText(b, 'phone_number');
+  if (phone !== undefined) out.phone_number = phone;
+  return out;
+}
+
 export function validateSignup(raw) {
   const b = obj(raw);
   const out = readAccount(b);

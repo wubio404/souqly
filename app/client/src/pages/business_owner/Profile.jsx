@@ -1,38 +1,61 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { ShieldIcon } from '../../components/Icons.jsx';
+import { Field, Form } from '../../components/Form.jsx';
+import { CheckIcon, ShieldIcon } from '../../components/Icons.jsx';
 import { PageHead } from '../../components/Page.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
+import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { day, useLoad } from '../../util.js';
 
 export default function Profile() {
   useTitle('Account & Trust score');
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [profile, load] = useLoad('/bo/profile');
+  const [saved, setSaved] = useState(false);
   useRefreshOnFocus(load);
 
   const trustScore = profile?.trust_score ?? user?.trust_score ?? null;
+
+  const saveAccount = async (v) => {
+    setSaved(false);
+    await api.put('/auth/profile', {
+      fname: v.fname.trim(),
+      lname: v.lname.trim(),
+      phone_number: v.phone_number?.trim() || '',
+    });
+    setSaved(true);
+    toast.success('Account details saved');
+    refresh();
+  };
 
   return (
     <section className="centered-form-page">
       <PageHead title="Account & Trust score" />
 
+      {saved && (
+        <div className="alert-success" role="status">
+          <CheckIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>Account details saved.</span>
+        </div>
+      )}
+
       <div className="card" style={{ display: 'grid', gap: '1.15rem' }}>
-        <div style={{ display: 'grid', gap: '0.65rem' }}>
-          <div>
-            <span className="muted caption">Name</span>
-            <div><strong>{user.fname} {user.lname}</strong></div>
-          </div>
+        <div style={{ display: 'grid', gap: '0.75rem' }}>
           <div>
             <span className="muted caption">Email</span>
             <div className="num caption">{user.email}</div>
           </div>
-          <div>
-            <span className="muted caption">Phone number</span>
-            <div className="num caption">{user.phone_number || '—'}</div>
-          </div>
+          <Form submitLabel="Save changes" onSubmit={saveAccount}>
+            <div className="row">
+              <Field label="First name" name="fname" required defaultValue={user.fname} />
+              <Field label="Last name" name="lname" required defaultValue={user.lname} />
+            </div>
+            <Field label="Phone number" name="phone_number" type="tel" defaultValue={user.phone_number ?? ''} />
+          </Form>
         </div>
 
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem', display: 'grid', gap: '0.75rem' }}>

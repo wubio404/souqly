@@ -10,13 +10,18 @@ import { useLoad } from '../../util.js';
 
 export default function Profile() {
   useTitle('Account & Address');
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [p, load, error] = useLoad('/buyer/profile');
   const [done, setDone] = useState(false);
 
   const submit = async (v) => {
     setDone(false);
     const phone = v.phone_number?.trim();
+    await api.put('/auth/profile', {
+      fname: v.fname.trim(),
+      lname: v.lname.trim(),
+      ...(phone ? { phone_number: phone } : { phone_number: '' }),
+    });
     await api.put('/buyer/profile', {
       ...(phone ? { phone_number: phone } : {}),
       street: v.street.trim(),
@@ -26,6 +31,7 @@ export default function Profile() {
     setDone(true);
     toast.success('Account details saved');
     load();
+    refresh();
   };
 
   return (
@@ -47,28 +53,24 @@ export default function Profile() {
             </div>
           )}
           <div className="card">
-            <div
-              style={{
-                display: 'grid',
-                gap: '0.35rem',
-                paddingBottom: '1rem',
-                marginBottom: '1.1rem',
-                borderBottom: '1px solid var(--border)',
-              }}
-            >
-              <div>
-                <span className="muted caption">Name</span>
-                <div><strong>{p.fname} {p.lname}</strong></div>
+            {user?.email && (
+              <div
+                style={{
+                  paddingBottom: '1rem',
+                  marginBottom: '1.1rem',
+                  borderBottom: '1px solid var(--border)',
+                }}
+              >
+                <span className="muted caption">Email</span>
+                <div className="mono caption">{user.email}</div>
               </div>
-              {user?.email && (
-                <div>
-                  <span className="muted caption">Email</span>
-                  <div className="mono caption">{user.email}</div>
-                </div>
-              )}
-            </div>
+            )}
 
             <Form submitLabel="Save changes" onSubmit={submit}>
+              <div className="row">
+                <Field label="First name" name="fname" required defaultValue={p.fname} />
+                <Field label="Last name" name="lname" required defaultValue={p.lname} />
+              </div>
               <Field label="Phone number" name="phone_number" type="tel" defaultValue={p.phone_number ?? ''} />
               <Field label="Street" name="street" required defaultValue={p.street} />
               <div className="row">

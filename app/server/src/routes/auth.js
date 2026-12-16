@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { query, tx } from '../db.js';
 import { checkStatus, clearSession, requireAuth, setSession } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
-import { validateChangePassword, validateLogin, validateSignup } from '../validate.js';
+import { validateChangePassword, validateLogin, validateSignup, validateUserProfile } from '../validate.js';
 
 export async function insertUser(client, data, userType) {
   const hash = await bcrypt.hash(data.password, 10);
@@ -65,6 +65,15 @@ router.get('/me', requireAuth, async (req, res) => {
     return res.json({ ...req.user, trust_score: rows[0]?.trust_score ?? null });
   }
   res.json(req.user);
+});
+
+router.put('/profile', requireAuth, async (req, res) => {
+  const b = validateUserProfile(req.body);
+  await query(
+    'UPDATE users SET fname = $1, lname = $2, phone_number = $3 WHERE user_id = $4',
+    [b.fname, b.lname, b.phone_number || null, req.user.user_id],
+  );
+  res.status(204).end();
 });
 
 router.post('/change-password', requireAuth, async (req, res) => {
