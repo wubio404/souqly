@@ -6,6 +6,9 @@ import { insertUser } from './auth.js';
 import {
   validateAccount,
   validateComplaintDecision,
+  validateComplaintsQuery,
+  validateEquipmentListing,
+  validateProductListed,
   validateSearchQuery,
   validateUsersQuery,
   validateUserStatus,
@@ -51,10 +54,10 @@ router.patch('/users/:id/status', async (req, res) => {
   res.status(204).end();
 });
 
-////////////////////////////////// Complaints ///////////////////////////////////////
+// Complaints (A4) -------------------------------------------------------------
 
 router.get('/complaints', async (req, res) => {
-  const status = typeof req.query.status === 'string' ? req.query.status : '';
+  const { status } = validateComplaintsQuery(req.query);
   const { rows } = await query(
     `SELECT c.complaint_id, c.type, c.description, c.filed_at, c.status, c.action_taken, c.resolution_note,
             wu.fname || ' ' || wu.lname AS filed_by,
@@ -69,37 +72,32 @@ router.get('/complaints', async (req, res) => {
      JOIN users wu     ON wu.user_id = w.owner_id
      JOIN users bu     ON bu.user_id = b.business_owner_id
      LEFT JOIN users au ON au.user_id = c.admin_id
-     WHERE $1 = '' OR c.status = $1
+     WHERE c.status LIKE $1
      ORDER BY (c.status = 'open') DESC, c.filed_at DESC`,
-    [status],
+    [status || '%'],
   );
   res.json(rows);
 });
 
-// Resolving or dismissing, an unresolved complaint can also suspend the business owner.
+// Resolving (upheld) or dismissing; an upheld complaint can also suspend the business owner.
 router.patch('/complaints/:id', async (req, res) => {
   const b = validateComplaintDecision(req.body);
   await tx(async (c) => {
     const { rows } = await c.query(
-                                    `SELECT c.status, bk.business_owner_id
-                                    FROM complaints c JOIN bookings bk ON bk.booking_id = c.booking_id
-                                    WHERE c.complaint_id = $1
-                                    FOR UPDATE OF c`,
-                                    [Number(req.params.id)],
-                                  );
+      `SELECT c.status, bk.business_owner_id
+       FROM complaints c JOIN bookings bk ON bk.booking_id = c.booking_id
+       WHERE c.complaint_id = $1
+       FOR UPDATE OF c`,
+      [Number(req.params.id)],
+    );
     if (!rows[0]) throw new HttpError(404, 'Complaint not found');
     if (rows[0].status !== 'open') throw new HttpError(409, 'This complaint has already been handled');
-
     await c.query(
-                    'UPDATE complaints SET status = $1, admin_id = $2, action_taken = $3, resolution_note = $4 WHERE complaint_id = $5',
-                    [b.status, req.user.user_id, b.action_taken, b.resolution_note, Number(req.params.id)],
-                  );
-
-
-    // Never lift a ban or shorten an existing suspension.
-    //only edit suspension if a user get more suspension days than they originally had or account is active 
-    if (b.suspend_until)  
-    {
+      'UPDATE complaints SET status = $1, admin_id = $2, action_taken = $3, resolution_note = $4 WHERE complaint_id = $5',
+      [b.status, req.user.user_id, b.action_taken, b.resolution_note, Number(req.params.id)],
+    );
+    if (b.suspend_until) {
+      // Never lift a ban or shorten an existing suspension.
       await c.query(
         `UPDATE users SET account_status = 'suspended', suspended_until = $1
          WHERE user_id = $2
@@ -111,14 +109,13 @@ router.patch('/complaints/:id', async (req, res) => {
   res.status(204).end();
 });
 
-
-
-////////////////////////////////// Listing ///////////////////////////////////////
+// Listing moderation (A5) -----------------------------------------------------
 
 router.get('/products', async (req, res) => {
   const { q } = validateSearchQuery(req.query);
   const { rows } = await query(
-    `SELECT p.pid, p.pname, p.type, s.brand_name, u.fname || ' ' || u.lname AS owner_name, p.price, p.stock_qty, p.is_listed
+    `SELECT p.pid, p.pname, p.type, s.brand_name, u.fname || ' ' || u.lname AS owner_name,
+            p.price, p.stock_qty, p.is_listed
      FROM products p
      JOIN storefronts s ON s.store_id = p.store_id
      JOIN users u       ON u.user_id = s.owner_id
@@ -130,7 +127,8 @@ router.get('/products', async (req, res) => {
 });
 
 router.patch('/products/:id', async (req, res) => {
-  const { rowCount } = await query('UPDATE products SET is_listed = $1 WHERE pid = $2', [req.body.is_listed, Number(req.params.id)]);
+  const { is_listed } = validateProductListed(req.body);
+  const { rowCount } = await query('UPDATE products SET is_listed = $1 WHERE pid = $2', [is_listed, Number(req.params.id)]);
   if (!rowCount) throw new HttpError(404, 'Product not found');
   res.status(204).end();
 });
@@ -138,8 +136,7 @@ router.patch('/products/:id', async (req, res) => {
 router.get('/equipment', async (req, res) => {
   const { q } = validateSearchQuery(req.query);
   const { rows } = await query(
-    `SELECT e.eid, e.model, t.type_name, w.wname, w.city, 
-            u.fname || ' ' || u.lname AS owner_name, 
+    `SELECT e.eid, e.model, t.type_name, w.wname, w.city, u.fname || ' ' || u.lname AS owner_name,
             e.renting_price_per_hour, e.operational_status, e.status
      FROM equipment e
      JOIN equipment_types t ON t.type_id = e.type_id
@@ -154,7 +151,8 @@ router.get('/equipment', async (req, res) => {
 });
 
 router.patch('/equipment/:id', async (req, res) => {
-  const { rowCount } = await query('UPDATE equipment SET status = $1 WHERE eid = $2', [req.body.status, Number(req.params.id)]);
+  const { status } = validateEquipmentListing(req.body);
+  const { rowCount } = await query('UPDATE equipment SET status = $1 WHERE eid = $2', [status, Number(req.params.id)]);
   if (!rowCount) throw new HttpError(404, 'Equipment not found');
   res.status(204).end();
 });

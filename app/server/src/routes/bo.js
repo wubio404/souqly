@@ -9,6 +9,7 @@ import {
   validateBoRequest,
   validatePaymentMethod,
   validateProduct,
+  validateProductListed,
   validateRating,
   validateRecommendationsQuery,
   validateStorefront,
@@ -100,11 +101,11 @@ router.put('/products', async (req, res) => {
 });
 
 router.patch('/products/:id', async (req, res) => {
-  // const { is_listed } = validateProductListed(req.body);
+  const { is_listed } = validateProductListed(req.body);
   const { rowCount } = await query(
     `UPDATE products p SET is_listed = $1 FROM storefronts s
      WHERE p.pid = $2 AND s.store_id = p.store_id AND s.owner_id = $3`,
-    [req.body.is_listed, Number(req.params.id), req.user.user_id],
+    [is_listed, Number(req.params.id), req.user.user_id],
   );
   if (!rowCount) throw new HttpError(404, 'Product not found');
   res.status(204).end();

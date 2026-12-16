@@ -13,9 +13,9 @@ const METHODS = ['card', 'cash', 'wallet'];
 const ORDER_STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'];
 const BO_ORDER_UPDATES = ['shipped', 'delivered'];
 const REQUEST_PURPOSES = ['equipment', 'production'];
-// const COMPLAINT_STATUSES = ['open', 'resolved', 'dismissed'];
+const COMPLAINT_STATUSES = ['open', 'resolved', 'dismissed'];
 const COMPLAINT_DECISIONS = ['resolved', 'dismissed'];
-// const EQUIPMENT_LISTING = ['listed', 'removed'];
+const EQUIPMENT_LISTING = ['listed', 'removed'];
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -46,6 +46,13 @@ function optionalText(obj, key, max, errors, path = key) {
     return errors.push(`${path}: Must be at most ${max} characters`), undefined;
   }
   return trimmed;
+}
+
+function readImageUrl(obj, errors, out, path = 'image_url') {
+  if (obj.image_url === undefined) return;
+  if (obj.image_url === null) return void (out.image_url = null);
+  const v = optionalText(obj, 'image_url', 500, errors, path);
+  if (v !== undefined) out.image_url = v || null;
 }
 
 function readPassword(obj, key, errors) {
@@ -196,6 +203,7 @@ export function validateSignup(raw) {
           sf.description = body.storefront.description;
         }
       }
+      readImageUrl(body.storefront, errors, sf, 'storefront.image_url');
       out.storefront = sf;
     }
   } else {
@@ -213,6 +221,7 @@ export function validateSignup(raw) {
       if (open !== undefined) ws.open_time = open;
       if (close !== undefined) ws.close_time = close;
       if (days !== undefined) ws.working_days = days;
+      readImageUrl(w, errors, ws, 'workshop.image_url');
       out.workshop = ws;
     }
   }
@@ -350,6 +359,7 @@ export function validateWorkshop(raw) {
   if (open && close && close <= open) {
     errors.push('close_time: Closing time must be after opening time');
   }
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }
@@ -368,6 +378,7 @@ export function validateEquipment(raw) {
   };
   const description = optionalText(body, 'description', undefined, errors);
   if (description !== undefined) out.description = description;
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }
@@ -494,6 +505,7 @@ export function validateStorefront(raw) {
   const out = { brand_name: requiredText(body, 'brand_name', 80, errors) };
   const description = optionalText(body, 'description', undefined, errors);
   if (description !== undefined) out.description = description;
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }
@@ -513,17 +525,18 @@ export function validateProduct(raw) {
   if (body.weight !== undefined) out.weight = readNumber(body, 'weight', 0, 99999, true, errors);
   const description = optionalText(body, 'description', undefined, errors);
   if (description !== undefined) out.description = description;
+  readImageUrl(body, errors, out);
   failIfErrors(errors);
   return out;
 }
 
-// export function validateProductListed(raw) {
-//   const body = readObject(raw);
-//   const errors = [];
-//   if (typeof body.is_listed !== 'boolean') errors.push('is_listed: Expected a boolean');
-//   failIfErrors(errors);
-//   return { is_listed: body.is_listed };
-// }
+export function validateProductListed(raw) {
+  const body = readObject(raw);
+  const errors = [];
+  if (typeof body.is_listed !== 'boolean') errors.push('is_listed: Expected a boolean');
+  failIfErrors(errors);
+  return { is_listed: body.is_listed };
+}
 
 export function validateBoOrdersQuery(raw) {
   const query = isObject(raw) ? raw : {};
@@ -626,14 +639,14 @@ export function validatePaymentMethod(raw) {
   return { method };
 }
 
-// export function validateComplaintsQuery(raw) {
-//   const query = isObject(raw) ? raw : {};
-//   const errors = [];
-//   let status = '';
-//   if (query.status !== undefined && query.status !== '') status = readEnum(query, 'status', COMPLAINT_STATUSES, errors);
-//   failIfErrors(errors);
-//   return { status };
-// }
+export function validateComplaintsQuery(raw) {
+  const query = isObject(raw) ? raw : {};
+  const errors = [];
+  let status = '';
+  if (query.status !== undefined && query.status !== '') status = readEnum(query, 'status', COMPLAINT_STATUSES, errors);
+  failIfErrors(errors);
+  return { status };
+}
 
 export function validateComplaintDecision(raw) {
   const body = readObject(raw);
@@ -663,10 +676,10 @@ export function validateSearchQuery(raw) {
   return { q };
 }
 
-// export function validateEquipmentListing(raw) {
-//   const body = readObject(raw);
-//   const errors = [];
-//   const status = readEnum(body, 'status', EQUIPMENT_LISTING, errors);
-//   failIfErrors(errors);
-//   return { status };
-// }
+export function validateEquipmentListing(raw) {
+  const body = readObject(raw);
+  const errors = [];
+  const status = readEnum(body, 'status', EQUIPMENT_LISTING, errors);
+  failIfErrors(errors);
+  return { status };
+}
