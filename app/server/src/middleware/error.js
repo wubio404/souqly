@@ -6,7 +6,7 @@ export class HttpError extends Error {
   }
 }
 
-const pgStatus = { '23505': 409, '23503': 400, '23514': 400, P0001: 400 };
+const pgStatus = { '23505': 409, '23503': 400, '23514': 400, '23502': 400, '22P02': 400, '22001': 400, P0001: 400 };
 
 export function errorHandler(err, req, res, next) {
   if (err.type === 'entity.parse.failed')

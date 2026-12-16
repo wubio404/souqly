@@ -87,7 +87,7 @@ router.patch('/complaints/:id', async (req, res) => {
       `SELECT c.status, bk.business_owner_id
        FROM complaints c JOIN bookings bk ON bk.booking_id = c.booking_id
        WHERE c.complaint_id = $1
-       FOR UPDATE OF c`,
+       -- FOR UPDATE OF c`,
       [Number(req.params.id)],
     );
     if (!rows[0]) throw new HttpError(404, 'Complaint not found');

@@ -66,7 +66,10 @@ router.put('/storefronts/:id', async (req, res) => {
 router.delete('/storefronts/:id', async (req, res) => {
   const id = Number(req.params.id);
   await tx(async (c) => {
-    const { rows } = await c.query('SELECT store_id FROM storefronts WHERE owner_id = $1 FOR UPDATE', [req.user.user_id]);
+    const { rows } = await c.query(
+      'SELECT store_id FROM storefronts WHERE owner_id = $1 /* FOR UPDATE */',
+      [req.user.user_id],
+    );
     if (!rows.some((r) => r.store_id === id)) throw new HttpError(404, 'Brand not found');
     if (rows.length === 1) throw new HttpError(400, 'You must keep at least one brand');
     const used = await c.query(
@@ -188,7 +191,7 @@ router.post('/bookings/:id/cancel', async (req, res) => {
   const id = Number(req.params.id);
   await tx(async (c) => {
     const { rows } = await c.query(
-      'SELECT status FROM bookings WHERE booking_id = $1 AND business_owner_id = $2 FOR UPDATE', [id, req.user.user_id]);
+      'SELECT status FROM bookings WHERE booking_id = $1 AND business_owner_id = $2 /* FOR UPDATE */', [id, req.user.user_id]);
     if (!rows[0]) throw new HttpError(404, 'Booking not found');
     if (!['pending', 'accepted'].includes(rows[0].status)) throw new HttpError(400, `A ${rows[0].status} booking cannot be cancelled`);
     await c.query(`UPDATE bookings SET status = 'cancelled' WHERE booking_id = $1`, [id]);
@@ -239,7 +242,7 @@ router.get('/requests', async (req, res) => {
     `SELECT r.request_id, r.request_purpose, t.type_name, c.operation || ' · ' || c.material AS capability,
             r.equipment_name, r.quantity, r.unit, r.max_budget_per_hour, r.desired_start, r.desired_end,
             r.status, r.created_at,
-            COUNT(o.offer_id) FILTER (WHERE o.status = 'pending') AS pending_offers,
+            (SELECT COUNT(*) FROM offers o2 WHERE o2.request_id = r.request_id AND o2.status = 'pending') AS pending_offers,
             COUNT(o.offer_id) AS total_offers
      FROM requests r
      LEFT JOIN equipment_types t ON t.type_id = r.type_id
@@ -257,7 +260,7 @@ router.post('/requests/:id/close', async (req, res) => {
   const id = Number(req.params.id);
   await tx(async (c) => {
     const { rows } = await c.query(
-      'SELECT status FROM requests WHERE request_id = $1 AND business_owner_id = $2 FOR UPDATE', [id, req.user.user_id]);
+      'SELECT status FROM requests WHERE request_id = $1 AND business_owner_id = $2 /* FOR UPDATE */', [id, req.user.user_id]);
     if (!rows[0]) throw new HttpError(404, 'Request not found');
     if (rows[0].status !== 'open') throw new HttpError(400, 'Only open requests can be closed');
     await c.query(`UPDATE requests SET status = 'closed' WHERE request_id = $1`, [id]);
