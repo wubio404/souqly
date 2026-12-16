@@ -61,7 +61,12 @@ router.get('/orders', async (req, res) => {
 
                                 (SELECT SUM(oi.qty)
                                 FROM order_items oi
-                                WHERE oi.order_id = o.order_id) AS item_count
+                                WHERE oi.order_id = o.order_id) AS item_count,
+                                
+                                EXISTS (
+                                          SELECT 1 FROM reviews r
+                                          WHERE r.order_id = o.order_id AND r.kind = 'product'
+                                        ) AS rated
 
                                 FROM v_orders o
                                 WHERE o.buyer_id = $1

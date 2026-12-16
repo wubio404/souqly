@@ -22,6 +22,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), in
 
 export function Modal({ title, onClose, className = '', children }) {
   const boxRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const prev = document.activeElement;
@@ -34,7 +36,7 @@ export function Modal({ title, onClose, className = '', children }) {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && box) {
@@ -57,7 +59,7 @@ export function Modal({ title, onClose, className = '', children }) {
       document.removeEventListener('keydown', onKeyDown);
       if (prev && typeof prev.focus === 'function') prev.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return createPortal(
     <div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>

@@ -95,10 +95,6 @@ export default function PaymentModal({ amount, summary, onConfirm, onClose }) {
           </label>
         </div>
 
-        <p className="muted caption" style={{ margin: 0 }}>
-          Demo checkout — card details are for demonstration only and are not stored or charged.
-        </p>
-
         {error && (
           <div className="alert-error" role="alert" style={{ marginBottom: 0 }}>
             <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />

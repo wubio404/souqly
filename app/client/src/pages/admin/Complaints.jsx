@@ -39,6 +39,22 @@ export default function Complaints() {
   const [rawList, load, error, errorStatus] = useLoad('/admin/complaints');
   useRefreshOnFocus(load);
   const [deciding, setDeciding] = useState(null);
+  const [decisionStatus, setDecisionStatus] = useState('resolved');
+  const [suspendDays, setSuspendDays] = useState('0');
+
+  const openDecision = (c) => {
+    setDecisionStatus('resolved');
+    setSuspendDays('0');
+    setDeciding(c);
+  };
+
+  const handleDecisionChange = (e) => {
+    const next = e.target.value;
+    setDecisionStatus(next);
+    if (next === 'dismissed') setSuspendDays('0');
+  };
+
+  const isDismissed = decisionStatus === 'dismissed';
 
   const ordered = useMemo(
     () => (Array.isArray(rawList) ? sortComplaints(rawList) : null),
@@ -119,7 +135,7 @@ export default function Complaints() {
           <div className="order-card-foot">
             {c.status === 'open' || c.status === 'pending' ? (
               <div style={{ marginLeft: 'auto' }}>
-                <button type="button" className="small" onClick={() => setDeciding(c)}>
+                <button type="button" className="small" onClick={() => openDecision(c)}>
                   Decide
                 </button>
               </div>
@@ -144,6 +160,8 @@ export default function Complaints() {
               <Field
                 label="Decision"
                 name="status"
+                value={decisionStatus}
+                onChange={handleDecisionChange}
                 options={[['resolved', 'Uphold complaint'], ['dismissed', 'Dismiss']]}
               />
               <Field
@@ -151,7 +169,13 @@ export default function Complaints() {
                 name="suspend_days"
                 type="number"
                 min="0"
-                defaultValue="0"
+                className={isDismissed ? 'field-muted' : ''}
+                value={isDismissed ? '0' : suspendDays}
+                onChange={(e) => {
+                  if (!isDismissed) setSuspendDays(e.target.value);
+                }}
+                readOnly={isDismissed}
+                aria-disabled={isDismissed}
               />
             </div>
             <Field label="Action taken" name="action_taken" />

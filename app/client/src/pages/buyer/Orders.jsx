@@ -35,7 +35,7 @@ function sortBuyerOrders(list) {
   });
 }
 
-function OrderDetail({ id, reload }) {
+function OrderDetail({ id, onRated }) {
   const [o, load] = useLoad(`/buyer/orders/${id}`);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
@@ -43,7 +43,12 @@ function OrderDetail({ id, reload }) {
 
   const done = () => {
     load();
-    reload();
+    onRated(id);
+  };
+
+  const cancelDone = () => {
+    load();
+    onRated();
   };
 
   return (
@@ -115,7 +120,7 @@ function OrderDetail({ id, reload }) {
           title="Cancel order"
           message="Cancel this order? Your payment will be refunded."
           confirmLabel="Cancel order"
-          onConfirm={() => act(() => api.post(`/buyer/orders/${id}/cancel`), done, 'Order cancelled')}
+          onConfirm={() => act(() => api.post(`/buyer/orders/${id}/cancel`), cancelDone, 'Order cancelled')}
           onClose={() => setConfirmCancel(false)}
         />
       )}
@@ -123,7 +128,7 @@ function OrderDetail({ id, reload }) {
   );
 }
 
-function OrderCard({ o, reload }) {
+function OrderCard({ o, onRated }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -137,8 +142,10 @@ function OrderCard({ o, reload }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <PriceTag value={o.total_price} />
-          {o.status === 'delivered' && !o.rated && (
-            <span className="badge pending">Needs rating</span>
+          {o.status === 'delivered' && (
+            <span className={`badge ${o.rated ? 'active' : 'pending'}`}>
+              {o.rated ? 'Rated' : 'Not Rated'}
+            </span>
           )}
           <span className={`badge ${o.status}`}>{o.status}</span>
           <button
@@ -153,7 +160,7 @@ function OrderCard({ o, reload }) {
       </div>
       {open && (
         <div className="order-card-body">
-          <OrderDetail id={o.order_id} reload={reload} />
+          <OrderDetail id={o.order_id} onRated={onRated} />
         </div>
       )}
     </article>
@@ -165,8 +172,20 @@ export default function Orders() {
   const [orders, load, error] = useLoad('/buyer/orders');
   useRefreshOnFocus(load);
   const [tab, setTab] = useState('all');
+  const [ratedIds, setRatedIds] = useState(() => new Set());
 
-  const ordered = useMemo(() => (orders ? sortBuyerOrders(orders) : null), [orders]);
+  const handleRated = (ratedId) => {
+    if (ratedId != null) {
+      setRatedIds((prev) => new Set(prev).add(ratedId));
+    }
+    load();
+  };
+
+  const ordered = useMemo(() => {
+    if (!orders) return null;
+    const withRated = orders.map((o) => (ratedIds.has(o.order_id) ? { ...o, rated: true } : o));
+    return sortBuyerOrders(withRated);
+  }, [orders, ratedIds]);
 
   const inTab = (key) => {
     if (!ordered) return [];
@@ -202,7 +221,7 @@ export default function Orders() {
         </div>
       )}
 
-      {shown.map((o) => <OrderCard key={o.order_id} o={o} reload={load} />)}
+      {shown.map((o) => <OrderCard key={o.order_id} o={o} onRated={handleRated} />)}
 
       {ordered && !shown.length && (
         <Empty

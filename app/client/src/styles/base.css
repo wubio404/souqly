@@ -341,6 +341,25 @@ textarea[aria-invalid='true'] {
   border-color: var(--danger);
 }
 
+input[readonly],
+textarea[readonly] {
+  background: var(--surface-2);
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+input[readonly]:focus,
+textarea[readonly]:focus {
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.field-muted .field-label {
+  color: var(--muted);
+}
+
 .form {
   display: grid;
   gap: 1rem;
