@@ -47,7 +47,7 @@ export default function Profile() {
             <Field label="First name" name="fname" required defaultValue={user.fname} />
             <Field label="Last name" name="lname" required defaultValue={user.lname} />
           </div>
-          <Field label="Phone number" name="phone_number" type="tel" defaultValue={user.phone_number ?? ''} />
+          <Field label="Phone number (optional)" name="phone_number" type="tel" defaultValue={user.phone_number ?? ''} />
         </Form>
 
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.35rem', borderTop: '1px solid var(--border)' }}>

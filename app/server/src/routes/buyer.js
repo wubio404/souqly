@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query, tx } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
+import { ownReviewRoutes } from './reviews.js';
 import { validateBuyerOrder, validateBuyerProfile, validateRating } from '../validate.js';
 
 export const router = Router();
@@ -123,11 +124,16 @@ router.post('/orders/:id/cancel', async (req, res) => {
 router.post('/orders/:id/review', async (req, res) => {
   const id = Number(req.params.id);
   const b = validateRating(req.body);
+  const order = await query('SELECT status FROM product_orders WHERE order_id = $1 AND buyer_id = $2', [id, req.user.user_id]);
+  if (!order.rows[0]) throw new HttpError(404, 'Order not found');
+  if (order.rows[0].status !== 'delivered') throw new HttpError(400, 'You can rate an order only after it is delivered');
   const ins = await query(
-                            `INSERT INTO reviews (kind, reviewer_id, order_id, rating, comment) VALUES ('product', $1, $2, $3, $4)
-                            ON CONFLICT DO NOTHING RETURNING review_id`,
-                            [req.user.user_id, id, b.rating, b.comment || null],
-                          );
+    `INSERT INTO reviews (kind, reviewer_id, order_id, rating, comment) VALUES ('product', $1, $2, $3, $4)
+     ON CONFLICT DO NOTHING RETURNING review_id`,
+    [req.user.user_id, id, b.rating, b.comment || null],
+  );
   if (!ins.rows[0]) throw new HttpError(409, 'You already rated this order');
   res.status(201).json(ins.rows[0]);
 });
+
+ownReviewRoutes(router, '/orders/:id/review', 'product', 'order_id');

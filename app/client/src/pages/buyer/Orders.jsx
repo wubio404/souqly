@@ -112,6 +112,7 @@ function OrderDetail({ id, onRated }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <Stars rating={o.review.rating} />
           {o.review.comment && <span className="muted caption">{o.review.comment}</span>}
+          <RateForm path={`/buyer/orders/${id}/review`} existing={o.review} onDone={done} />
         </div>
       )}
 

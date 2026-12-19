@@ -7,10 +7,11 @@ import { Modal } from './Page.jsx';
 
 const labels = ['', 'Bad', 'Poor', 'Okay', 'Good', 'Excellent'];
 
-export default function RateForm({ path, label = 'Rate', onDone }) {
+// With `existing` ({rating, comment}) it edits or deletes that rating instead of adding one.
+export default function RateForm({ path, label = 'Rate', onDone, existing }) {
   const [open, setOpen] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
+  const [rating, setRating] = useState(existing?.rating ?? 5);
+  const [comment, setComment] = useState(existing?.comment ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const starRefs = useRef([]);
@@ -27,14 +28,33 @@ export default function RateForm({ path, label = 'Rate', onDone }) {
     setBusy(true);
     try {
       const cleanComment = comment.trim();
-      await api.post(path, { rating, ...(cleanComment ? { comment: cleanComment } : {}) });
-      toast.success('Rating submitted');
+      const body = { rating, ...(cleanComment ? { comment: cleanComment } : {}) };
+      if (existing) await api.put(path, body);
+      else await api.post(path, body);
+      toast.success(existing ? 'Rating updated' : 'Rating submitted');
       setOpen(false);
-      setComment('');
-      setRating(5);
+      if (!existing) {
+        setComment('');
+        setRating(5);
+      }
       onDone?.();
     } catch (err) {
       setError(err.message || 'Failed to submit rating');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      await api.del(path);
+      toast.success('Rating deleted');
+      setOpen(false);
+      onDone?.();
+    } catch (err) {
+      setError(err.message || 'Failed to delete rating');
     } finally {
       setBusy(false);
     }
@@ -58,13 +78,15 @@ export default function RateForm({ path, label = 'Rate', onDone }) {
         className="secondary small"
         onClick={() => {
           setError('');
+          setRating(existing?.rating ?? 5);
+          setComment(existing?.comment ?? '');
           setOpen(true);
         }}
       >
-        <StarIcon size={14} filled className="star-on" /> {label}
+        <StarIcon size={14} filled className="star-on" /> {existing ? 'Edit rating' : label}
       </button>
       {open && (
-        <Modal title={label} className="rate-modal-box" onClose={close}>
+        <Modal title={existing ? 'Edit rating' : label} className="rate-modal-box" onClose={close}>
           <form className="form" onSubmit={submit}>
             <div className="field">
               <span className="field-label">Rating</span>
@@ -91,7 +113,7 @@ export default function RateForm({ path, label = 'Rate', onDone }) {
               </div>
             </div>
             <Field
-              label="Comment"
+              label="Comment (optional)"
               name="comment"
               textarea
               placeholder="Share your experience (optional)"
@@ -105,11 +127,16 @@ export default function RateForm({ path, label = 'Rate', onDone }) {
               </div>
             )}
             <div className="actions">
+              {existing && (
+                <button type="button" className="danger-outline" onClick={remove} disabled={busy} style={{ marginRight: 'auto' }}>
+                  Delete rating
+                </button>
+              )}
               <button type="button" className="secondary" onClick={close} disabled={busy}>
                 Cancel
               </button>
               <button type="submit" disabled={busy}>
-                {busy ? 'Please wait…' : 'Submit rating'}
+                {busy ? 'Please wait…' : existing ? 'Save rating' : 'Submit rating'}
               </button>
             </div>
           </form>

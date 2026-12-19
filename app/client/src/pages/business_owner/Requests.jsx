@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
-import { AlertIcon, CloseIcon, PlusIcon } from '../../components/Icons.jsx';
-import { Empty, PageHead } from '../../components/Page.jsx';
+import { Field, Form } from '../../components/Form.jsx';
+import { AlertIcon, CloseIcon, EditIcon, PlusIcon } from '../../components/Icons.jsx';
+import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
 import PaymentModal from '../../components/PaymentModal.jsx';
 import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
-import { act, methods, money, useLoad, when } from '../../util.js';
+import { toast } from '../../toast.js';
+import { act, iso, local, methods, money, num, useLoad, when } from '../../util.js';
 import NewRequest from './NewRequest.jsx';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -168,7 +170,66 @@ function Offers({ request, reload }) {
   );
 }
 
+function EditRequest({ r, onClose, onSaved }) {
+  const production = r.request_purpose === 'production';
+  const [types] = useLoad(production ? null : '/catalog/equipment-types');
+  const [caps] = useLoad(production ? '/catalog/capabilities' : null);
+
+  const save = async (v) => {
+    const text = (k) => v[k]?.trim() || undefined;
+    const budget = num(v.max_budget_per_hour);
+    await api.put(`/bo/requests/${r.request_id}`, {
+      request_purpose: r.request_purpose,
+      ...(production
+        ? { capability_id: Number(v.capability_id), quantity: Number(v.quantity) }
+        : { type_id: Number(v.type_id), ...(num(v.quantity) != null ? { quantity: num(v.quantity) } : {}) }),
+      ...(text('equipment_name') ? { equipment_name: text('equipment_name') } : {}),
+      ...(text('unit') ? { unit: text('unit') } : {}),
+      ...(text('description') ? { description: text('description') } : {}),
+      ...(budget != null ? { max_budget_per_hour: budget } : {}),
+      desired_start: iso(v.desired_start),
+      desired_end: iso(v.desired_end),
+    });
+    toast.success('Request updated');
+    onSaved();
+  };
+
+  return (
+    <Modal title="Edit request" onClose={onClose}>
+      <Form submitLabel="Save changes" onSubmit={save}>
+        {production ? (
+          <>
+            <Field label="Job" name="capability_id" required defaultValue={r.capability_id}
+              options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? [[r.capability_id, r.capability]]} key={caps ? 'c' : 'c0'} />
+            <div className="row">
+              <Field label="Quantity to produce" name="quantity" type="number" min="1" step="1" required defaultValue={r.quantity} />
+              <Field label="Unit (optional)" name="unit" maxLength={20} defaultValue={r.unit ?? ''} />
+            </div>
+          </>
+        ) : (
+          <>
+            <Field label="Machine type" name="type_id" required defaultValue={r.type_id}
+              options={types?.map((t) => [t.type_id, t.type_name]) ?? [[r.type_id, r.type_name]]} key={types ? 't' : 't0'} />
+            <Field label="Machine name or model (optional)" name="equipment_name" maxLength={100} defaultValue={r.equipment_name ?? ''} />
+            <div className="row">
+              <Field label="Quantity (optional)" name="quantity" type="number" min="1" step="1" defaultValue={r.quantity ?? ''} />
+              <Field label="Unit (optional)" name="unit" maxLength={20} defaultValue={r.unit ?? ''} />
+            </div>
+          </>
+        )}
+        <div className="row">
+          <Field label="From" name="desired_start" type="datetime-local" required defaultValue={local(r.desired_start)} />
+          <Field label="Until" name="desired_end" type="datetime-local" required defaultValue={local(r.desired_end)} />
+        </div>
+        <Field label="Max budget per hour (EGP, optional)" name="max_budget_per_hour" type="number" min="0.01" step="0.01" defaultValue={r.max_budget_per_hour ?? ''} />
+        <Field label="Description (optional)" name="description" textarea defaultValue={r.description ?? ''} />
+      </Form>
+    </Modal>
+  );
+}
+
 function Request({ r, reload }) {
+  const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const title = r.request_purpose === 'production'
@@ -188,11 +249,17 @@ function Request({ r, reload }) {
       {open && <Offers request={r} reload={reload} />}
       {r.status === 'open' && (
         <div style={{ marginTop: '0.85rem' }}>
-          <button type="button" className="secondary small" onClick={() => setConfirmClose(true)}>
-            Close request
-          </button>
+          <div className="row-actions">
+            <button type="button" className="secondary small" onClick={() => setEditing(true)}>
+              <EditIcon size={14} /> Edit request
+            </button>
+            <button type="button" className="secondary small" onClick={() => setConfirmClose(true)}>
+              Close request
+            </button>
+          </div>
         </div>
       )}
+      {editing && <EditRequest r={r} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}
       {confirmClose && (
         <ConfirmDialog
           title="Close request"

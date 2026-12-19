@@ -140,7 +140,9 @@ export default function Bookings() {
                         {b.status === 'completed' && !b.reviewed && (
                           <RateForm path={`/bo/bookings/${b.booking_id}/review`} label="Rate Machine" onDone={load} />
                         )}
-                        {b.reviewed && <span className="badge active">Rated</span>}
+                        {b.reviewed && (
+                          <RateForm path={`/bo/bookings/${b.booking_id}/review`} existing={{ rating: b.my_rating, comment: b.my_comment }} onDone={load} />
+                        )}
                       </div>
                     </td>
                   </tr>

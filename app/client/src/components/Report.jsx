@@ -3,8 +3,12 @@ import useRefreshOnFocus from '../hooks/useRefreshOnFocus.js';
 import { day, money, useLoad } from '../util.js';
 import { AlertIcon, ChevronIcon, StarIcon } from './Icons.jsx';
 
+const NAMES = {
+  pname: 'Product', wname: 'Workshop', model: 'Machine', type_name: 'Machine type', brand_name: 'Brand',
+  owner_name: 'Owner', user_type: 'Role', utilisation_pct: 'Utilisation %', acceptance_rate_pct: 'Acceptance rate %',
+};
 const label = (key) =>
-  key
+  (NAMES[key] ?? key)
     .replaceAll('_', ' ')
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 

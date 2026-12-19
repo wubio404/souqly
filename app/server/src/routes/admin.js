@@ -5,6 +5,8 @@ import { HttpError } from '../middleware/error.js';
 import { insertUser } from './auth.js';
 import {
   validateAccount,
+  validateCapability,
+  validateEquipmentType,
   validateComplaintDecision,
   validateComplaintsQuery,
   validateEquipmentListing,
@@ -154,5 +156,77 @@ router.patch('/equipment/:id', async (req, res) => {
   const { status } = validateEquipmentListing(req.body);
   const { rowCount } = await query('UPDATE equipment SET status = $1 WHERE eid = $2', [status, Number(req.params.id)]);
   if (!rowCount) throw new HttpError(404, 'Equipment not found');
+  res.status(204).end();
+});
+
+// Reference data: machine types and jobs (capabilities) ------------------------
+
+const unique = (msg) => (e) => { throw e.code === '23505' ? new HttpError(409, msg) : e; };
+
+router.get('/equipment-types', async (req, res) => {
+  const { rows } = await query(
+    `SELECT t.type_id, t.type_name, t.default_image_url,
+            (SELECT COUNT(*)::int FROM equipment e WHERE e.type_id = t.type_id AND e.status = 'listed') AS machines,
+            (SELECT COUNT(*)::int FROM equipment e WHERE e.type_id = t.type_id) +
+            (SELECT COUNT(*)::int FROM requests r WHERE r.type_id = t.type_id) AS uses
+     FROM equipment_types t ORDER BY t.type_name`,
+  );
+  res.json(rows);
+});
+
+router.post('/equipment-types', async (req, res) => {
+  const b = validateEquipmentType(req.body);
+  const { rows } = await query('INSERT INTO equipment_types (type_name, default_image_url) VALUES ($1, $2) RETURNING type_id',
+    [b.type_name, b.default_image_url]).catch(unique('This machine type already exists'));
+  res.status(201).json(rows[0]);
+});
+
+router.put('/equipment-types/:id', async (req, res) => {
+  const b = validateEquipmentType(req.body);
+  const { rowCount } = await query('UPDATE equipment_types SET type_name = $1, default_image_url = $2 WHERE type_id = $3',
+    [b.type_name, b.default_image_url, Number(req.params.id)]).catch(unique('This machine type already exists'));
+  if (!rowCount) throw new HttpError(404, 'Machine type not found');
+  res.status(204).end();
+});
+
+router.delete('/equipment-types/:id', async (req, res) => {
+  const { rowCount } = await query('DELETE FROM equipment_types WHERE type_id = $1', [Number(req.params.id)]).catch((e) => {
+    throw e.code === '23503' ? new HttpError(400, 'Machines or requests still use this type. Rename it instead.') : e;
+  });
+  if (!rowCount) throw new HttpError(404, 'Machine type not found');
+  res.status(204).end();
+});
+
+router.get('/capabilities', async (req, res) => {
+  const { rows } = await query(
+    `SELECT c.capability_id, c.operation, c.material,
+            (SELECT COUNT(*)::int FROM equipment_capabilities ec WHERE ec.capability_id = c.capability_id) AS machines,
+            (SELECT COUNT(*)::int FROM equipment_capabilities ec WHERE ec.capability_id = c.capability_id) +
+            (SELECT COUNT(*)::int FROM requests r WHERE r.capability_id = c.capability_id) AS uses
+     FROM capabilities c ORDER BY c.operation, c.material`,
+  );
+  res.json(rows);
+});
+
+router.post('/capabilities', async (req, res) => {
+  const b = validateCapability(req.body);
+  const { rows } = await query('INSERT INTO capabilities (operation, material) VALUES ($1, $2) RETURNING capability_id',
+    [b.operation, b.material]).catch(unique('This job already exists'));
+  res.status(201).json(rows[0]);
+});
+
+router.put('/capabilities/:id', async (req, res) => {
+  const b = validateCapability(req.body);
+  const { rowCount } = await query('UPDATE capabilities SET operation = $1, material = $2 WHERE capability_id = $3',
+    [b.operation, b.material, Number(req.params.id)]).catch(unique('This job already exists'));
+  if (!rowCount) throw new HttpError(404, 'Job not found');
+  res.status(204).end();
+});
+
+router.delete('/capabilities/:id', async (req, res) => {
+  const { rowCount } = await query('DELETE FROM capabilities WHERE capability_id = $1', [Number(req.params.id)]).catch((e) => {
+    throw e.code === '23503' ? new HttpError(400, 'Machines or requests still use this job. Rename it instead.') : e;
+  });
+  if (!rowCount) throw new HttpError(404, 'Job not found');
   res.status(204).end();
 });

@@ -42,6 +42,7 @@ export const nav = {
     ['/admin/admins/new', 'Create admin', 'Add another administrator'],
     ['/admin/complaints', 'Complaints', 'Review workshop complaints'],
     ['/admin/listings', 'Listings', 'Manage products and machines'],
+    ['/admin/catalog', 'Machine types & jobs', 'Lists workshops and requests pick from'],
     ['/reports', 'Reports', 'Platform metrics'],
   ],
 };

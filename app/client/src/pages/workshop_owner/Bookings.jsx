@@ -227,7 +227,9 @@ export default function Bookings() {
                         File Complaint
                       </button>
                     )}
-                    {b.status === 'completed' && b.reviewed && <span className="badge active">Rated</span>}
+                    {b.status === 'completed' && b.reviewed && (
+                      <RateForm path={`/wo/bookings/${b.booking_id}/review`} existing={{ rating: b.my_rating, comment: b.my_comment }} onDone={load} />
+                    )}
                     {b.complained && <span className="badge pending">Complaint filed</span>}
                   </div>
                 </div>
@@ -255,7 +257,7 @@ export default function Bookings() {
       {complaining && (
         <Modal title={`File Complaint — ${complaining.model}`} onClose={() => setComplaining(null)}>
           <Form submitLabel="Send complaint" onSubmit={submitComplaint}>
-            <Field label="Problem" name="type" options={problems} />
+            <Field label="Problem" name="type" required options={problems} />
             <Field label="What happened?" name="description" textarea required />
           </Form>
         </Modal>

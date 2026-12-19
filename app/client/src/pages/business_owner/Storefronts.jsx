@@ -88,7 +88,7 @@ export default function Storefronts() {
         <Modal title={editing.store_id ? `Edit ${editing.brand_name}` : 'New brand'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
             <ImageUploadField
-              label="Brand logo"
+              label="Brand logo (optional)"
               value={imageUrl}
               onChange={setImageUrl}
               onUploadingChange={setUploading}
@@ -97,7 +97,7 @@ export default function Storefronts() {
               aspectClass="aspect-square"
             />
             <Field label="Brand name" name="brand_name" required defaultValue={editing.brand_name} />
-            <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
+            <Field label="Description (optional)" name="description" textarea defaultValue={editing.description ?? ''} />
           </Form>
         </Modal>
       )}

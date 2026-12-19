@@ -263,7 +263,7 @@ export default function NewRequest({ isModal = false, onSuccess } = {}) {
                     placeholder="e.g. 500 — how many you want to make (used to estimate hours & cost)"
                   />
                   <Field
-                    label="Unit"
+                    label="Unit (optional)"
                     name="unit"
                     maxLength={20}
                     placeholder="e.g. pieces, mugs, meters, boxes"

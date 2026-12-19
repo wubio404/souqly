@@ -43,10 +43,6 @@ export default function Products() {
 
   const save = async (v) => {
     const cleanType = catType.trim();
-    if (!cleanType) {
-      setCatError('Please select a category.');
-      return;
-    }
     setCatError('');
     const cleanDesc = v.description?.trim();
     const weightVal = num(v.weight);
@@ -56,7 +52,7 @@ export default function Products() {
       ...(isEdit ? { pid: Number(editing.pid) } : {}),
       store_id: Number(id),
       pname: v.pname.trim(),
-      type: cleanType,
+      ...(cleanType ? { type: cleanType } : {}),
       price: Number(v.price),
       stock_qty: Number(v.stock_qty),
       image_url: imageUrl ?? null,
@@ -107,7 +103,7 @@ export default function Products() {
         <Modal title={editing.pid ? `Edit ${editing.pname}` : 'New product'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
             <ImageUploadField
-              label="Product photo"
+              label="Product photo (optional)"
               value={imageUrl}
               onChange={setImageUrl}
               onUploadingChange={setUploading}
@@ -118,7 +114,7 @@ export default function Products() {
             <Field label="Name" name="pname" required defaultValue={editing.pname} />
 
             <div className="field">
-              <span className="field-label">Category *</span>
+              <span className="field-label">Category (optional)</span>
               {!categories && editing && !editing.type ? (
                 <div className="skeleton" style={{ height: 36, width: '60%' }} />
               ) : categoryOptions.length > 0 ? (
@@ -133,7 +129,7 @@ export default function Products() {
                         aria-checked={selected}
                         className={`cat-pill ${selected ? 'selected' : ''}`}
                         onClick={() => {
-                          setCatType(c);
+                          setCatType(selected ? '' : c);
                           setCatError('');
                         }}
                       >
@@ -152,8 +148,8 @@ export default function Products() {
               <Field label="Price (EGP)" name="price" type="number" step="0.01" min="0.01" required defaultValue={editing.price} />
               <Field label="In stock" name="stock_qty" type="number" min="0" required defaultValue={editing.stock_qty ?? 0} />
             </div>
-            <Field label="Weight (kg)" name="weight" type="number" step="0.001" min="0.001" defaultValue={editing.weight ?? ''} />
-            <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
+            <Field label="Weight (kg, optional)" name="weight" type="number" step="0.001" min="0.001" defaultValue={editing.weight ?? ''} />
+            <Field label="Description (optional)" name="description" textarea defaultValue={editing.description ?? ''} />
           </Form>
         </Modal>
       )}

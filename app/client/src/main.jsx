@@ -35,6 +35,7 @@ import Users from './pages/admin/Users.jsx';
 import CreateAdmin from './pages/admin/CreateAdmin.jsx';
 import Complaints from './pages/admin/Complaints.jsx';
 import Listings from './pages/admin/Listings.jsx';
+import Catalog from './pages/admin/Catalog.jsx';
 import './styles.css';
 
 const only = (types, el) => <RequireRole types={types}>{el}</RequireRole>;
@@ -114,6 +115,7 @@ createRoot(document.getElementById('root')).render(
               <Route path="admin/admins/new" element={only(admin, <CreateAdmin />)} />
               <Route path="admin/complaints" element={only(admin, <Complaints />)} />
               <Route path="admin/listings" element={only(admin, <Listings />)} />
+              <Route path="admin/catalog" element={only(admin, <Catalog />)} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

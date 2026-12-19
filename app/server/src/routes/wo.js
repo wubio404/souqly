@@ -2,12 +2,14 @@ import { Router } from 'express';
 import { query, tx } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
+import { ownReviewRoutes } from './reviews.js';
 import {
   validateBookingDecision,
   validateCapabilityRate,
   validateComplaint,
   validateEquipment,
   validateOffer,
+  validateOfferEdit,
   validateRating,
   validateSlots,
   validateWorkshop,
@@ -337,6 +339,8 @@ router.get('/bookings', async (req, res) => {
             b.start_time, b.end_time, b.duration, b.total_price, b.status,
             b.offer_id IS NOT NULL AS from_offer,
             EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'business_owner') AS reviewed,
+            (SELECT r.rating FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'business_owner') AS my_rating,
+            (SELECT r.comment FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'business_owner') AS my_comment,
             c.complaint_id IS NOT NULL AS complained,
             er.rating AS equipment_rating, er.comment AS equipment_comment,
             c.type AS complaint_type, c.status AS complaint_status, c.description AS complaint_description,
@@ -517,6 +521,19 @@ router.get('/requests', async (req, res) => {
   res.json(out);
 });
 
+// An offer window must be exactly covered by contiguous available slots of the machine.
+async function checkOfferSlots(eid, start, end) {
+  const { rows: s } = await query(
+    `SELECT start_time, end_time, status FROM availability_slots
+     WHERE eid = $1 AND start_time >= $2 AND end_time <= $3 ORDER BY start_time`,
+    [eid, start, end],
+  );
+  let ok = s.length > 0 && s.every((x) => x.status === 'available')
+    && s[0].start_time.getTime() === start.getTime() && s[s.length - 1].end_time.getTime() === end.getTime();
+  for (let i = 1; ok && i < s.length; i++) if (s[i].start_time.getTime() !== s[i - 1].end_time.getTime()) ok = false;
+  if (!ok) throw new HttpError(400, 'That time must match free slots you have published for this machine');
+}
+
 router.post('/offers', async (req, res) => {
   const b = validateOffer(req.body);
   const { rows } = await query(
@@ -536,22 +553,7 @@ router.post('/offers', async (req, res) => {
   if (!r.machine_ok) throw new HttpError(400, 'Choose one of your working machines that matches this request');
   if (r.has_offer) throw new HttpError(409, 'You already made an offer on this request');
 
-  const slotsRes = await query(
-    `SELECT start_time, end_time, status
-     FROM availability_slots
-     WHERE eid = $1 AND start_time >= $2 AND end_time <= $3
-     ORDER BY start_time`,
-    [b.eid, b.proposed_start, b.proposed_end],
-  );
-  const s = slotsRes.rows;
-  let slotsOk = s.length > 0
-    && s.every((x) => x.status === 'available')
-    && s[0].start_time.getTime() === b.proposed_start.getTime()
-    && s[s.length - 1].end_time.getTime() === b.proposed_end.getTime();
-  for (let i = 1; slotsOk && i < s.length; i++) {
-    if (s[i].start_time.getTime() !== s[i - 1].end_time.getTime()) slotsOk = false;
-  }
-  if (!slotsOk) throw new HttpError(400, 'That time must match free slots you have published for this machine');
+  await checkOfferSlots(b.eid, b.proposed_start, b.proposed_end);
 
   const ins = await query(
     `INSERT INTO offers (request_id, eid, proposed_start, proposed_end, proposed_price_per_hour, message)
@@ -566,7 +568,7 @@ router.get('/offers', async (req, res) => {
     `SELECT o.offer_id, r.request_purpose, r.quantity, r.unit, c.operation, c.material,
             t.type_name, r.equipment_name,
             bu.fname || ' ' || bu.lname AS business_owner_name, e.model,
-            o.proposed_start, o.proposed_end, o.proposed_price_per_hour, o.status
+            o.proposed_start, o.proposed_end, o.proposed_price_per_hour, o.message, o.status
      FROM offers o
      JOIN requests r  ON r.request_id = o.request_id
      JOIN equipment e ON e.eid = o.eid
@@ -587,9 +589,31 @@ router.get('/offers', async (req, res) => {
     proposed_start: r.proposed_start,
     proposed_end: r.proposed_end,
     proposed_price_per_hour: r.proposed_price_per_hour,
+    message: r.message,
     status: r.status,
   }));
   res.json(out);
+});
+
+router.put('/offers/:id', async (req, res) => {
+  const b = validateOfferEdit(req.body);
+  const { rows } = await query(
+    `SELECT o.eid, r.status AS request_status FROM offers o
+     JOIN requests r  ON r.request_id = o.request_id
+     JOIN equipment e ON e.eid = o.eid
+     JOIN workshops w ON w.workshop_id = e.workshop_id AND w.owner_id = $2
+     WHERE o.offer_id = $1 AND o.status = 'pending'`,
+    [Number(req.params.id), req.user.user_id],
+  );
+  if (!rows[0]) throw new HttpError(404, 'Pending offer not found');
+  if (rows[0].request_status !== 'open') throw new HttpError(400, 'This request is no longer open');
+  await checkOfferSlots(rows[0].eid, b.proposed_start, b.proposed_end);
+  await query(
+    `UPDATE offers SET proposed_start = $2, proposed_end = $3, proposed_price_per_hour = $4, message = $5
+     WHERE offer_id = $1 AND status = 'pending'`,
+    [Number(req.params.id), b.proposed_start, b.proposed_end, b.proposed_price_per_hour, b.message || null],
+  );
+  res.status(204).end();
 });
 
 router.post('/offers/:id/withdraw', async (req, res) => {
@@ -602,3 +626,5 @@ router.post('/offers/:id/withdraw', async (req, res) => {
   if (!rowCount) throw new HttpError(404, 'Pending offer not found');
   res.status(204).end();
 });
+
+ownReviewRoutes(router, '/bookings/:id/review', 'business_owner', 'booking_id');

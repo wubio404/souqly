@@ -16,6 +16,7 @@ export default function Requests() {
   const [offers, loadOffers, offersError] = useLoad('/wo/offers');
   const [offering, setOffering] = useState(null);
   const [withdrawing, setWithdrawing] = useState(null);
+  const [editingOffer, setEditingOffer] = useState(null);
 
   const reload = () => {
     load();
@@ -35,6 +36,19 @@ export default function Requests() {
     });
     toast.success('Offer sent');
     setOffering(null);
+    reload();
+  };
+
+  const saveOffer = async (v) => {
+    const msg = v.message?.trim();
+    await api.put(`/wo/offers/${editingOffer.offer_id}`, {
+      proposed_start: iso(v.proposed_start),
+      proposed_end: iso(v.proposed_end),
+      proposed_price_per_hour: Number(v.proposed_price_per_hour),
+      ...(msg ? { message: msg } : {}),
+    });
+    toast.success('Offer updated');
+    setEditingOffer(null);
     reload();
   };
 
@@ -139,6 +153,9 @@ export default function Requests() {
                   <td className="actions">
                     {o.status === 'pending' && (
                       <div className="row-actions">
+                        <button type="button" className="secondary small" onClick={() => setEditingOffer(o)}>
+                          Edit
+                        </button>
                         <button type="button" className="danger-outline small" onClick={() => setWithdrawing(o)}>
                           Withdraw
                         </button>
@@ -159,13 +176,26 @@ export default function Requests() {
       {offering && (
         <Modal title="Make an offer" onClose={() => setOffering(null)}>
           <Form submitLabel="Send offer" onSubmit={submitOffer}>
-            <Field label="Machine" name="eid" options={offering.equipment.map((e) => [e.eid, e.model])} />
+            <Field label="Machine" name="eid" required options={offering.equipment.map((e) => [e.eid, e.model])} />
             <div className="row">
               <Field label="From" name="proposed_start" type="datetime-local" required defaultValue={local(offering.desired_start)} />
               <Field label="Until" name="proposed_end" type="datetime-local" required defaultValue={local(offering.desired_end)} />
             </div>
             <Field label="Price per hour (EGP)" name="proposed_price_per_hour" type="number" min="0.01" step="0.01" required defaultValue={offering.max_budget_per_hour ?? ''} />
-            <Field label="Message" name="message" textarea />
+            <Field label="Message (optional)" name="message" textarea />
+          </Form>
+        </Modal>
+      )}
+
+      {editingOffer && (
+        <Modal title={`Edit offer · ${editingOffer.model}`} onClose={() => setEditingOffer(null)}>
+          <Form submitLabel="Save changes" onSubmit={saveOffer}>
+            <div className="row">
+              <Field label="From" name="proposed_start" type="datetime-local" required defaultValue={local(editingOffer.proposed_start)} />
+              <Field label="Until" name="proposed_end" type="datetime-local" required defaultValue={local(editingOffer.proposed_end)} />
+            </div>
+            <Field label="Price per hour (EGP)" name="proposed_price_per_hour" type="number" min="0.01" step="0.01" required defaultValue={editingOffer.proposed_price_per_hour} />
+            <Field label="Message (optional)" name="message" textarea defaultValue={editingOffer.message ?? ''} />
           </Form>
         </Modal>
       )}

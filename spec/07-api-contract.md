@@ -42,6 +42,7 @@ The client in `app/client` is built against this file. The server must match it 
 | GET | /orders/:id | | `{order_id, order_date, status, delivered_at, total_price, method, payment_status, items: [{pname, brand_name, qty, unit_price}], review: {rating, comment} \| null}` |
 | POST | /orders/:id/cancel | | 204. SP `sp_cancel_order` |
 | POST | /orders/:id/review | rating, comment? | 201. Only when delivered, once (409) |
+| PUT / DELETE | /orders/:id/review | rating, comment? | 204. Edit or delete my own rating |
 
 ## Business owner `/api/bo`
 | Method | Path | Body / Query | Returns |
@@ -59,10 +60,12 @@ The client in `app/client` is built against this file. The server must match it 
 | GET | /bookings | | `[{booking_id, model, type_name, wname, city, workshop_owner_name, workshop_owner_phone, start_time, end_time, duration, total_price, status, payment_status, reviewed}]` newest first |
 | POST | /bookings/:id/cancel | | 204. Only pending/accepted; frees slots, refunds payment |
 | POST | /bookings/:id/review | rating, comment? | 201. Equipment review; only completed, once (409) |
+| PUT / DELETE | /bookings/:id/review | rating, comment? | 204. Edit or delete my own rating (`my_rating`, `my_comment` in GET /bookings) |
 | GET | /recommendations | capability_id, quantity, max_budget_per_hour?, desired_start, desired_end | rows of `fn_recommend_equipment`: `[{eid, model, type_name, wname, city, renting_price_per_hour, units_per_hour, est_hours, est_cost, free_hours, avg_rating}]` |
 | POST | /requests | request_purpose: equipment\|production, type_id?, equipment_name?, capability_id?, quantity?, unit?, max_budget_per_hour?, description?, desired_start, desired_end | 201 `{request_id}` |
 | GET | /requests | | `[{request_id, request_purpose, type_name, capability, equipment_name, quantity, unit, max_budget_per_hour, desired_start, desired_end, status, created_at, pending_offers, total_offers}]` `capability` is `"operation · material"` or null |
 | POST | /requests/:id/close | | 204. Open only; rejects its pending offers |
+| PUT | /requests/:id | same as POST | 204. Open requests only |
 | GET | /requests/:id/offers | | `[{offer_id, model, type_name, wname, city, workshop_owner_name, workshop_owner_rating, proposed_start, proposed_end, proposed_price_per_hour, total_price, message, status}]` |
 | POST | /offers/:id/accept | method | `{booking_id}`. SP `sp_accept_offer` |
 | POST | /offers/:id/reject | | 204 |
@@ -87,11 +90,13 @@ The client in `app/client` is built against this file. The server must match it 
 | POST | /bookings/:id/respond | decision: accepted\|rejected | 204. SP `sp_respond_booking` |
 | POST | /bookings/:id/complete | | 204. Accepted only |
 | POST | /bookings/:id/review | rating, comment? | 201. Business owner review; completed only, once (409) |
+| PUT / DELETE | /bookings/:id/review | rating, comment? | 204. Edit or delete my own rating |
 | POST | /bookings/:id/complaint | type, description | 201. Completed only, once (409) |
 | GET | /requests | | `[{request_id, request_purpose, type_name, capability, equipment_name, description, quantity, unit, max_budget_per_hour, desired_start, desired_end, business_owner_name, trust_score, my_offer_status, equipment: [{eid, model}]}]` open requests matching my listed equipment by type (equipment) or capability (production); `equipment` lists my matching machines |
 | POST | /offers | request_id, eid, proposed_start, proposed_end, proposed_price_per_hour, message? | 201 `{offer_id}`. The window must match published available slots, or accepting fails |
 | GET | /offers | | `[{offer_id, request_title, business_owner_name, model, proposed_start, proposed_end, proposed_price_per_hour, status}]` |
 | POST | /offers/:id/withdraw | | 204. Pending only |
+| PUT | /offers/:id | proposed_start, proposed_end, proposed_price_per_hour, message? | 204. Pending offers on open requests; window must match free slots |
 
 ## Admin `/api/admin`
 | Method | Path | Body / Query | Returns |
@@ -105,6 +110,12 @@ The client in `app/client` is built against this file. The server must match it 
 | PATCH | /products/:id | is_listed | 204 |
 | GET | /equipment | q? | `[{eid, model, type_name, wname, city, owner_name, renting_price_per_hour, operational_status, status}]` |
 | PATCH | /equipment/:id | status: listed\|removed | 204 |
+| GET | /equipment-types | | `[{type_id, type_name, default_image_url, machines, uses}]` |
+| POST / PUT | /equipment-types(/:id) | type_name, default_image_url? | 201 `{type_id}` / 204. 409 on duplicate name |
+| DELETE | /equipment-types/:id | | 204. 400 while machines or requests use it |
+| GET | /capabilities | | `[{capability_id, operation, material, machines, uses}]` |
+| POST / PUT | /capabilities(/:id) | operation, material | 201 `{capability_id}` / 204. 409 on duplicate |
+| DELETE | /capabilities/:id | | 204. 400 while machines or requests use it |
 
 ## Reports `/api/reports/:name`
 Returns an array of rows from the matching `rpt_*` function. Rows hold display columns only (no ids); the client labels columns from the keys (`avg_rating` → "avg rating"). Admins get platform-wide data. Business and workshop owners get data scoped to their own storefronts or equipment (`p_owner_id`). Any other name or role is 403.

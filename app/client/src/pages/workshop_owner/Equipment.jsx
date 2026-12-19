@@ -66,7 +66,7 @@ function Jobs({ e, caps, reload }) {
       <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
         <Form submitLabel="Add job" onSubmit={add}>
           <div className="row">
-            <Field label="Job" name="capability_id" options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? []} />
+            <Field label="Job" name="capability_id" required options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? []} />
             <Field label="Units per hour" name="units_per_hour" type="number" min="0.01" step="0.01" required />
           </div>
         </Form>
@@ -146,28 +146,29 @@ export default function Equipment() {
         <Modal title={editing.eid ? `Edit ${editing.model}` : 'New machine'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
             <ImageUploadField
-              label="Machine photo"
+              label="Machine photo (optional)"
               value={imageUrl}
               onChange={setImageUrl}
               onUploadingChange={setUploading}
               fallbackUrl={selectedTypeDefault}
               fallbackName={editing.model || editing.type_name || 'Machine'}
-              helperText="Optional — uses the default equipment photo if left empty."
+              helperText="Uses the default equipment photo if left empty."
               variant="card"
               aspectClass="aspect-[4/3]"
             />
             <div className="row">
-              <Field label="Workshop" name="workshop_id" defaultValue={editing.workshop_id} options={workshops?.map((w) => [w.workshop_id, w.wname]) ?? []} />
+              <Field label="Workshop" name="workshop_id" required defaultValue={editing.workshop_id} options={workshops?.map((w) => [w.workshop_id, w.wname]) ?? []} />
               <Field
                 label="Machine type"
                 name="type_id"
+                required
                 defaultValue={editing.type_id}
                 onChange={(ev) => setSelectedTypeId(ev.target.value)}
                 options={types?.map((t) => [t.type_id, t.type_name]) ?? []}
               />
             </div>
             <Field label="Model" name="model" required defaultValue={editing.model} />
-            <Field label="Description" name="description" textarea defaultValue={editing.description ?? ''} />
+            <Field label="Description (optional)" name="description" textarea defaultValue={editing.description ?? ''} />
             <div className="row">
               <Field label="Condition" name="condition" defaultValue={editing.condition ?? 'good'} options={conditions} />
               <Field label="Status" name="operational_status" defaultValue={editing.operational_status ?? 'operational'} options={opStatuses} />

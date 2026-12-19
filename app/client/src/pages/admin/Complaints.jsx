@@ -169,6 +169,8 @@ export default function Complaints() {
                 name="suspend_days"
                 type="number"
                 min="0"
+                step="1"
+                required
                 className={isDismissed ? 'field-muted' : ''}
                 value={isDismissed ? '0' : suspendDays}
                 onChange={(e) => {
@@ -178,8 +180,8 @@ export default function Complaints() {
                 aria-disabled={isDismissed}
               />
             </div>
-            <Field label="Action taken" name="action_taken" />
-            <Field label="Note" name="resolution_note" textarea />
+            <Field label="Action taken (optional)" name="action_taken" />
+            <Field label="Note (optional)" name="resolution_note" textarea />
           </Form>
         </Modal>
       )}

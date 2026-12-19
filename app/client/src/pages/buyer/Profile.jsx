@@ -71,7 +71,7 @@ export default function Profile() {
                 <Field label="First name" name="fname" required defaultValue={p.fname} />
                 <Field label="Last name" name="lname" required defaultValue={p.lname} />
               </div>
-              <Field label="Phone number" name="phone_number" type="tel" defaultValue={p.phone_number ?? ''} />
+              <Field label="Phone number (optional)" name="phone_number" type="tel" defaultValue={p.phone_number ?? ''} />
               <Field label="Street" name="street" required defaultValue={p.street} />
               <div className="row">
                 <Field label="City" name="city" required defaultValue={p.city} />

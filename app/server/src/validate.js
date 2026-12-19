@@ -209,6 +209,20 @@ export function validateOffer(raw) {
   return out;
 }
 
+export function validateOfferEdit(raw) {
+  const b = obj(raw);
+  const out = {
+    proposed_start: reqDate(b, 'proposed_start'),
+    proposed_end: reqDate(b, 'proposed_end'),
+    proposed_price_per_hour: reqNum(b, 'proposed_price_per_hour'),
+  };
+  if (out.proposed_end <= out.proposed_start) fail('End must be after start');
+  if (out.proposed_price_per_hour <= 0) fail('Price must be more than 0');
+  const message = optText(b, 'message');
+  if (message !== undefined) out.message = message;
+  return out;
+}
+
 // Buyer & business owner ------------------------------------------------------
 
 export function validateBuyerProfile(raw) {
@@ -297,6 +311,8 @@ export function validateBoRequest(raw) {
     desired_start: reqDate(b, 'desired_start'),
     desired_end: reqDate(b, 'desired_end'),
   };
+  if (out.desired_start <= new Date()) fail('The start must be in the future');
+  if (out.desired_end <= out.desired_start) fail('End must be after start');
   for (const k of ['equipment_name', 'description', 'unit']) {
     const v = optText(b, k);
     if (v !== undefined) out[k] = v;
@@ -331,6 +347,20 @@ export function validateComplaintDecision(raw) {
     if (date <= new Date()) fail('suspend_until must be in the future');
     out.suspend_until = date;
   }
+  return out;
+}
+
+export function validateEquipmentType(raw) {
+  const b = obj(raw);
+  const type_name = reqText(b, 'type_name');
+  if (type_name.length > 60) fail('Machine type must be at most 60 characters');
+  return { type_name, default_image_url: b.default_image_url == null ? null : optText(b, 'default_image_url') || null };
+}
+
+export function validateCapability(raw) {
+  const b = obj(raw);
+  const out = { operation: reqText(b, 'operation'), material: reqText(b, 'material') };
+  if (out.operation.length > 60 || out.material.length > 60) fail('Job and material must be at most 60 characters');
   return out;
 }
 

@@ -77,7 +77,7 @@ export default function Workshops() {
         <Modal title={editing.workshop_id ? `Edit ${editing.wname}` : 'New workshop'} onClose={() => setEditing(null)}>
           <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
             <ImageUploadField
-              label="Workshop logo"
+              label="Workshop logo (optional)"
               value={imageUrl}
               onChange={setImageUrl}
               onUploadingChange={setUploading}

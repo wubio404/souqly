@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query, tx } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
+import { ownReviewRoutes } from './reviews.js';
 import {
   validateBoBooking,
   validateBoOrderStatus,
@@ -245,6 +246,8 @@ router.get('/bookings', async (req, res) => {
             wu.fname || ' ' || wu.lname AS workshop_owner_name, wu.phone_number AS workshop_owner_phone,
             b.start_time, b.end_time, b.duration, b.total_price, b.status, p.status AS payment_status,
             EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS reviewed,
+            (SELECT r.rating FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS my_rating,
+            (SELECT r.comment FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS my_comment,
             rr.rating AS received_rating, rr.comment AS received_comment
      FROM v_bookings b
      JOIN equipment e       ON e.eid = b.eid
@@ -312,8 +315,8 @@ router.post('/requests', async (req, res) => {
 
 router.get('/requests', async (req, res) => {
   const { rows } = await query(
-    `SELECT r.request_id, r.request_purpose, t.type_name, c.operation || ' · ' || c.material AS capability,
-            r.equipment_name, r.quantity, r.unit, r.max_budget_per_hour, r.desired_start, r.desired_end,
+    `SELECT r.request_id, r.request_purpose, r.type_id, r.capability_id, t.type_name,
+            c.operation || ' · ' || c.material AS capability, r.description, r.equipment_name, r.quantity, r.unit, r.max_budget_per_hour, r.desired_start, r.desired_end,
             r.status, r.created_at,
             (SELECT COUNT(*) FROM offers o2 WHERE o2.request_id = r.request_id AND o2.status = 'pending') AS pending_offers,
             COUNT(o.offer_id) AS total_offers
@@ -327,6 +330,21 @@ router.get('/requests', async (req, res) => {
     [req.user.user_id],
   );
   res.json(rows);
+});
+
+router.put('/requests/:id', async (req, res) => {
+  const b = validateBoRequest(req.body);
+  const { rows } = await query(
+    `UPDATE requests SET request_purpose = $3, type_id = $4, capability_id = $5, equipment_name = $6, description = $7,
+                         quantity = $8, unit = $9, max_budget_per_hour = $10, desired_start = $11, desired_end = $12
+     WHERE request_id = $1 AND business_owner_id = $2 AND status = 'open'
+     RETURNING request_id`,
+    [Number(req.params.id), req.user.user_id, b.request_purpose, b.type_id ?? null, b.capability_id ?? null,
+      b.equipment_name || null, b.description || null, b.quantity ?? null, b.unit || null, b.max_budget_per_hour ?? null,
+      b.desired_start, b.desired_end],
+  );
+  if (!rows[0]) throw new HttpError(404, 'Only your open requests can be edited');
+  res.status(204).end();
 });
 
 router.post('/requests/:id/close', async (req, res) => {
@@ -378,3 +396,5 @@ router.post('/offers/:id/reject', async (req, res) => {
   if (!rowCount) throw new HttpError(404, 'Pending offer not found');
   res.status(204).end();
 });
+
+ownReviewRoutes(router, '/bookings/:id/review', 'equipment', 'booking_id');
