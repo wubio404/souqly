@@ -190,8 +190,19 @@ router.put('/equipment-types/:id', async (req, res) => {
 });
 
 router.delete('/equipment-types/:id', async (req, res) => {
-  const { rowCount } = await query('DELETE FROM equipment_types WHERE type_id = $1', [Number(req.params.id)]).catch((e) => {
-    throw e.code === '23503' ? new HttpError(400, 'Machines or requests still use this type. Rename it instead.') : e;
+  const id = Number(req.params.id);
+  const used = await query(
+    `SELECT 1 WHERE EXISTS (SELECT 1 FROM equipment WHERE type_id = $1)
+                 OR EXISTS (SELECT 1 FROM requests WHERE type_id = $1)`,
+    [id],
+  );
+  if (used.rowCount) {
+    throw new HttpError(409, 'Cannot delete this equipment type because it is currently linked to existing machines or requests.');
+  }
+  const { rowCount } = await query('DELETE FROM equipment_types WHERE type_id = $1', [id]).catch((e) => {
+    throw e.code === '23503'
+      ? new HttpError(409, 'Cannot delete this equipment type because it is currently linked to existing machines or requests.')
+      : e;
   });
   if (!rowCount) throw new HttpError(404, 'Machine type not found');
   res.status(204).end();
@@ -224,8 +235,19 @@ router.put('/capabilities/:id', async (req, res) => {
 });
 
 router.delete('/capabilities/:id', async (req, res) => {
-  const { rowCount } = await query('DELETE FROM capabilities WHERE capability_id = $1', [Number(req.params.id)]).catch((e) => {
-    throw e.code === '23503' ? new HttpError(400, 'Machines or requests still use this job. Rename it instead.') : e;
+  const id = Number(req.params.id);
+  const used = await query(
+    `SELECT 1 WHERE EXISTS (SELECT 1 FROM equipment_capabilities WHERE capability_id = $1)
+                 OR EXISTS (SELECT 1 FROM requests WHERE capability_id = $1)`,
+    [id],
+  );
+  if (used.rowCount) {
+    throw new HttpError(409, 'Cannot delete this capability because it is currently assigned to existing machines or requests.');
+  }
+  const { rowCount } = await query('DELETE FROM capabilities WHERE capability_id = $1', [id]).catch((e) => {
+    throw e.code === '23503'
+      ? new HttpError(409, 'Cannot delete this capability because it is currently assigned to existing machines or requests.')
+      : e;
   });
   if (!rowCount) throw new HttpError(404, 'Job not found');
   res.status(204).end();

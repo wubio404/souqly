@@ -333,17 +333,30 @@ router.get('/requests', async (req, res) => {
 });
 
 router.put('/requests/:id', async (req, res) => {
+  const id = Number(req.params.id);
   const b = validateBoRequest(req.body);
-  const { rows } = await query(
-    `UPDATE requests SET request_purpose = $3, type_id = $4, capability_id = $5, equipment_name = $6, description = $7,
-                         quantity = $8, unit = $9, max_budget_per_hour = $10, desired_start = $11, desired_end = $12
-     WHERE request_id = $1 AND business_owner_id = $2 AND status = 'open'
-     RETURNING request_id`,
-    [Number(req.params.id), req.user.user_id, b.request_purpose, b.type_id ?? null, b.capability_id ?? null,
-      b.equipment_name || null, b.description || null, b.quantity ?? null, b.unit || null, b.max_budget_per_hour ?? null,
-      b.desired_start, b.desired_end],
-  );
-  if (!rows[0]) throw new HttpError(404, 'Only your open requests can be edited');
+  await tx(async (c) => {
+    const { rows } = await c.query(
+      `SELECT r.status, EXISTS (SELECT 1 FROM offers o WHERE o.request_id = r.request_id) AS has_offers
+       FROM requests r
+       WHERE r.request_id = $1 AND r.business_owner_id = $2`,
+      [id, req.user.user_id],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Request not found');
+    if (rows[0].status === 'closed') throw new HttpError(400, 'Closed requests cannot be edited.');
+    if (rows[0].status !== 'open') throw new HttpError(400, 'Only open requests can be edited.');
+    if (rows[0].has_offers) {
+      throw new HttpError(409, 'This request cannot be edited because workshops have already submitted offers.');
+    }
+    await c.query(
+      `UPDATE requests SET request_purpose = $3, type_id = $4, capability_id = $5, equipment_name = $6, description = $7,
+                           quantity = $8, unit = $9, max_budget_per_hour = $10, desired_start = $11, desired_end = $12
+       WHERE request_id = $1 AND business_owner_id = $2 AND status = 'open'`,
+      [id, req.user.user_id, b.request_purpose, b.type_id ?? null, b.capability_id ?? null,
+        b.equipment_name || null, b.description || null, b.quantity ?? null, b.unit || null, b.max_budget_per_hour ?? null,
+        b.desired_start, b.desired_end],
+    );
+  });
   res.status(204).end();
 });
 

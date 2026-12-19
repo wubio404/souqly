@@ -110,6 +110,11 @@ function AccountMenu({ user, onLogout }) {
               Account
             </Link>
           )}
+          {user.user_type === 'admin' && (
+            <Link to="/admin/profile" role="menuitem" onClick={() => setOpen(false)}>
+              Account
+            </Link>
+          )}
           <Link to="/account/password" role="menuitem" onClick={() => setOpen(false)}>
             Change password
           </Link>

@@ -957,3 +957,13 @@ input[type="password"]::-ms-clear {
     max-width: 140px;
   }
 }
+
+.cap-selector.stacked {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.cap-selector select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

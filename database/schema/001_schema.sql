@@ -21,7 +21,10 @@ CREATE TABLE users (
     UNIQUE (email),
     CHECK (user_type IN ('buyer', 'business_owner', 'workshop_owner', 'admin')),
     CHECK (account_status IN ('active', 'suspended', 'banned')),
-    CHECK (account_status <> 'suspended' OR suspended_until IS NOT NULL)
+    CONSTRAINT chk_users_suspended_until CHECK (
+        (account_status = 'suspended' AND suspended_until IS NOT NULL)
+        OR (account_status <> 'suspended' AND suspended_until IS NULL)
+    )
 );
 
 CREATE TABLE buyers (
@@ -110,7 +113,10 @@ CREATE TABLE product_orders (
 
     PRIMARY KEY (order_id),
     CHECK (status IN ('pending', 'paid', 'shipped', 'delivered', 'cancelled')),
-    CHECK (status <> 'delivered' OR delivered_at IS NOT NULL),
+    CONSTRAINT chk_orders_delivered_at CHECK (
+        (status = 'delivered' AND delivered_at IS NOT NULL)
+        OR (status <> 'delivered' AND delivered_at IS NULL)
+    ),
     FOREIGN KEY (buyer_id) REFERENCES buyers(user_id)
 );
 
@@ -190,6 +196,7 @@ CREATE TABLE equipment (
     FOREIGN KEY (workshop_id) REFERENCES workshops(workshop_id)
         ON DELETE CASCADE,
     FOREIGN KEY (type_id) REFERENCES equipment_types(type_id)
+        ON DELETE RESTRICT
 );
 
 CREATE TABLE equipment_capabilities (
@@ -202,6 +209,7 @@ CREATE TABLE equipment_capabilities (
     FOREIGN KEY (eid) REFERENCES equipment(eid)
         ON DELETE CASCADE,
     FOREIGN KEY (capability_id) REFERENCES capabilities(capability_id)
+        ON DELETE RESTRICT
 );
 
 -- ============================================================================
@@ -230,11 +238,18 @@ CREATE TABLE requests (
     CHECK (max_budget_per_hour > 0),
     CHECK (status IN ('open', 'fulfilled', 'closed')),
     CHECK (desired_end > desired_start),
-    CHECK (request_purpose <> 'equipment' OR type_id IS NOT NULL),
-    CHECK (request_purpose <> 'production' OR (capability_id IS NOT NULL AND quantity IS NOT NULL)),
+    CONSTRAINT chk_requests_purpose_fields CHECK (
+        (request_purpose = 'equipment' AND type_id IS NOT NULL AND capability_id IS NULL)
+        OR (request_purpose = 'production' AND capability_id IS NOT NULL AND type_id IS NULL AND quantity IS NOT NULL)
+    ),
+    CONSTRAINT chk_requests_production_unit CHECK (
+        request_purpose <> 'production' OR quantity IS NULL OR NULLIF(BTRIM(unit), '') IS NOT NULL
+    ),
     FOREIGN KEY (business_owner_id) REFERENCES business_owners(user_id),
-    FOREIGN KEY (type_id) REFERENCES equipment_types(type_id),
+    FOREIGN KEY (type_id) REFERENCES equipment_types(type_id)
+        ON DELETE RESTRICT,
     FOREIGN KEY (capability_id) REFERENCES capabilities(capability_id)
+        ON DELETE RESTRICT
 );
 
 CREATE TABLE offers (
@@ -321,6 +336,10 @@ CREATE TABLE payments (
     CHECK (amount >= 0),
     CHECK (method IN ('card', 'cash', 'wallet')),
     CHECK (status IN ('pending', 'paid', 'refunded')),
+    CONSTRAINT chk_payments_payment_date CHECK (
+        (status = 'pending' AND payment_date IS NULL)
+        OR (status IN ('paid', 'refunded') AND payment_date IS NOT NULL)
+    ),
     CHECK (
         (kind = 'order' AND order_id IS NOT NULL AND booking_id IS NULL)
         OR (kind = 'booking' AND booking_id IS NOT NULL AND order_id IS NULL)
@@ -346,6 +365,9 @@ CREATE TABLE complaints (
     UNIQUE (booking_id),
     CHECK (status IN ('open', 'resolved', 'dismissed')),
     CHECK (status = 'open' OR admin_id IS NOT NULL),
+    CONSTRAINT chk_complaints_action_taken CHECK (
+        status = 'open' OR NULLIF(BTRIM(action_taken), '') IS NOT NULL
+    ),
     FOREIGN KEY (booking_id) REFERENCES bookings(booking_id),
     FOREIGN KEY (admin_id) REFERENCES admins(user_id)
         ON DELETE SET NULL

@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
-import { AlertIcon, CheckIcon, ClockIcon, CloseIcon } from '../../components/Icons.jsx';
-import { Empty, PageHead } from '../../components/Page.jsx';
+import { AlertIcon, CheckIcon, ClockIcon, CloseIcon, EditIcon } from '../../components/Icons.jsx';
+import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, day, useLoad } from '../../util.js';
+import { act, day, iso, local, useLoad } from '../../util.js';
 
 const timeShort = (d) =>
   new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -19,7 +19,18 @@ export default function Availability() {
   const [slots, load, error] = useLoad(eid && `/wo/equipment/${eid}/slots`);
   useRefreshOnFocus(load);
   const [msg, setMsg] = useState('');
+  const [editingSlot, setEditingSlot] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(null);
+
+  const saveSlot = async (v) => {
+    await api.put(`/wo/slots/${editingSlot.slot_id}`, {
+      start_time: iso(v.start_time),
+      end_time: iso(v.end_time),
+    });
+    toast.success('Time slot updated');
+    setEditingSlot(null);
+    load();
+  };
 
   const publish = async (v) => {
     const r = await api.post(`/wo/equipment/${eid}/slots`, {
@@ -102,14 +113,24 @@ export default function Availability() {
                               {s.booked_by ? ` · ${s.booked_by}` : ''}
                             </span>
                             {!booked && (
-                              <button
-                                type="button"
-                                className="avail-slot-remove"
-                                aria-label={`Remove slot ${timeShort(s.start_time)} to ${timeShort(s.end_time)}`}
-                                onClick={() => setConfirmRemove(s)}
-                              >
-                                <CloseIcon size={12} />
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  className="avail-slot-action"
+                                  aria-label={`Edit slot ${timeShort(s.start_time)} to ${timeShort(s.end_time)}`}
+                                  onClick={() => setEditingSlot(s)}
+                                >
+                                  <EditIcon size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="avail-slot-remove"
+                                  aria-label={`Remove slot ${timeShort(s.start_time)} to ${timeShort(s.end_time)}`}
+                                  onClick={() => setConfirmRemove(s)}
+                                >
+                                  <CloseIcon size={12} />
+                                </button>
+                              </>
                             )}
                           </span>
                         );
@@ -147,6 +168,29 @@ export default function Availability() {
             </div>
           </div>
         </div>
+      )}
+
+      {editingSlot && (
+        <Modal title="Edit free slot" onClose={() => setEditingSlot(null)}>
+          <Form submitLabel="Save changes" onSubmit={saveSlot}>
+            <div className="row">
+              <Field
+                label="Start time"
+                name="start_time"
+                type="datetime-local"
+                required
+                defaultValue={local(editingSlot.start_time)}
+              />
+              <Field
+                label="End time"
+                name="end_time"
+                type="datetime-local"
+                required
+                defaultValue={local(editingSlot.end_time)}
+              />
+            </div>
+          </Form>
+        </Modal>
       )}
 
       {confirmRemove && (

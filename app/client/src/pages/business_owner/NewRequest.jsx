@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api.js';
+import CapabilitySelector from '../../components/CapabilitySelector.jsx';
 import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
@@ -109,6 +110,7 @@ export default function NewRequest({ isModal = false, onSuccess } = {}) {
   const [purpose, setPurpose] = useState('production');
   const [types] = useLoad('/catalog/equipment-types');
   const [caps] = useLoad('/catalog/capabilities');
+  const [capId, setCapId] = useState('');
   const [draft, setDraft] = useState(null);
   const [recs, setRecs] = useState(null);
   const [postError, setPostError] = useState('');
@@ -120,6 +122,7 @@ export default function NewRequest({ isModal = false, onSuccess } = {}) {
 
   const switchPurpose = (next) => {
     setPurpose(next);
+    setCapId('');
     setRecs(null);
     setDraft(null);
     setPostError('');
@@ -214,16 +217,25 @@ export default function NewRequest({ isModal = false, onSuccess } = {}) {
           <Form
             key={purpose}
             submitLabel={purpose === 'production' ? 'Check Machine Recommendations' : 'Post Request'}
+            submitDisabled={purpose === 'equipment' ? !types?.length : !caps?.length}
             onSubmit={submit}
           >
             {purpose === 'equipment' ? (
               <>
+                {!types && <p className="muted caption" style={{ margin: 0 }}>Loading machine types…</p>}
+                {types && !types.length && (
+                  <p className="field-error" style={{ margin: 0 }}>No machine types are available right now.</p>
+                )}
                 <div className="row">
                   <Field
                     label="Machine type"
                     name="type_id"
                     required
-                    options={types?.map((t) => [t.type_id, t.type_name]) ?? []}
+                    options={
+                      types?.length
+                        ? types.map((t) => [t.type_id, t.type_name])
+                        : [['', !types ? 'Loading types…' : 'No machine types available']]
+                    }
                   />
                   <Field label="Machine name or model (optional)" name="equipment_name" maxLength={100} />
                 </div>
@@ -246,11 +258,15 @@ export default function NewRequest({ isModal = false, onSuccess } = {}) {
               </>
             ) : (
               <>
-                <Field
-                  label="Job"
-                  name="capability_id"
+                {!caps && <p className="muted caption" style={{ margin: 0 }}>Loading available jobs…</p>}
+                {caps && !caps.length && (
+                  <p className="field-error" style={{ margin: 0 }}>No jobs are available right now.</p>
+                )}
+                <CapabilitySelector
+                  capabilities={caps}
+                  capabilityId={capId}
+                  onChange={setCapId}
                   required
-                  options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? []}
                 />
                 <div className="row">
                   <Field
@@ -263,8 +279,9 @@ export default function NewRequest({ isModal = false, onSuccess } = {}) {
                     placeholder="e.g. 500 — how many you want to make (used to estimate hours & cost)"
                   />
                   <Field
-                    label="Unit (optional)"
+                    label="Unit"
                     name="unit"
+                    required
                     maxLength={20}
                     placeholder="e.g. pieces, mugs, meters, boxes"
                   />

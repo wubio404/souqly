@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
+import CapabilitySelector from '../../components/CapabilitySelector.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
@@ -20,11 +21,15 @@ const opBadge = { operational: 'active', maintenance: 'pending', out_of_service:
 
 function Jobs({ e, caps, reload }) {
   const path = (id) => `/wo/equipment/${e.eid}/capabilities/${id}`;
+  const [capId, setCapId] = useState('');
+  const [selectedOp, setSelectedOp] = useState('');
 
   const add = async (v, form) => {
     await api.put(path(v.capability_id), { units_per_hour: Number(v.units_per_hour) });
     toast.success('Job saved');
     form.reset();
+    setCapId('');
+    setSelectedOp('');
     reload();
   };
 
@@ -64,11 +69,20 @@ function Jobs({ e, caps, reload }) {
         <p className="muted caption">No jobs yet.</p>
       )}
       <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
-        <Form submitLabel="Add job" onSubmit={add}>
-          <div className="row">
-            <Field label="Job" name="capability_id" required options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? []} />
-            <Field label="Units per hour" name="units_per_hour" type="number" min="0.01" step="0.01" required />
-          </div>
+        <Form submitLabel="Add job" submitDisabled={!caps?.length} onSubmit={add}>
+          {!caps && <p className="muted caption" style={{ margin: 0 }}>Loading available jobs…</p>}
+          {caps && !caps.length && (
+            <p className="field-error" style={{ margin: 0 }}>No jobs are available yet. Ask an admin to add jobs.</p>
+          )}
+          <CapabilitySelector
+            capabilities={caps}
+            capabilityId={capId}
+            operation={selectedOp}
+            onOperationChange={setSelectedOp}
+            onChange={setCapId}
+            required
+          />
+          <Field label="Units per hour" name="units_per_hour" type="number" min="0.01" step="0.01" required />
         </Form>
       </div>
     </div>
@@ -144,7 +158,16 @@ export default function Equipment() {
 
       {editing && (
         <Modal title={editing.eid ? `Edit ${editing.model}` : 'New machine'} onClose={() => setEditing(null)}>
-          <Form submitLabel="Save" submitDisabled={uploading} onSubmit={save}>
+          <Form submitLabel="Save" submitDisabled={uploading || !workshops?.length || !types?.length} onSubmit={save}>
+            {(!workshops || !types) && (
+              <p className="muted caption" style={{ margin: 0 }}>Loading workshops and machine types…</p>
+            )}
+            {workshops && !workshops.length && (
+              <p className="field-error" style={{ margin: 0 }}>Add a workshop before listing a machine.</p>
+            )}
+            {types && !types.length && (
+              <p className="field-error" style={{ margin: 0 }}>No machine types are available yet.</p>
+            )}
             <ImageUploadField
               label="Machine photo (optional)"
               value={imageUrl}
@@ -157,14 +180,28 @@ export default function Equipment() {
               aspectClass="aspect-[4/3]"
             />
             <div className="row">
-              <Field label="Workshop" name="workshop_id" required defaultValue={editing.workshop_id} options={workshops?.map((w) => [w.workshop_id, w.wname]) ?? []} />
+              <Field
+                label="Workshop"
+                name="workshop_id"
+                required
+                defaultValue={editing.workshop_id ?? workshops?.[0]?.workshop_id ?? ''}
+                options={
+                  workshops?.length
+                    ? workshops.map((w) => [w.workshop_id, w.wname])
+                    : [['', !workshops ? 'Loading workshops…' : 'No workshops available']]
+                }
+              />
               <Field
                 label="Machine type"
                 name="type_id"
                 required
-                defaultValue={editing.type_id}
+                defaultValue={editing.type_id ?? types?.[0]?.type_id ?? ''}
                 onChange={(ev) => setSelectedTypeId(ev.target.value)}
-                options={types?.map((t) => [t.type_id, t.type_name]) ?? []}
+                options={
+                  types?.length
+                    ? types.map((t) => [t.type_id, t.type_name])
+                    : [['', !types ? 'Loading types…' : 'No machine types available']]
+                }
               />
             </div>
             <Field label="Model" name="model" required defaultValue={editing.model} />

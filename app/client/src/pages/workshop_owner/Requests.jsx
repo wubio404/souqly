@@ -175,8 +175,22 @@ export default function Requests() {
 
       {offering && (
         <Modal title="Make an offer" onClose={() => setOffering(null)}>
-          <Form submitLabel="Send offer" onSubmit={submitOffer}>
-            <Field label="Machine" name="eid" required options={offering.equipment.map((e) => [e.eid, e.model])} />
+          <Form submitLabel="Send offer" submitDisabled={!offering.equipment?.length} onSubmit={submitOffer}>
+            {!offering.equipment?.length && (
+              <p className="field-error" style={{ margin: 0 }}>
+                You have no listed, working machines matching this request.
+              </p>
+            )}
+            <Field
+              label="Machine"
+              name="eid"
+              required
+              options={
+                offering.equipment?.length
+                  ? offering.equipment.map((e) => [e.eid, e.model])
+                  : [['', 'No eligible machines available']]
+              }
+            />
             <div className="row">
               <Field label="From" name="proposed_start" type="datetime-local" required defaultValue={local(offering.desired_start)} />
               <Field label="Until" name="proposed_end" type="datetime-local" required defaultValue={local(offering.desired_end)} />

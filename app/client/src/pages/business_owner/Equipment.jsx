@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import CapabilitySelector from '../../components/CapabilitySelector.jsx';
 import { MachineCard } from '../../components/Cards.jsx';
 import { FilterRail, FilterSection, ResultsBar } from '../../components/FilterRail.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
@@ -13,6 +14,8 @@ export default function Equipment() {
   const [caps] = useLoad('/catalog/capabilities');
 
   const [typeId, setTypeId] = useState('');
+  const [opFilter, setOpFilter] = useState('');
+  const [appliedOp, setAppliedOp] = useState('');
   const [capId, setCapId] = useState('');
   const [city, setCity] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -28,11 +31,14 @@ export default function Equipment() {
     if (capId) p.set('capability_id', capId);
     if (city.trim()) p.set('city', city.trim());
     if (maxPrice !== '') p.set('max_price', maxPrice);
+    setAppliedOp(opFilter && !capId ? opFilter : '');
     setPath(p.toString() ? `/catalog/equipment?${p}` : '/catalog/equipment');
   };
 
   const reset = () => {
     setTypeId('');
+    setOpFilter('');
+    setAppliedOp('');
     setCapId('');
     setCity('');
     setMaxPrice('');
@@ -41,15 +47,19 @@ export default function Equipment() {
 
   const sorted = useMemo(() => {
     if (!list) return null;
-    const copy = [...list];
+    let copy = [...list];
+    if (appliedOp) {
+      const prefix = `${appliedOp} · `;
+      copy = copy.filter((m) => String(m.capabilities || '').split(', ').some((entry) => entry.startsWith(prefix)));
+    }
     if (sort === 'price-asc') copy.sort((a, b) => a.renting_price_per_hour - b.renting_price_per_hour);
     if (sort === 'price-desc') copy.sort((a, b) => b.renting_price_per_hour - a.renting_price_per_hour);
     if (sort === 'rating') copy.sort((a, b) => (Number(b.avg_rating) || 0) - (Number(a.avg_rating) || 0));
     if (sort === 'model') copy.sort((a, b) => a.model.localeCompare(b.model));
     return copy;
-  }, [list, sort]);
+  }, [list, appliedOp, sort]);
 
-  const hasFilters = Boolean(typeId || capId || city || maxPrice);
+  const hasFilters = Boolean(typeId || opFilter || capId || city || maxPrice);
 
   return (
     <section>
@@ -68,14 +78,17 @@ export default function Equipment() {
             </FilterSection>
 
             <FilterSection title="Job capability">
-              <select aria-label="Job capability" value={capId} onChange={(e) => setCapId(e.target.value)}>
-                <option value="">Any job</option>
-                {caps?.map((c) => (
-                  <option key={c.capability_id} value={c.capability_id}>
-                    {c.operation} · {c.material}
-                  </option>
-                ))}
-              </select>
+              <CapabilitySelector
+                capabilities={caps}
+                capabilityId={capId}
+                operation={opFilter}
+                onOperationChange={setOpFilter}
+                onChange={setCapId}
+                allowEmpty
+                emptyOperationLabel="All operations"
+                emptyMaterialLabel="All materials"
+                stacked
+              />
             </FilterSection>
 
             <FilterSection title="City">

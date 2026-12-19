@@ -8,7 +8,7 @@ import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Modal, PageHead } from '../../components/Page.jsx';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, useLoad } from '../../util.js';
+import { useLoad } from '../../util.js';
 
 const inUseHint = 'Machines or requests use this. Rename it instead.';
 
@@ -21,8 +21,9 @@ export default function Catalog() {
   const [imageUrl, setImageUrl] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const isTypes = tab === 'types';
-  const error = isTypes ? typesError : capsError;
+  const error = deleteError || (isTypes ? typesError : capsError);
 
   const open = (item) => {
     setEditing(item);
@@ -46,10 +47,24 @@ export default function Catalog() {
     setEditing(null);
   };
 
-  const remove = (item) =>
-    isTypes
-      ? act(() => api.del(`/admin/equipment-types/${item.type_id}`), loadTypes, `${item.type_name} deleted`)
-      : act(() => api.del(`/admin/capabilities/${item.capability_id}`), loadCaps, `${item.operation} · ${item.material} deleted`);
+  const remove = async (item) => {
+    setDeleteError('');
+    try {
+      if (isTypes) {
+        await api.del(`/admin/equipment-types/${item.type_id}`);
+        loadTypes();
+        toast.success(`${item.type_name} deleted`);
+      } else {
+        await api.del(`/admin/capabilities/${item.capability_id}`);
+        loadCaps();
+        toast.success(`${item.operation} · ${item.material} deleted`);
+      }
+    } catch (err) {
+      const msg = err.message || 'Action failed';
+      setDeleteError(msg);
+      toast.error(msg);
+    }
+  };
 
   const rows = isTypes ? types : caps;
   const nameOf = (r) => (isTypes ? r.type_name : `${r.operation} · ${r.material}`);
@@ -64,10 +79,10 @@ export default function Catalog() {
       </PageHead>
 
       <div className="tabs">
-        <button type="button" className={isTypes ? 'on' : ''} onClick={() => setTab('types')}>
+        <button type="button" className={isTypes ? 'on' : ''} onClick={() => { setTab('types'); setDeleteError(''); }}>
           Machine types ({types?.length ?? 0})
         </button>
-        <button type="button" className={!isTypes ? 'on' : ''} onClick={() => setTab('jobs')}>
+        <button type="button" className={!isTypes ? 'on' : ''} onClick={() => { setTab('jobs'); setDeleteError(''); }}>
           Jobs ({caps?.length ?? 0})
         </button>
       </div>

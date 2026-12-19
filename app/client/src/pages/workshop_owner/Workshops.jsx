@@ -7,6 +7,7 @@ import { AlertIcon, ClockIcon, EditIcon, MapPinIcon, PlusIcon, TrashIcon } from 
 import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import Stars from '../../components/Stars.jsx';
+import WorkingDaysPicker from '../../components/WorkingDaysPicker.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -19,19 +20,28 @@ export default function Workshops() {
   const [editing, setEditing] = useState(null);
   const [imageUrl, setImageUrl] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [workingDays, setWorkingDays] = useState('Sun-Thu');
+  const [daysError, setDaysError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const openModal = (item) => {
     setEditing(item);
     setImageUrl(item?.image_url ?? null);
+    setWorkingDays(item?.working_days ?? 'Sun-Thu');
+    setDaysError('');
     setUploading(false);
   };
 
   const save = async (v) => {
+    const cleanDays = workingDays.trim();
+    if (!cleanDays) {
+      setDaysError('Select at least one working day.');
+      return;
+    }
+    setDaysError('');
     const isEdit = Boolean(editing.workshop_id);
     const open = v.open_time ? v.open_time.slice(0, 5) : undefined;
     const close = v.close_time ? v.close_time.slice(0, 5) : undefined;
-    const days = v.working_days?.trim();
     const body = {
       wname: v.wname.trim(),
       street: v.street.trim(),
@@ -40,7 +50,7 @@ export default function Workshops() {
       image_url: imageUrl ?? null,
       ...(open ? { open_time: open } : {}),
       ...(close ? { close_time: close } : {}),
-      ...(days ? { working_days: days } : {}),
+      working_days: cleanDays,
     };
     if (isEdit) await api.put(`/wo/workshops/${editing.workshop_id}`, body);
     else await api.post('/wo/workshops', body);
@@ -95,11 +105,14 @@ export default function Workshops() {
               <Field label="Opens at" name="open_time" type="time" required defaultValue={hm(editing.open_time) || '09:00'} />
               <Field label="Closes at" name="close_time" type="time" required defaultValue={hm(editing.close_time) || '17:00'} />
             </div>
-            <Field
-              label="Working days"
+            <WorkingDaysPicker
+              value={workingDays}
               name="working_days"
-              required
-              defaultValue={editing.working_days ?? 'Sun-Thu'}
+              error={daysError}
+              onChange={(next) => {
+                setWorkingDays(next);
+                setDaysError('');
+              }}
             />
           </Form>
         </Modal>

@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx';
 import { Field } from '../components/Form.jsx';
 import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, GearIcon, StoreIcon, UserIcon } from '../components/Icons.jsx';
 import { AuthPage } from '../components/Page.jsx';
+import WorkingDaysPicker, { formatWorkingDays } from '../components/WorkingDaysPicker.jsx';
 import { toast } from '../toast.js';
 import useTitle from '../useTitle.js';
 
@@ -27,19 +28,6 @@ const ROLES = [
     icon: <GearIcon size={20} />,
   },
 ];
-
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function formatWorkingDays(selected) {
-  const ordered = DAYS.filter((d) => selected.includes(d));
-  if (!ordered.length) return '';
-  const indices = ordered.map((d) => DAYS.indexOf(d));
-  const contiguous = indices.every((idx, i) => i === 0 || idx === indices[i - 1] + 1);
-  if (contiguous && ordered.length >= 2) {
-    return `${ordered[0]}-${ordered[ordered.length - 1]}`;
-  }
-  return ordered.join(', ');
-}
 
 function hhmm(t) {
   return t ? String(t).trim().slice(0, 5) : '';
@@ -129,17 +117,6 @@ export default function Signup() {
     setValues((prev) => ({ ...prev, [name]: e.target.value }));
   };
 
-  const toggleDay = (day) => {
-    setError('');
-    setValues((prev) => {
-      const exists = prev.working_days.includes(day);
-      const next = exists
-        ? prev.working_days.filter((d) => d !== day)
-        : [...prev.working_days, day];
-      return { ...prev, working_days: next };
-    });
-  };
-
   const submitAll = async () => {
     setError('');
     setBusy(true);
@@ -165,6 +142,10 @@ export default function Signup() {
   const handleStep2Submit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!values.fname.trim()) return setError('First name is required.');
+    if (!values.lname.trim()) return setError('Last name is required.');
+    if (!values.email.trim()) return setError('Email is required.');
+    if (!values.password.trim()) return setError('Password cannot be only spaces.');
     if (values.password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
@@ -174,6 +155,9 @@ export default function Signup() {
       return;
     }
     if (isBuyer) {
+      if (!values.street.trim()) return setError('Street address is required.');
+      if (!values.city.trim()) return setError('City is required.');
+      if (!values.governorate.trim()) return setError('Governorate is required.');
       await submitAll();
     } else {
       setStep(3);
@@ -183,8 +167,15 @@ export default function Signup() {
   const handleStep3Submit = async (e) => {
     e.preventDefault();
     setError('');
+    if (values.user_type === 'business_owner') {
+      if (!values.brand_name.trim()) return setError('Brand name is required.');
+    }
     if (values.user_type === 'workshop_owner') {
-      if (!values.working_days.length) {
+      if (!values.wname.trim()) return setError('Workshop name is required.');
+      if (!values.street.trim()) return setError('Street address is required.');
+      if (!values.city.trim()) return setError('City is required.');
+      if (!values.governorate.trim()) return setError('Governorate is required.');
+      if (!formatWorkingDays(values.working_days)) {
         setError('Select at least one working day.');
         return;
       }
@@ -367,25 +358,13 @@ export default function Signup() {
                   <Field label="Opens at" name="open_time" type="time" value={values.open_time} onChange={setField('open_time')} required />
                   <Field label="Closes at" name="close_time" type="time" value={values.close_time} onChange={setField('close_time')} required />
                 </div>
-                <div className="field">
-                  <span className="field-label">Working days</span>
-                  <div className="days-pills" role="group" aria-label="Working days">
-                    {DAYS.map((day) => {
-                      const on = values.working_days.includes(day);
-                      return (
-                        <button
-                          key={day}
-                          type="button"
-                          aria-pressed={on}
-                          className={`day-pill ${on ? 'on' : ''}`}
-                          onClick={() => toggleDay(day)}
-                        >
-                          {day}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <WorkingDaysPicker
+                  value={values.working_days}
+                  onChange={(next) => {
+                    setError('');
+                    setValues((prev) => ({ ...prev, working_days: next }));
+                  }}
+                />
               </>
             )}
 

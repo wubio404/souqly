@@ -72,11 +72,11 @@ export default function Complaints() {
 
   const submitDecision = async (v) => {
     const days = Number(v.suspend_days);
-    const actionTaken = v.action_taken?.trim();
+    const actionTaken = v.action_taken.trim();
     const note = v.resolution_note?.trim();
     await api.patch(`/admin/complaints/${deciding.complaint_id}`, {
       status: v.status,
-      ...(actionTaken ? { action_taken: actionTaken } : {}),
+      action_taken: actionTaken,
       ...(note ? { resolution_note: note } : {}),
       ...(v.status === 'resolved' && days > 0 ? { suspend_until: new Date(Date.now() + days * 864e5).toISOString() } : {}),
     });
@@ -141,7 +141,7 @@ export default function Complaints() {
               </div>
             ) : (
               <span className="muted caption">
-                Handled by <strong>{c.handled_by || 'Admin'}</strong>: {c.action_taken ?? 'no action'}.
+                Handled by <strong>{c.handled_by || 'Admin'}</strong>: {c.action_taken}.
                 {c.resolution_note ? ` ${c.resolution_note}` : ''}
               </span>
             )}
@@ -180,7 +180,7 @@ export default function Complaints() {
                 aria-disabled={isDismissed}
               />
             </div>
-            <Field label="Action taken (optional)" name="action_taken" />
+            <Field label="Action taken" name="action_taken" required />
             <Field label="Note (optional)" name="resolution_note" textarea />
           </Form>
         </Modal>

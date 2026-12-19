@@ -46,6 +46,11 @@ export function Field({ label, hint, error, options, textarea, type, className =
   );
 }
 
+function fieldLabel(el) {
+  const raw = el.labels?.[0]?.textContent || el.getAttribute('aria-label') || el.name || 'This field';
+  return raw.replace(/\s*\*\s*$/, '').trim();
+}
+
 export function Form({ onSubmit, submitLabel, submitClass = '', submitDisabled = false, children }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,9 +58,38 @@ export function Form({ onSubmit, submitLabel, submitClass = '', submitDisabled =
   const handle = async (e) => {
     e.preventDefault();
     setError('');
+
+    const formEl = e.currentTarget;
+    for (const el of formEl.elements) {
+      if (el.disabled || !el.required) continue;
+      const lbl = fieldLabel(el);
+      if (el.tagName === 'SELECT') {
+        if (!el.options.length) {
+          setError(`No options available for ${lbl}`);
+          el.focus?.();
+          return;
+        }
+        if (!el.value) {
+          setError(`Please choose ${lbl}`);
+          el.focus?.();
+          return;
+        }
+      } else if (el.type === 'password') {
+        if (!el.value || !el.value.trim()) {
+          setError(!el.value ? `${lbl} is required` : `${lbl} cannot be only spaces`);
+          el.focus?.();
+          return;
+        }
+      } else if (el.type !== 'checkbox' && el.type !== 'radio' && !el.value.trim()) {
+        setError(`${lbl} is required`);
+        el.focus?.();
+        return;
+      }
+    }
+
     setBusy(true);
     try {
-      await onSubmit(Object.fromEntries(new FormData(e.currentTarget)), e.currentTarget);
+      await onSubmit(Object.fromEntries(new FormData(formEl)), formEl);
     } catch (err) {
       setError(err.message);
     } finally {

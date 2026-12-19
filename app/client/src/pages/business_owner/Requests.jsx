@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
+import CapabilitySelector from '../../components/CapabilitySelector.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, CloseIcon, EditIcon, PlusIcon } from '../../components/Icons.jsx';
@@ -174,6 +175,7 @@ function EditRequest({ r, onClose, onSaved }) {
   const production = r.request_purpose === 'production';
   const [types] = useLoad(production ? null : '/catalog/equipment-types');
   const [caps] = useLoad(production ? '/catalog/capabilities' : null);
+  const [capId, setCapId] = useState(r.capability_id ? String(r.capability_id) : '');
 
   const save = async (v) => {
     const text = (k) => v[k]?.trim() || undefined;
@@ -199,11 +201,16 @@ function EditRequest({ r, onClose, onSaved }) {
       <Form submitLabel="Save changes" onSubmit={save}>
         {production ? (
           <>
-            <Field label="Job" name="capability_id" required defaultValue={r.capability_id}
-              options={caps?.map((c) => [c.capability_id, `${c.operation} · ${c.material}`]) ?? [[r.capability_id, r.capability]]} key={caps ? 'c' : 'c0'} />
+            <CapabilitySelector
+              capabilities={caps}
+              capabilityId={capId}
+              onChange={setCapId}
+              fallbackLabel={r.capability}
+              required
+            />
             <div className="row">
               <Field label="Quantity to produce" name="quantity" type="number" min="1" step="1" required defaultValue={r.quantity} />
-              <Field label="Unit (optional)" name="unit" maxLength={20} defaultValue={r.unit ?? ''} />
+              <Field label="Unit" name="unit" required maxLength={20} defaultValue={r.unit ?? ''} />
             </div>
           </>
         ) : (
@@ -250,9 +257,13 @@ function Request({ r, reload }) {
       {r.status === 'open' && (
         <div style={{ marginTop: '0.85rem' }}>
           <div className="row-actions">
-            <button type="button" className="secondary small" onClick={() => setEditing(true)}>
-              <EditIcon size={14} /> Edit request
-            </button>
+            {Number(r.total_offers) === 0 ? (
+              <button type="button" className="secondary small" onClick={() => setEditing(true)}>
+                <EditIcon size={14} /> Edit request
+              </button>
+            ) : (
+              <span className="muted caption">Offers submitted — editing locked</span>
+            )}
             <button type="button" className="secondary small" onClick={() => setConfirmClose(true)}>
               Close request
             </button>

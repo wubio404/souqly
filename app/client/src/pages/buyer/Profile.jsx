@@ -17,13 +17,10 @@ export default function Profile() {
   const submit = async (v) => {
     setDone(false);
     const phone = v.phone_number?.trim();
-    await api.put('/auth/profile', {
+    await api.put('/buyer/profile', {
       fname: v.fname.trim(),
       lname: v.lname.trim(),
       ...(phone ? { phone_number: phone } : { phone_number: '' }),
-    });
-    await api.put('/buyer/profile', {
-      ...(phone ? { phone_number: phone } : {}),
       street: v.street.trim(),
       city: v.city.trim(),
       governorate: v.governorate.trim(),

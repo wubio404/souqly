@@ -11,6 +11,7 @@ import {
   validateOffer,
   validateOfferEdit,
   validateRating,
+  validateSlotEdit,
   validateSlots,
   validateWorkshop,
 } from '../validate.js';
@@ -318,6 +319,42 @@ router.post('/equipment/:id/slots', async (req, res) => {
   res.status(201).json({ created });
 });
 
+router.put('/slots/:id', async (req, res) => {
+  const slotId = Number(req.params.id);
+  const b = validateSlotEdit(req.body);
+  await tx(async (c) => {
+    const { rows } = await c.query(
+      `SELECT s.slot_id, s.eid, s.status, e.minimum_time_slot
+       FROM availability_slots s
+       JOIN equipment e ON e.eid = s.eid
+       JOIN workshops w ON w.workshop_id = e.workshop_id
+       WHERE s.slot_id = $1 AND w.owner_id = $2`,
+      [slotId, req.user.user_id],
+    );
+    const slot = rows[0];
+    if (!slot) throw new HttpError(404, 'Time slot not found');
+    if (slot.status !== 'available') throw new HttpError(409, 'Booked time slots cannot be edited.');
+    const mins = (b.end_time - b.start_time) / 60000;
+    if (mins < slot.minimum_time_slot) {
+      throw new HttpError(400, `Duration must be at least ${slot.minimum_time_slot} minutes (machine minimum).`);
+    }
+    const overlap = await c.query(
+      `SELECT 1 FROM availability_slots
+       WHERE eid = $1 AND slot_id <> $2 AND start_time < $4 AND end_time > $3
+       LIMIT 1`,
+      [slot.eid, slotId, b.start_time, b.end_time],
+    );
+    if (overlap.rowCount) {
+      throw new HttpError(409, 'This time range overlaps with another slot on the same machine.');
+    }
+    await c.query(
+      'UPDATE availability_slots SET start_time = $1, end_time = $2 WHERE slot_id = $3',
+      [b.start_time, b.end_time, slotId],
+    );
+  });
+  res.status(204).end();
+});
+
 router.delete('/slots/:id', async (req, res) => {
   const { rowCount } = await query(
     `DELETE FROM availability_slots
@@ -598,15 +635,18 @@ router.get('/offers', async (req, res) => {
 router.put('/offers/:id', async (req, res) => {
   const b = validateOfferEdit(req.body);
   const { rows } = await query(
-    `SELECT o.eid, r.status AS request_status FROM offers o
+    `SELECT o.eid, o.status AS offer_status, r.status AS request_status
+     FROM offers o
      JOIN requests r  ON r.request_id = o.request_id
      JOIN equipment e ON e.eid = o.eid
      JOIN workshops w ON w.workshop_id = e.workshop_id AND w.owner_id = $2
-     WHERE o.offer_id = $1 AND o.status = 'pending'`,
+     WHERE o.offer_id = $1`,
     [Number(req.params.id), req.user.user_id],
   );
-  if (!rows[0]) throw new HttpError(404, 'Pending offer not found');
-  if (rows[0].request_status !== 'open') throw new HttpError(400, 'This request is no longer open');
+  if (!rows[0]) throw new HttpError(404, 'Offer not found');
+  if (rows[0].offer_status !== 'pending' || rows[0].request_status !== 'open') {
+    throw new HttpError(409, 'Only pending offers on open requests can be edited.');
+  }
   await checkOfferSlots(rows[0].eid, b.proposed_start, b.proposed_end);
   await query(
     `UPDATE offers SET proposed_start = $2, proposed_end = $3, proposed_price_per_hour = $4, message = $5

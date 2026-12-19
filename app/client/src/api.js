@@ -17,8 +17,14 @@ async function request(method, path, body) {
     }
   }
   if (!res.ok) {
+    const detailsText = Array.isArray(data.details) && data.details.length
+      ? data.details
+          .map((d) => (typeof d === 'string' ? d : d?.message || String(d)))
+          .filter(Boolean)
+          .join('\n')
+      : '';
     const message =
-      (Array.isArray(data.details) && data.details.length ? data.details.join('\n') : '') ||
+      detailsText ||
       data.error ||
       data.message ||
       (text && !text.trim().startsWith('<') ? text.trim() : '') ||

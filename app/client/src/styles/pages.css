@@ -481,9 +481,14 @@
 }
 
 .day-pill.on {
-  background: var(--role-workshop);
+  background: var(--accent);
   color: var(--on-accent);
-  border-color: var(--role-workshop);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.day-pill.on:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 .wizard-foot {
@@ -1500,6 +1505,7 @@
   color: var(--warn);
 }
 
+.avail-slot-action,
 .avail-slot-remove {
   min-height: auto;
   width: 18px;
@@ -1512,6 +1518,7 @@
   border: 0;
 }
 
+.avail-slot-action:hover:not(:disabled),
 .avail-slot-remove:hover:not(:disabled) {
   background: var(--surface);
 }

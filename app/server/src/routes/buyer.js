@@ -34,7 +34,10 @@ router.get('/profile', async (req, res) => {
 router.put('/profile', async (req, res) => {
   const b = validateBuyerProfile(req.body);
   await tx(async (c) => {
-    await c.query('UPDATE users SET phone_number = $1 WHERE user_id = $2', [b.phone_number || null, req.user.user_id]);
+    await c.query(
+      'UPDATE users SET fname = $1, lname = $2, phone_number = $3 WHERE user_id = $4',
+      [b.fname, b.lname, b.phone_number || null, req.user.user_id],
+    );
     await c.query('UPDATE buyers SET street = $1, city = $2, governorate = $3 WHERE user_id = $4',
       [b.street, b.city, b.governorate, req.user.user_id]);
   });
