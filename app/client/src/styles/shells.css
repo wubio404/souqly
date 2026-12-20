@@ -374,7 +374,7 @@
 /* 3. Console Shell (Admin) */
 .console-shell {
   display: grid;
-  grid-template-columns: 256px 1fr;
+  grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -458,10 +458,11 @@
 }
 
 .console-main {
-  padding: 2rem 24px 3.5rem;
-  max-width: 1160px;
+  padding: 2rem 28px 3.5rem;
+  max-width: 1280px;
   margin-inline: auto;
   width: 100%;
+  min-width: 0;
 }
 
 @media (max-width: 860px) {

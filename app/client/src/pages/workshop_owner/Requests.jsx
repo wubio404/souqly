@@ -122,7 +122,7 @@ export default function Requests() {
 
                 {r.description && <p className="caption" style={{ margin: 0 }}>{r.description}</p>}
 
-                <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+                <div className="owner-card-foot">
                   {r.max_budget_per_hour != null
                     ? <PriceTag value={r.max_budget_per_hour} unit="/ hr" size="sm" />
                     : <span className="muted caption">No budget cap</span>}

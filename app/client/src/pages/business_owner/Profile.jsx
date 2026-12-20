@@ -6,6 +6,7 @@ import { Field, Form } from '../../components/Form.jsx';
 import { CheckIcon, ShieldIcon } from '../../components/Icons.jsx';
 import { PageHead } from '../../components/Page.jsx';
 import Stars from '../../components/Stars.jsx';
+import { trustTier } from '../../components/TrustScore.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -19,6 +20,7 @@ export default function Profile() {
   useRefreshOnFocus(load);
 
   const trustScore = profile?.trust_score ?? user?.trust_score ?? null;
+  const tier = trustTier(trustScore);
 
   const saveAccount = async (v) => {
     setSaved(false);
@@ -65,9 +67,12 @@ export default function Profile() {
           </div>
 
           {trustScore != null ? (
-            <div className="trust-score-box">
-              <div style={{ display: 'grid', gap: '0.45rem' }}>
-                <div className="trust-score-num">{trustScore} / 100</div>
+            <div className={`trust-score-box ${tier.tone}`}>
+              <div style={{ display: 'grid', gap: '0.45rem', flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                  <div className="trust-score-num">{trustScore} / 100</div>
+                  <span className={`trust-badge ${tier.tone}`}>{tier.label}</span>
+                </div>
                 <span className="muted caption">
                   Visible to workshops when you book machines or post job requests.
                 </span>

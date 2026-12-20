@@ -44,22 +44,22 @@ export default function CapabilitySelector({
 
   useEffect(() => {
     if (operation !== undefined) {
-      setSelectedOp(operation);
-      if (!operation) setSelectedMat('');
+      setSelectedOp((prev) => (prev === operation ? prev : operation));
+      if (!operation) setSelectedMat((prev) => (prev ? '' : prev));
     }
   }, [operation]);
 
   useEffect(() => {
     if (!capabilityId) {
-      if (selectedMat) setSelectedMat('');
+      setSelectedMat((prev) => (prev ? '' : prev));
       return;
     }
     if (matchedCap) {
-      setSelectedOp(matchedCap.operation);
-      setSelectedMat(matchedCap.material);
+      setSelectedOp((prev) => (prev === matchedCap.operation ? prev : matchedCap.operation));
+      setSelectedMat((prev) => (prev === matchedCap.material ? prev : matchedCap.material));
     } else if (fallbackParts) {
-      setSelectedOp(fallbackParts.operation);
-      setSelectedMat(fallbackParts.material);
+      setSelectedOp((prev) => (prev === fallbackParts.operation ? prev : fallbackParts.operation));
+      setSelectedMat((prev) => (prev === fallbackParts.material ? prev : fallbackParts.material));
     }
   }, [capabilityId, matchedCap, fallbackParts]);
 

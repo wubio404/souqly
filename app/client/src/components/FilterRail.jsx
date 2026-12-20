@@ -1,6 +1,6 @@
 import { ChevronIcon, FilterIcon } from './Icons.jsx';
 
-export function FilterRail({ title = 'Filters', onReset, hasActive = false, children }) {
+export function FilterRail({ title = 'Filters', onReset, hasActive = false, footer, children }) {
   return (
     <aside className="filter-rail" aria-label={title}>
       <div className="filter-rail-head">
@@ -14,6 +14,7 @@ export function FilterRail({ title = 'Filters', onReset, hasActive = false, chil
         )}
       </div>
       <div className="filter-rail-sections">{children}</div>
+      {footer && <div className="filter-rail-foot">{footer}</div>}
     </aside>
   );
 }

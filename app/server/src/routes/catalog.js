@@ -165,6 +165,15 @@ router.get('/equipment', async (req, res) => {
   if (q.capability_id !== undefined) {
     params.push(q.capability_id);
     where.push(`EXISTS (SELECT 1 FROM equipment_capabilities ec WHERE ec.eid = e.eid AND ec.capability_id = $${params.length})`);
+  } else if (q.operation !== undefined) {
+    params.push(q.operation);
+    where.push(
+      `EXISTS (
+         SELECT 1 FROM equipment_capabilities ec
+         JOIN capabilities c ON c.capability_id = ec.capability_id
+         WHERE ec.eid = e.eid AND c.operation = $${params.length}
+       )`,
+    );
   }
   if (q.city !== undefined) {
     params.push('%' + q.city + '%');

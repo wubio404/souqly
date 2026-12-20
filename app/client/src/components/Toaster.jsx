@@ -29,17 +29,17 @@ export default function Toaster() {
     <div className="toaster" aria-live="polite">
       {items.map((t) => (
         <div key={t.id} className={`toast ${t.type}`} role="status">
-          <span className="toast-icon">
-            {t.type === 'error' ? <AlertIcon size={18} /> : <CheckIcon size={18} />}
+          <span className="toast-icon" aria-hidden="true">
+            {t.type === 'error' ? <AlertIcon size={15} /> : <CheckIcon size={15} />}
           </span>
           <div className="toast-body">{t.message}</div>
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn toast-close"
             aria-label="Dismiss notification"
             onClick={() => dismiss(t.id)}
           >
-            <CloseIcon size={15} />
+            <CloseIcon size={14} />
           </button>
         </div>
       ))}

@@ -4,7 +4,7 @@ import CapabilitySelector from '../../components/CapabilitySelector.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, CloseIcon, EditIcon, PlusIcon } from '../../components/Icons.jsx';
-import { Empty, Modal, PageHead } from '../../components/Page.jsx';
+import { Empty, Modal, PageHead, lockBodyScroll } from '../../components/Page.jsx';
 import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
 import PaymentModal from '../../components/PaymentModal.jsx';
 import Stars from '../../components/Stars.jsx';
@@ -20,6 +20,7 @@ function NewRequestModal({ onClose, onSuccess }) {
   const boxRef = useRef(null);
 
   useEffect(() => {
+    const unlock = lockBodyScroll();
     const prev = document.activeElement;
     const box = boxRef.current;
     if (box) {
@@ -50,6 +51,7 @@ function NewRequestModal({ onClose, onSuccess }) {
 
     document.addEventListener('keydown', onKeyDown);
     return () => {
+      unlock();
       document.removeEventListener('keydown', onKeyDown);
       if (prev && typeof prev.focus === 'function') prev.focus();
     };

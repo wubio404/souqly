@@ -309,6 +309,10 @@ export function validateCatalogEquipmentQuery(raw) {
   const out = {};
   if (q.type_id !== undefined && q.type_id !== '') out.type_id = reqInt(q, 'type_id', true);
   if (q.capability_id !== undefined && q.capability_id !== '') out.capability_id = reqInt(q, 'capability_id', true);
+  if (q.operation !== undefined && q.operation !== '') {
+    const operation = optText(q, 'operation', 60, 'Operation');
+    if (operation) out.operation = operation;
+  }
   if (typeof q.city === 'string' && q.city.trim()) out.city = q.city.trim();
   if (q.max_price !== undefined && q.max_price !== '') {
     out.max_price = reqNum(q, 'max_price', true);

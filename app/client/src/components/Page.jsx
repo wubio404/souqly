@@ -20,12 +20,30 @@ export function PageHead({ title, sub, children }) {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+let openModalCount = 0;
+let savedBodyOverflow = '';
+
+export function lockBodyScroll() {
+  if (openModalCount === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  openModalCount += 1;
+  return () => {
+    openModalCount = Math.max(0, openModalCount - 1);
+    if (openModalCount === 0) {
+      document.body.style.overflow = savedBodyOverflow;
+    }
+  };
+}
+
 export function Modal({ title, onClose, className = '', children }) {
   const boxRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
+    const unlock = lockBodyScroll();
     const prev = document.activeElement;
     const box = boxRef.current;
     if (box) {
@@ -56,6 +74,7 @@ export function Modal({ title, onClose, className = '', children }) {
 
     document.addEventListener('keydown', onKeyDown);
     return () => {
+      unlock();
       document.removeEventListener('keydown', onKeyDown);
       if (prev && typeof prev.focus === 'function') prev.focus();
     };
@@ -75,7 +94,7 @@ export function Modal({ title, onClose, className = '', children }) {
             <CloseIcon size={18} />
           </button>
         </div>
-        {children}
+        <div className="modal-body">{children}</div>
       </div>
     </div>,
     document.body,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { toast } from './toast.js';
 
@@ -6,20 +6,41 @@ export function useLoad(path) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState(null);
-  const load = () => {
-    if (path) {
-      setError('');
-      setStatus(null);
-      api.get(path)
-        .then(setData)
-        .catch((e) => {
-          setStatus(e.status ?? null);
-          setError(e.message);
-        });
+  const [loading, setLoading] = useState(Boolean(path));
+  const reqIdRef = useRef(0);
+
+  const load = useCallback(() => {
+    if (!path) {
+      setLoading(false);
+      return;
     }
-  };
-  useEffect(load, [path]);
-  return [data, load, error, status];
+    const id = ++reqIdRef.current;
+    setError('');
+    setStatus(null);
+    setLoading(true);
+    api.get(path)
+      .then((res) => {
+        if (id !== reqIdRef.current) return;
+        setData(res);
+      })
+      .catch((e) => {
+        if (id !== reqIdRef.current) return;
+        setStatus(e.status ?? null);
+        setError(e.message);
+      })
+      .finally(() => {
+        if (id === reqIdRef.current) setLoading(false);
+      });
+  }, [path]);
+
+  useEffect(() => {
+    load();
+    return () => {
+      reqIdRef.current += 1;
+    };
+  }, [load]);
+
+  return [data, load, error, status, loading];
 }
 
 export async function act(fn, then, successMessage) {

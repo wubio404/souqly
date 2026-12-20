@@ -136,7 +136,7 @@ export default function Storefronts() {
                 <span className="stat-pill"><strong>{s.out_of_stock_products}</strong> sold out</span>
                 <span className="stat-pill"><strong>{s.total_orders}</strong> orders</span>
               </div>
-              <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+              <div className="owner-card-foot">
                 <Link to={`/bo/brands/${s.store_id}`} className="button small">
                   Open products
                 </Link>

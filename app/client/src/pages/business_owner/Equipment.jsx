@@ -15,13 +15,12 @@ export default function Equipment() {
 
   const [typeId, setTypeId] = useState('');
   const [opFilter, setOpFilter] = useState('');
-  const [appliedOp, setAppliedOp] = useState('');
   const [capId, setCapId] = useState('');
   const [city, setCity] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [path, setPath] = useState('/catalog/equipment');
   const [sort, setSort] = useState('price-asc');
-  const [list, load, error] = useLoad(path);
+  const [list, load, error, , loading] = useLoad(path);
   useRefreshOnFocus(load);
 
   const apply = (e) => {
@@ -29,16 +28,15 @@ export default function Equipment() {
     const p = new URLSearchParams();
     if (typeId) p.set('type_id', typeId);
     if (capId) p.set('capability_id', capId);
+    else if (opFilter) p.set('operation', opFilter);
     if (city.trim()) p.set('city', city.trim());
     if (maxPrice !== '') p.set('max_price', maxPrice);
-    setAppliedOp(opFilter && !capId ? opFilter : '');
     setPath(p.toString() ? `/catalog/equipment?${p}` : '/catalog/equipment');
   };
 
   const reset = () => {
     setTypeId('');
     setOpFilter('');
-    setAppliedOp('');
     setCapId('');
     setCity('');
     setMaxPrice('');
@@ -47,17 +45,13 @@ export default function Equipment() {
 
   const sorted = useMemo(() => {
     if (!list) return null;
-    let copy = [...list];
-    if (appliedOp) {
-      const prefix = `${appliedOp} · `;
-      copy = copy.filter((m) => String(m.capabilities || '').split(', ').some((entry) => entry.startsWith(prefix)));
-    }
+    const copy = [...list];
     if (sort === 'price-asc') copy.sort((a, b) => a.renting_price_per_hour - b.renting_price_per_hour);
     if (sort === 'price-desc') copy.sort((a, b) => b.renting_price_per_hour - a.renting_price_per_hour);
     if (sort === 'rating') copy.sort((a, b) => (Number(b.avg_rating) || 0) - (Number(a.avg_rating) || 0));
     if (sort === 'model') copy.sort((a, b) => a.model.localeCompare(b.model));
     return copy;
-  }, [list, appliedOp, sort]);
+  }, [list, sort]);
 
   const hasFilters = Boolean(typeId || opFilter || capId || city || maxPrice);
 
@@ -66,8 +60,16 @@ export default function Equipment() {
       <PageHead title="Find machines" />
 
       <div className="shop-layout">
-        <FilterRail hasActive={hasFilters} onReset={reset}>
-          <form onSubmit={apply} style={{ display: 'grid', gap: '0.85rem' }}>
+        <FilterRail
+          hasActive={hasFilters}
+          onReset={reset}
+          footer={(
+            <button type="submit" form="equipment-filters-form" className="full-width" disabled={loading}>
+              {loading && list ? 'Updating…' : 'Apply filters'}
+            </button>
+          )}
+        >
+          <form id="equipment-filters-form" onSubmit={apply}>
             <FilterSection title="Machine type">
               <select aria-label="Machine type" value={typeId} onChange={(e) => setTypeId(e.target.value)}>
                 <option value="">Any machine type</option>
@@ -110,14 +112,10 @@ export default function Equipment() {
                 onChange={(e) => setMaxPrice(e.target.value)}
               />
             </FilterSection>
-
-            <button type="submit" style={{ width: '100%' }}>
-              Apply filters
-            </button>
           </form>
         </FilterRail>
 
-        <div>
+        <div className={loading && sorted ? 'results-refreshing' : undefined} aria-busy={loading}>
           {error && (
             <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
               <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />

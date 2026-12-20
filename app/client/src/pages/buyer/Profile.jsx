@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../../auth.jsx';
 import { api } from '../../api.js';
 import { Field, Form } from '../../components/Form.jsx';
@@ -48,12 +49,11 @@ export default function Profile() {
               <span>Account details saved.</span>
             </div>
           )}
-          <div className="card">
+          <div className="card" style={{ display: 'grid', gap: '1.15rem' }}>
             {user?.email && (
               <div
                 style={{
                   paddingBottom: '1rem',
-                  marginBottom: '1.1rem',
                   borderBottom: '1px solid var(--border)',
                 }}
               >
@@ -74,6 +74,12 @@ export default function Profile() {
                 <Field label="Governorate" name="governorate" required defaultValue={p.governorate} />
               </div>
             </Form>
+
+            <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.35rem', borderTop: '1px solid var(--border)' }}>
+              <Link to="/account/password" className="button secondary">
+                Change password
+              </Link>
+            </div>
           </div>
         </>
       )}

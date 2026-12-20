@@ -160,7 +160,7 @@ export default function Workshops() {
                 <span className="stat-pill"><strong>{w.completed_bookings}</strong> bookings</span>
                 <span className="stat-pill"><strong>{w.pending_requests}</strong> waiting</span>
               </div>
-              <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+              <div className="owner-card-foot">
                 <Link to={`/wo/workshops/${w.workshop_id}/machines`} className="button small">
                   Open machines
                 </Link>

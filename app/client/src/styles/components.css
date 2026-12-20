@@ -479,16 +479,26 @@ input[type="password"]::-ms-clear {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: none;
-  padding: 1.15rem;
+  padding: 1.1rem 1.15rem;
   position: sticky;
   top: 84px;
+  max-height: calc(100dvh - 104px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.workbench-shell .filter-rail {
+  top: 126px;
+  max-height: calc(100dvh - 146px);
 }
 
 .filter-rail-head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 0.85rem;
+  padding-bottom: 0.78rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -501,7 +511,24 @@ input[type="password"]::-ms-clear {
 }
 
 .filter-rail-sections {
-  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 0.15rem;
+}
+
+.filter-rail-foot {
+  flex-shrink: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.results-refreshing {
+  opacity: 0.58;
+  transition: opacity 150ms var(--ease);
+  pointer-events: none;
 }
 
 .filter-section {
