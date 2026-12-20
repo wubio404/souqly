@@ -1,5 +1,4 @@
--- Derived attributes from the ER (dashed ellipses).
--- Written with course-level SQL only: joins, GROUP BY, aggregates and nested queries.
+-- Derived attributes from the ER 
 
 -- Product_Order.TotalPrice
 CREATE VIEW v_orders AS

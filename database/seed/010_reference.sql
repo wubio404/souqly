@@ -1,4 +1,4 @@
--- Reference data used by pickers.
+
 INSERT INTO equipment_types (type_name, default_image_url) VALUES
   ('Laser Cutter',       '/images/defaults/laser-cutter.jpeg'),
   ('CNC Router',         '/images/defaults/cnc-router.jpeg'),

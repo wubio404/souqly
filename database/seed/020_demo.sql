@@ -1,10 +1,10 @@
--- SOUQLY Demo Seed Data (Standard SQL for PostgreSQL 16)
--- All demo accounts (@souqly.demo) use password: Demo@123
--- Run via `npm run db:reset` after 001_schema.sql, 000_bootstrap_admin.sql, and 010_reference.sql.
 
--- ============================================================================
--- 1. Users (42 demo users: IDs 2 to 43; bootstrap admin is ID 1)
--- ============================================================================
+-- All demo accounts (@souqly.demo) use password: Demo@123
+
+
+
+----------------------------- Users (42 demo users: IDs 2 to 43 and first admin is ID 1)-----------------------------
+
 
 INSERT INTO users (email, password_hash, fname, lname, phone_number, user_type, account_status, suspended_until, created_at)
 VALUES
@@ -58,7 +58,7 @@ VALUES
   ('sara.anwar@souqly.demo',        '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Sara',    'Anwar',       '01044556601', 'admin', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '55 days'),
   ('waleed.fouad@souqly.demo',      '$2b$10$dW4rYdp.oUnNcMy/GPeQNeEq1cEVcX7ugnyv4BTQPX7G8MV/JwiOG', 'Waleed',  'Fouad',       '01044556602', 'admin', 'active',    NULL, CURRENT_TIMESTAMP - INTERVAL '50 days');
 
--- Role Subtypes --------------------------------------------------------------
+-- Role types --------------------------------------------------------------
 
 INSERT INTO workshop_owners (user_id)
 VALUES (2), (3), (4), (5), (6), (7), (8), (9);
@@ -94,9 +94,9 @@ VALUES
   (40, '33 El Merghany St',       'Heliopolis',     'Cairo'),
   (41, '10 El Bahr St',           'Fayoum',         'Fayoum');
 
--- ============================================================================
--- 2. Storefronts (store_id 1 to 12) & Products (pid 1 to 48)
--- ============================================================================
+
+----------------------------- Storefronts (store_id 1 to 12) & Products (pid 1 to 48)-----------------------------
+
 INSERT INTO storefronts (owner_id, brand_name, image_url, description, created_at)
 VALUES
   (10, 'Lego World',    '/images/demo/storefronts/LegoWorld/lego-world.jpeg',     '3D printed toys, blocks and keychains.',                CURRENT_TIMESTAMP - INTERVAL '63 days'),
@@ -186,9 +186,9 @@ VALUES
 (12, 'Graphic Tee',      '/images/demo/storefronts/Nike/graphic-tee.jpeg',              'Clothing',     0.220, 'Cotton T-shirt with a black ink graphic.',                  260.00,   70, true),
 (12, 'Canvas Bag',       '/images/demo/storefronts/Nike/canvas-bag.jpeg',               'Accessories',  0.200, 'Everyday cotton tote bag with a city print.',               120.00,   80, true);
 
--- ============================================================================
--- 3. Workshops (workshop_id 1 to 10), Equipment (eid 1 to 28) & Capabilities
--- ============================================================================
+
+----------------------------- Workshops (workshop_id 1 to 10), Equipment (eid 1 to 28) & Capabilities-----------------------------
+
 
 INSERT INTO workshops (owner_id, wname, image_url, street, city, governorate, open_time, close_time, working_days)
 VALUES
@@ -276,9 +276,9 @@ VALUES
   (27, (SELECT capability_id FROM capabilities WHERE operation = 'Laser Cutting'      AND material = 'Plywood'),       30),
   (28, (SELECT capability_id FROM capabilities WHERE operation = 'Vinyl Cutting'      AND material = 'Vinyl'),         25);
 
--- ============================================================================
--- 4. Requests (request_id 1 to 24) & Offers (offer_id 1 to 31)
--- ============================================================================
+
+----------------------------- Requests (request_id 1 to 24) & Offers (offer_id 1 to 31)-----------------------------
+
 
 INSERT INTO requests (business_owner_id, type_id, capability_id, request_purpose, equipment_name, description, quantity, unit, max_budget_per_hour, desired_start, desired_end, status, created_at)
 VALUES
@@ -375,9 +375,8 @@ VALUES
   (23, 27, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 125.00, 'Fast cutting on 4 mm plywood.',                           'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day'),
   (23, 21, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 115.00, 'Lowest rate, enclosed machine.',                          'pending',   CURRENT_TIMESTAMP - INTERVAL '1 day');
 
--- ============================================================================
--- 5. Bookings (booking_id 1 to 35) & Availability Slots
--- ============================================================================
+-----------------------------Bookings (booking_id 1 to 35) & Availability Slots-----------------------------
+
 
 INSERT INTO bookings (business_owner_id, eid, offer_id, start_time, end_time, price_per_hour, status, created_at)
 VALUES
@@ -556,9 +555,9 @@ VALUES
   (21, NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '9 hours',  CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', 'available'),
   (21, NULL, CURRENT_DATE + INTERVAL '13 days' + INTERVAL '10 hours', CURRENT_DATE + INTERVAL '13 days' + INTERVAL '11 hours', 'available');
 
--- ============================================================================
--- 6. Product Orders (order_id 1 to 25) & Order Items
--- ============================================================================
+
+----------------------------- Product Orders (order_id 1 to 25) & Order Items-----------------------------
+
 
 INSERT INTO product_orders (buyer_id, order_date, status, delivered_at)
 VALUES
@@ -631,9 +630,9 @@ SET item_status = o.status,
 FROM product_orders o
 WHERE o.order_id = oi.order_id;
 
--- ============================================================================
--- 7. Payments (35 booking payments + 25 order payments = 60 rows)
--- ============================================================================
+
+----------------------------- Payments (35 booking payments + 25 order payments = 60 rows)-----------------------------
+
 
 INSERT INTO payments (kind, order_id, booking_id, amount, method, status, payment_date)
 VALUES
@@ -701,9 +700,9 @@ VALUES
   ('order', 24, NULL,  220.00, 'card', 'refunded', CURRENT_TIMESTAMP - INTERVAL '15 days'),
   ('order', 25, NULL, 1120.00, 'card', 'refunded', CURRENT_TIMESTAMP - INTERVAL '11 days');
 
--- ============================================================================
--- 8. Complaints (20 rows, filed on completed bookings 1 to 20)
--- ============================================================================
+
+----------------------------- Complaints (20 rows, filed on completed bookings 1 to 20)-----------------------------
+
 
 INSERT INTO complaints (booking_id, admin_id, type, description, filed_at, status, action_taken, resolution_note)
 VALUES
@@ -728,9 +727,9 @@ VALUES
   (19, 42,   'No-show',            'Arrived 50 minutes late to the workshop.',                                           CURRENT_TIMESTAMP - INTERVAL '12 days', 'dismissed', 'No action taken',                                'Not enough evidence, no action taken.'),
   (20, NULL, 'Equipment misuse',   'Print bed left uncleaned after PLA printing.',                                       CURRENT_TIMESTAMP - INTERVAL '19 days', 'open',      NULL, NULL);
 
--- ============================================================================
--- 9. Reviews (45 rows: 18 equipment + 15 business_owner + 12 product)
--- ============================================================================
+
+----------------------------- Reviews (45 rows: 18 equipment + 15 business_owner + 12 product)-----------------------------
+
 
 INSERT INTO reviews (kind, reviewer_id, order_id, booking_id, rating, comment, created_at)
 VALUES

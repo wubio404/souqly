@@ -1,4 +1,4 @@
--- Simple: business owner adds (p_pid NULL) or edits a product in one of their own storefronts. Returns pid.
+-- business owner adds (p_pid NULL) or edits a product in one of their own storefronts. Returns pid.
 CREATE OR REPLACE FUNCTION sp_upsert_product(
   p_owner_id INT, p_store_id INT, p_pid INT, p_pname VARCHAR, p_type VARCHAR, p_weight NUMERIC,
   p_description TEXT, p_price NUMERIC, p_stock_qty INT,p_image_url TEXT, p_is_listed BOOLEAN DEFAULT true)

@@ -1,9 +1,6 @@
--- SOUQLY Database Schema (Standard SQL for PostgreSQL 16)
--- Mapped from ER diagram (project documents/er_only_t16.pdf)
 
--- ============================================================================
--- 1. Users & Role Subtypes
--- ============================================================================
+----------------------------- Users & Roles-----------------------------
+
 
 CREATE TABLE users (
     user_id         SERIAL,
@@ -68,9 +65,9 @@ CREATE TABLE admins (
         ON DELETE SET NULL
 );
 
--- ============================================================================
--- 2. Storefronts, Products & Buyer Orders
--- ============================================================================
+
+----------------------------- Storefronts, Products & Buyer Orders-----------------------------
+
 
 CREATE TABLE storefronts (
     store_id    SERIAL,
@@ -146,9 +143,8 @@ CREATE TABLE order_items (
     FOREIGN KEY (pid) REFERENCES products(pid)
 );
 
--- ============================================================================
--- 3. Workshops, Equipment & Capabilities
--- ============================================================================
+----------------------------- Workshops, Equipment & Capabilities-----------------------------
+
 
 CREATE TABLE workshops (
     workshop_id  SERIAL,
@@ -226,9 +222,9 @@ CREATE TABLE equipment_capabilities (
         ON DELETE RESTRICT
 );
 
--- ============================================================================
--- 4. Requests, Offers, Bookings & Availability Slots
--- ============================================================================
+
+-----------------------------Requests, Offers, Bookings & Availability Slots-----------------------------
+
 
 CREATE TABLE requests (
     request_id          SERIAL,
@@ -329,9 +325,9 @@ CREATE TABLE availability_slots (
         ON DELETE SET NULL
 );
 
--- ============================================================================
--- 5. Payments, Complaints & Reviews
--- ============================================================================
+
+----------------------------- Payments, Complaints & Reviews-----------------------------
+
 
 CREATE TABLE payments (
     payment_id   SERIAL,

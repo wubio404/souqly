@@ -1,6 +1,7 @@
 -- Business owner accepts an offer on their open request. Books the offered time at the proposed
--- price (through sp_book_equipment), confirms the booking (the workshop owner already agreed by
--- making the offer), rejects the other pending offers and marks the request fulfilled.
+-- price (through sp_book_equipment)
+-- confirms the booking
+-- rejects the other pending offers and marks the request fulfilled.
 -- Returns the new booking_id.
 CREATE OR REPLACE FUNCTION sp_accept_offer(p_bo_id INT, p_offer_id INT, p_method VARCHAR DEFAULT 'card')
 RETURNS INT LANGUAGE plpgsql AS $$
