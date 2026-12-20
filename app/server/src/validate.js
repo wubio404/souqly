@@ -464,7 +464,7 @@ export function validateBuyerOrder(raw) {
     if (qty <= 0) fail('Quantity must be at least 1');
     return { pid, qty };
   });
-  return { items, method: reqEnum(b, 'method', ['card', 'cash', 'wallet']) };
+  return { items, method: reqEnum(b, 'method', ['card', 'cash']) };
 }
 
 export function validateStorefront(raw) {
@@ -520,7 +520,7 @@ export function validateBoBooking(raw) {
     eid: reqInt(b, 'eid'),
     start_time: reqDate(b, 'start_time'),
     end_time: reqDate(b, 'end_time'),
-    method: reqEnum(b, 'method', ['card', 'cash', 'wallet']),
+    method: reqEnum(b, 'method', ['card', 'cash']),
   };
   if (out.eid <= 0) fail('Please choose a machine');
   if (out.end_time <= out.start_time) fail('End time must be after start time');
@@ -583,7 +583,7 @@ export function validateBoRequest(raw) {
 }
 
 export const validatePaymentMethod = (raw) => ({
-  method: reqEnum(obj(raw), 'method', ['card', 'cash', 'wallet']),
+  method: reqEnum(obj(raw), 'method', ['card', 'cash']),
 });
 
 // Admin moderation ------------------------------------------------------------

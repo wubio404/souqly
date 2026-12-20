@@ -62,7 +62,7 @@ const CHECK_MESSAGES = {
   availability_slots_check1: 'Booked slots must reference a booking, and available or blocked slots cannot have one',
   payments_kind_check: 'Payment kind must be order or booking',
   payments_amount_check: 'Payment amount cannot be negative',
-  payments_method_check: 'Payment method must be card, cash, or wallet',
+  payments_method_check: 'Payment method must be card or cash',
   payments_status_check: 'Payment status must be pending, paid, or refunded',
   chk_payments_payment_date: 'Payment date is required for paid or refunded payments and must be empty for pending payments',
   payments_check: 'Order payments must reference an order, and booking payments must reference a booking',
