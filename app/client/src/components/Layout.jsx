@@ -311,6 +311,7 @@ function ConsoleShell({ user, onLogout }) {
               <small className="muted" style={{ display: 'block' }}>{userTypeLabel.admin}</small>
             </div>
           </div>
+          <NavLink to="/admin/profile">Account</NavLink>
           <NavLink to="/account/password">Change password</NavLink>
           <button
             type="button"

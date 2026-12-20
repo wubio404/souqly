@@ -83,7 +83,7 @@ router.patch('/users/:id/status', async (req, res) => {
   res.status(204).end();
 });
 
-// Complaints (A4) -------------------------------------------------------------
+// Complaints  -------------------------------------------------------------
 
 router.get('/complaints', async (req, res) => {
   const { status } = validateComplaintsQuery(req.query);
@@ -138,7 +138,7 @@ router.patch('/complaints/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// Listing moderation (A5) -----------------------------------------------------
+// Listing moderation  -----------------------------------------------------
 
 router.get('/products', async (req, res) => {
   const { q } = validateSearchQuery(req.query);
@@ -208,7 +208,7 @@ router.patch('/equipment/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// Reference data: machine types and jobs (capabilities) ------------------------
+// machine types and capabilities ------------------------
 
 const unique = (msg) => (e) => { throw e.code === '23505' ? new HttpError(409, msg) : e; };
 
