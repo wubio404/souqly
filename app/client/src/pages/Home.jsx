@@ -29,7 +29,7 @@ const iconFor = (to) => {
   if (to.includes('orders')) return <TruckIcon {...props} />;
   if (to.includes('brands')) return <StoreIcon {...props} />;
   if (to.includes('equipment') || to.includes('workshops')) return <GearIcon {...props} />;
-  if (to.includes('availability') || to.includes('bookings')) return <ClockIcon {...props} />;
+  if (to.includes('availability') || to.includes('bookings') || to.includes('rental')) return <ClockIcon {...props} />;
   if (to.includes('admin')) return <ShieldIcon {...props} />;
   return <UserIcon {...props} />;
 };

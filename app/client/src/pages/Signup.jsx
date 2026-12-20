@@ -129,8 +129,8 @@ export default function Signup() {
         toast.success(`${values.brand_name} is ready. Add your first product.`);
         navigate('/bo/brands');
       } else {
-        toast.success(`${values.wname} is ready. Open it to add your first machine.`);
-        navigate('/wo/workshops');
+        toast.success(`${values.wname} is ready. Open My workshops to add your first machine.`);
+        navigate('/');
       }
     } catch (err) {
       setError(err.message);
