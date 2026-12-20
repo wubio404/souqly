@@ -194,15 +194,19 @@ export default function Products() {
                   </td>
                   <td>
                     <span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>
-                      {p.is_listed ? 'listed' : 'unlisted'}
+                      {p.is_listed ? 'listed' : p.admin_unlisted ? 'Unlisted by Admin' : 'unlisted'}
                     </span>
                   </td>
                   <td className="actions">
                     <div className="row-actions">
                       <button type="button" className="link" onClick={() => openModal(p)}>Edit</button>
-                      {p.is_listed
-                        ? <button type="button" className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
-                        : <button type="button" className="link" onClick={() => setListed(p, true)}>List again</button>}
+                      {p.is_listed ? (
+                        <button type="button" className="link danger" onClick={() => setListed(p, false)}>Unlist</button>
+                      ) : p.admin_unlisted ? (
+                        <span className="muted caption">Admin locked</span>
+                      ) : (
+                        <button type="button" className="link" onClick={() => setListed(p, true)}>List again</button>
+                      )}
                     </div>
                   </td>
                 </tr>

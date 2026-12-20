@@ -14,8 +14,12 @@ BEGIN
   IF v_status NOT IN ('pending', 'paid') THEN
     RAISE EXCEPTION 'This order can no longer be cancelled';
   END IF;
+  IF EXISTS (SELECT 1 FROM order_items WHERE order_id = p_order_id AND item_status IN ('shipped', 'delivered')) THEN
+    RAISE EXCEPTION 'This order can no longer be cancelled because some items have already shipped';
+  END IF;
 
-  UPDATE product_orders SET status = 'cancelled' WHERE order_id = p_order_id;
+  UPDATE order_items SET item_status = 'cancelled', delivered_at = NULL WHERE order_id = p_order_id;
+  UPDATE product_orders SET status = 'cancelled', delivered_at = NULL WHERE order_id = p_order_id;
 
   -- Give back the stock of every product in the order.
   UPDATE products

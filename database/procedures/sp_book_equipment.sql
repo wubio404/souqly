@@ -17,10 +17,15 @@ BEGIN
     RAISE EXCEPTION 'End time must be after start time';
   END IF;
 
-  -- The machine must be listed and working.
-  SELECT renting_price_per_hour INTO v_rate
-  FROM equipment
-  WHERE eid = p_eid AND status = 'listed' AND operational_status = 'operational';
+  -- The machine must be listed, working, and owned by an active workshop owner.
+  SELECT e.renting_price_per_hour INTO v_rate
+  FROM equipment e
+  JOIN workshops w ON w.workshop_id = e.workshop_id
+  JOIN users u     ON u.user_id = w.owner_id
+  WHERE e.eid = p_eid
+    AND e.status = 'listed'
+    AND e.operational_status = 'operational'
+    AND u.account_status = 'active';
   IF v_rate IS NULL THEN
     RAISE EXCEPTION 'Equipment is not available for booking';
   END IF;

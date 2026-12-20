@@ -61,6 +61,7 @@ function OrderDetail({ id, onRated }) {
               <th>Brand</th>
               <th>Qty</th>
               <th>Unit price</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -81,6 +82,11 @@ function OrderDetail({ id, onRated }) {
                 <td>{i.brand_name}</td>
                 <td className="mono">{i.qty}</td>
                 <td className="mono">{money(i.unit_price)}</td>
+                <td>
+                  <span className={`badge ${i.item_status || o.status}`}>
+                    {i.item_status || o.status}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -93,7 +99,7 @@ function OrderDetail({ id, onRated }) {
           {o.delivered_at ? ` · delivered ${day(o.delivered_at)}` : ''}
         </span>
         <div className="actions">
-          {['pending', 'paid'].includes(o.status) && (
+          {o.can_cancel && (
             <button
               type="button"
               className="danger-outline small"
@@ -101,6 +107,9 @@ function OrderDetail({ id, onRated }) {
             >
               Cancel order
             </button>
+          )}
+          {!o.can_cancel && ['pending', 'paid'].includes(o.status) && (
+            <span className="muted caption">Cannot cancel — some items already shipped</span>
           )}
           {o.status === 'delivered' && !o.review && (
             <RateForm path={`/buyer/orders/${id}/review`} label="Rate this order" onDone={done} />

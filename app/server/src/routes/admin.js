@@ -50,9 +50,36 @@ router.patch('/users/:id/status', async (req, res) => {
   const body = validateUserStatus(req.body);
   const id = Number(req.params.id);
   if (id === req.user.user_id) throw new HttpError(400, 'You cannot change your own status');
-  const { rowCount } = await query('UPDATE users SET account_status = $1, suspended_until = $2 WHERE user_id = $3',
-    [body.account_status, body.suspended_until, id]);
-  if (!rowCount) throw new HttpError(404, 'User not found');
+  await tx(async (c) => {
+    const { rowCount } = await c.query(
+      'UPDATE users SET account_status = $1, suspended_until = $2 WHERE user_id = $3',
+      [body.account_status, body.suspended_until, id],
+    );
+    if (!rowCount) throw new HttpError(404, 'User not found');
+    if (body.account_status !== 'active') {
+      await c.query(
+        `UPDATE offers SET status = 'withdrawn'
+         WHERE status = 'pending'
+           AND eid IN (
+             SELECT e.eid FROM equipment e JOIN workshops w ON w.workshop_id = e.workshop_id
+             WHERE w.owner_id = $1
+           )`,
+        [id],
+      );
+      if (body.account_status === 'banned') {
+        await c.query(
+          `UPDATE offers SET status = 'rejected'
+           WHERE status = 'pending'
+             AND request_id IN (SELECT request_id FROM requests WHERE business_owner_id = $1 AND status = 'open')`,
+          [id],
+        );
+        await c.query(
+          `UPDATE requests SET status = 'closed' WHERE business_owner_id = $1 AND status = 'open'`,
+          [id],
+        );
+      }
+    }
+  });
   res.status(204).end();
 });
 
@@ -116,8 +143,8 @@ router.patch('/complaints/:id', async (req, res) => {
 router.get('/products', async (req, res) => {
   const { q } = validateSearchQuery(req.query);
   const { rows } = await query(
-    `SELECT p.pid, p.pname, p.type, s.brand_name, u.fname || ' ' || u.lname AS owner_name,
-            p.price, p.stock_qty, p.is_listed
+    `SELECT p.pid, p.pname, p.type, p.image_url, s.brand_name, u.fname || ' ' || u.lname AS owner_name,
+            p.price, p.stock_qty, p.is_listed, p.admin_unlisted
      FROM products p
      JOIN storefronts s ON s.store_id = p.store_id
      JOIN users u       ON u.user_id = s.owner_id
@@ -130,7 +157,10 @@ router.get('/products', async (req, res) => {
 
 router.patch('/products/:id', async (req, res) => {
   const { is_listed } = validateProductListed(req.body);
-  const { rowCount } = await query('UPDATE products SET is_listed = $1 WHERE pid = $2', [is_listed, Number(req.params.id)]);
+  const { rowCount } = await query(
+    'UPDATE products SET is_listed = $1, admin_unlisted = $2 WHERE pid = $3',
+    [is_listed, !is_listed, Number(req.params.id)],
+  );
   if (!rowCount) throw new HttpError(404, 'Product not found');
   res.status(204).end();
 });
@@ -138,8 +168,9 @@ router.patch('/products/:id', async (req, res) => {
 router.get('/equipment', async (req, res) => {
   const { q } = validateSearchQuery(req.query);
   const { rows } = await query(
-    `SELECT e.eid, e.model, t.type_name, w.wname, w.city, u.fname || ' ' || u.lname AS owner_name,
-            e.renting_price_per_hour, e.operational_status, e.status
+    `SELECT e.eid, e.model, t.type_name, e.condition, w.wname, w.city, u.fname || ' ' || u.lname AS owner_name,
+            e.renting_price_per_hour, e.operational_status, e.status, e.admin_unlisted,
+            COALESCE(e.image_url, t.default_image_url) AS image_url
      FROM equipment e
      JOIN equipment_types t ON t.type_id = e.type_id
      JOIN workshops w       ON w.workshop_id = e.workshop_id
@@ -153,9 +184,27 @@ router.get('/equipment', async (req, res) => {
 });
 
 router.patch('/equipment/:id', async (req, res) => {
+  const id = Number(req.params.id);
   const { status } = validateEquipmentListing(req.body);
-  const { rowCount } = await query('UPDATE equipment SET status = $1 WHERE eid = $2', [status, Number(req.params.id)]);
-  if (!rowCount) throw new HttpError(404, 'Equipment not found');
+  await tx(async (c) => {
+    const { rowCount } = await c.query(
+      'UPDATE equipment SET status = $1, admin_unlisted = $2 WHERE eid = $3',
+      [status, status === 'removed', id],
+    );
+    if (!rowCount) throw new HttpError(404, 'Equipment not found');
+    if (status === 'removed') {
+      await c.query(`UPDATE offers SET status = 'withdrawn' WHERE eid = $1 AND status = 'pending'`, [id]);
+      const rej = await c.query(
+        `UPDATE bookings SET status = 'rejected' WHERE eid = $1 AND status = 'pending' RETURNING booking_id`,
+        [id],
+      );
+      if (rej.rowCount) {
+        const bids = rej.rows.map((r) => r.booking_id);
+        await c.query(`UPDATE availability_slots SET booking_id = NULL, status = 'available' WHERE booking_id = ANY($1)`, [bids]);
+        await c.query(`UPDATE payments SET status = 'refunded' WHERE booking_id = ANY($1) AND status = 'paid'`, [bids]);
+      }
+    }
+  });
   res.status(204).end();
 });
 

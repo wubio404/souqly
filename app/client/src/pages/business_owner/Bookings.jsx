@@ -5,7 +5,7 @@ import { AlertIcon, ClockIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import RateForm from '../../components/RateForm.jsx';
-import ReviewBadge, { extractReceivedReview } from '../../components/ReviewBadge.jsx';
+import { ReviewStatusPill, ReviewViewer, extractReceivedReview } from '../../components/ReviewBadge.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -47,6 +47,11 @@ export default function Bookings() {
   const [tab, setTab] = useState('all');
   const [cancelling, setCancelling] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [seenIds, setSeenIds] = useState(() => new Set());
+
+  const markSeen = (reviewId) => {
+    setSeenIds((prev) => new Set(prev).add(reviewId));
+  };
 
   const ordered = useMemo(() => (bookings ? sortBoBookings(bookings) : null), [bookings]);
 
@@ -115,7 +120,13 @@ export default function Bookings() {
                       <strong>{b.model}</strong>
                       <br />
                       <small>{b.type_name}</small>
-                      {review && <ReviewBadge review={review} />}
+                      {review && (
+                        <ReviewViewer
+                          review={review}
+                          authorLabel="From Workshop Owner"
+                          onSeen={markSeen}
+                        />
+                      )}
                     </td>
                     <td>
                       {b.wname}, {b.city}
@@ -129,7 +140,15 @@ export default function Bookings() {
                         {b.payment_status || 'pending'}
                       </span>
                     </td>
-                    <td><span className={`badge ${b.status}`}>{b.status}</span></td>
+                    <td>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <span className={`badge ${b.status}`}>{b.status}</span>
+                        <ReviewStatusPill
+                          review={review}
+                          locallyViewed={Boolean(review?.reviewId && seenIds.has(review.reviewId))}
+                        />
+                      </div>
+                    </td>
                     <td className="actions">
                       <div className="row-actions">
                         {['pending', 'accepted'].includes(b.status) && (
@@ -141,7 +160,12 @@ export default function Bookings() {
                           <RateForm path={`/bo/bookings/${b.booking_id}/review`} label="Rate Machine" onDone={load} />
                         )}
                         {b.reviewed && (
-                          <RateForm path={`/bo/bookings/${b.booking_id}/review`} existing={{ rating: b.my_rating, comment: b.my_comment }} onDone={load} />
+                          <RateForm
+                            path={`/bo/bookings/${b.booking_id}/review`}
+                            label="Edit your rating"
+                            existing={{ rating: b.my_rating, comment: b.my_comment }}
+                            onDone={load}
+                          />
                         )}
                       </div>
                     </td>

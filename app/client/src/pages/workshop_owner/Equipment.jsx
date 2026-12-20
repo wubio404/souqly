@@ -137,6 +137,13 @@ export default function Equipment() {
     load();
   };
 
+  const setListingStatus = (e, status) =>
+    act(
+      () => api.patch(`/wo/equipment/${e.eid}`, { status }),
+      load,
+      status === 'listed' ? 'Machine listed' : 'Machine unlisted',
+    );
+
   const jobsMachine = list?.find((e) => e.eid === jobsFor);
 
   return (
@@ -226,10 +233,10 @@ export default function Equipment() {
 
       {confirmRemove && (
         <ConfirmDialog
-          title="Remove machine"
-          message={`Remove ${confirmRemove.model} from your listings?`}
-          confirmLabel="Remove"
-          onConfirm={() => act(() => api.del(`/wo/equipment/${confirmRemove.eid}`), load, 'Machine removed')}
+          title="Unlist machine"
+          message={`Unlist ${confirmRemove.model} from the marketplace? Pending offers will be withdrawn.`}
+          confirmLabel="Unlist"
+          onConfirm={() => act(() => api.patch(`/wo/equipment/${confirmRemove.eid}`, { status: 'removed' }), load, 'Machine unlisted')}
           onClose={() => setConfirmRemove(null)}
         />
       )}
@@ -244,6 +251,7 @@ export default function Equipment() {
                 <th>Workshop</th>
                 <th>Rate</th>
                 <th>Status</th>
+                <th>Listing</th>
                 <th>Rating</th>
                 <th>Jobs</th>
                 <th />
@@ -280,6 +288,11 @@ export default function Equipment() {
                   <td>
                     <span className={`badge ${opBadge[e.operational_status]}`}>{opLabel[e.operational_status]}</span>
                   </td>
+                  <td>
+                    <span className={`badge ${e.status === 'listed' ? 'listed' : 'removed'}`}>
+                      {e.status === 'listed' ? 'listed' : e.admin_unlisted ? 'Unlisted by Admin' : 'unlisted'}
+                    </span>
+                  </td>
                   <td><Stars rating={e.avg_rating} /></td>
                   <td>
                     {e.capabilities.length > 0 ? (
@@ -296,13 +309,23 @@ export default function Equipment() {
                   </td>
                   <td className="actions">
                     <div className="row-actions">
-                      <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
+                      {e.status === 'listed' && (
+                        <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
+                      )}
                       <button type="button" className="link" onClick={() => openModal(e)}>
                         <EditIcon size={13} /> Edit
                       </button>
-                      <button type="button" className="link danger" onClick={() => setConfirmRemove(e)}>
-                        Remove
-                      </button>
+                      {e.status === 'listed' ? (
+                        <button type="button" className="link danger" onClick={() => setConfirmRemove(e)}>
+                          Unlist
+                        </button>
+                      ) : e.admin_unlisted ? (
+                        <span className="muted caption">Admin locked</span>
+                      ) : (
+                        <button type="button" className="link" onClick={() => setListingStatus(e, 'listed')}>
+                          List again
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

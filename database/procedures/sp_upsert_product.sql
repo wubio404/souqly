@@ -16,7 +16,7 @@ BEGIN
   ELSE
     UPDATE products
     SET pname = p_pname, type = p_type, weight = p_weight, description = p_description,
-        price = p_price, stock_qty = p_stock_qty, image_url = p_image_url,is_listed = p_is_listed
+        price = p_price, stock_qty = p_stock_qty, image_url = p_image_url
     WHERE pid = p_pid AND store_id = p_store_id
     RETURNING pid INTO v_pid;
     IF v_pid IS NULL THEN

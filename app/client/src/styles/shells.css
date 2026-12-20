@@ -345,6 +345,12 @@
   text-decoration: none;
 }
 
+.subnav-link-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .workbench-shell.business_owner .workbench-subnav-inner a.active {
   color: var(--ink);
   font-weight: 600;

@@ -27,7 +27,7 @@ export async function checkStatus(user) {
 export async function requireAuth(req, res, next) {
   let payload;
   try {
-    payload = jwt.verify(req.cookies.token ?? '', secret());
+    payload = jwt.verify(req.cookies?.token ?? '', secret());
   } catch {
     throw new HttpError(401, 'Please log in');
   }

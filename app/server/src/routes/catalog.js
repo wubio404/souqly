@@ -128,6 +128,22 @@ router.get('/brands/:id', async (req, res) => {
   res.json({ ...rows[0], products: products.rows, reviews: reviewList });
 });
 
+router.get('/products-status', async (req, res) => {
+  const raw = String(req.query.pids || '');
+  const pids = [...new Set(raw.split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!pids.length) return res.json([]);
+  const { rows } = await query(
+    `SELECT p.pid, p.pname, p.price, p.stock_qty, p.is_listed, p.admin_unlisted,
+            (u.account_status = 'active') AS seller_active
+     FROM products p
+     JOIN storefronts s ON s.store_id = p.store_id
+     JOIN users u       ON u.user_id = s.owner_id
+     WHERE p.pid = ANY($1)`,
+    [pids],
+  );
+  res.json(rows);
+});
+
 router.get('/equipment-types', async (req, res) => {
   const { rows } = await query('SELECT type_id, type_name, default_image_url FROM equipment_types ORDER BY type_name');
   res.json(rows);

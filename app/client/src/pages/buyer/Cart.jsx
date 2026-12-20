@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api.js';
 import EntityImage from '../../components/EntityImage.jsx';
@@ -8,6 +8,7 @@ import PaymentMethodRadio from '../../components/PaymentMethodRadio.jsx';
 import PaymentModal from '../../components/PaymentModal.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import QtyStepper from '../../components/QtyStepper.jsx';
+import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
 import { cart, methods } from '../../util.js';
@@ -15,11 +16,38 @@ import { cart, methods } from '../../util.js';
 export default function Cart() {
   useTitle('Cart');
   const [items, setItems] = useState(cart.get());
+  const [statusMap, setStatusMap] = useState(null);
   const [method, setMethod] = useState(methods[0][0]);
   const [paying, setPaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+
+  const checkCatalog = () => {
+    const pids = items.map((i) => i.pid).filter(Boolean);
+    if (!pids.length) {
+      setStatusMap(new Map());
+      return;
+    }
+    api.get(`/catalog/products-status?pids=${pids.join(',')}`)
+      .then((rows) => {
+        const map = new Map();
+        for (const r of rows || []) map.set(Number(r.pid), r);
+        setStatusMap(map);
+      })
+      .catch(() => {});
+  };
+
+  useEffect(checkCatalog, [items]);
+  useRefreshOnFocus(checkCatalog);
+
+  const unavailableItems = useMemo(() => {
+    if (!statusMap) return [];
+    return items.filter((i) => {
+      const live = statusMap.get(Number(i.pid));
+      return !live || !live.is_listed || !live.seller_active || Number(live.stock_qty) < i.qty;
+    });
+  }, [items, statusMap]);
 
   const save = (next) => {
     cart.set(next);
@@ -89,13 +117,25 @@ export default function Cart() {
       {items.length > 0 && (
         <div className="cart-layout">
           <div>
+            {unavailableItems.length > 0 && (
+              <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+                <AlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>
+                  Some items in your cart are no longer available ({unavailableItems.map((i) => i.pname).join(', ')}). Please remove them before placing your order.
+                </span>
+              </div>
+            )}
             {grouped.map(([brandName, list]) => (
               <div key={brandName} className="cart-group">
                 <div className="cart-group-head">
                   <StoreIcon size={16} />
                   <span>{brandName}</span>
                 </div>
-                {list.map((i) => (
+                {list.map((i) => {
+                  const live = statusMap?.get(Number(i.pid));
+                  const isMissingOrUnlisted = statusMap && (!live || !live.is_listed || !live.seller_active);
+                  const lowLiveStock = statusMap && live && live.is_listed && live.seller_active && Number(live.stock_qty) < i.qty;
+                  return (
                   <div key={i.pid} className="cart-item-row">
                     <div className="cart-item-thumb">
                       <EntityImage
@@ -108,14 +148,25 @@ export default function Cart() {
                       />
                     </div>
                     <div className="min-w-0">
-                      <h3 style={{ margin: '0 0 0.25rem' }}>{i.pname}</h3>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+                        <h3 style={{ margin: 0 }}>{i.pname}</h3>
+                        {isMissingOrUnlisted && (
+                          <span className="badge removed">No longer available</span>
+                        )}
+                        {lowLiveStock && (
+                          <span className="badge pending">
+                            {Number(live.stock_qty) <= 0 ? 'Out of stock' : `Only ${live.stock_qty} left`}
+                          </span>
+                        )}
+                      </div>
                       <div className="muted caption" style={{ marginBottom: '0.6rem' }}>
                         Unit price: <PriceTag value={i.price} size="sm" />
                       </div>
                       <QtyStepper
                         value={i.qty}
                         min={1}
-                        max={Math.max(1, i.stock_qty || 999)}
+                        max={Math.max(1, (live?.stock_qty ?? i.stock_qty) || 999)}
+                        disabled={Boolean(isMissingOrUnlisted)}
                         onChange={(qty) => setQty(i.pid, qty)}
                       />
                     </div>
@@ -130,7 +181,8 @@ export default function Cart() {
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -158,7 +210,7 @@ export default function Cart() {
               </div>
             )}
 
-            <button type="submit" className="full-width" disabled={busy}>
+            <button type="submit" className="full-width" disabled={busy || unavailableItems.length > 0}>
               {busy ? 'Placing order…' : method === 'cash' ? 'Place order' : 'Continue to payment'}
             </button>
           </form>

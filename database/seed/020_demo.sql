@@ -625,6 +625,12 @@ VALUES
   (24, 17, 2, 110.00),
   (25, 45, 2, 560.00);
 
+UPDATE order_items oi
+SET item_status = o.status,
+    delivered_at = o.delivered_at
+FROM product_orders o
+WHERE o.order_id = oi.order_id;
+
 -- ============================================================================
 -- 7. Payments (35 booking payments + 25 order payments = 60 rows)
 -- ============================================================================
@@ -778,3 +784,8 @@ VALUES
   ('product', 29, 10, NULL, 4, 'Nice embroidery and soft towel fabric.',                 CURRENT_TIMESTAMP - INTERVAL '19 days'),
   ('product', 30, 11, NULL, 5, 'Engraving was crisp and delivered fast.',                CURRENT_TIMESTAMP - INTERVAL '18 days'),
   ('product', 31, 12, NULL, 5, 'Ceramic bowls look handmade and durable.',               CURRENT_TIMESTAMP - INTERVAL '16 days');
+
+-- Mark older seeded reviews as viewed, leaving the latest reviews unseen for demo notifications.
+UPDATE reviews
+SET viewed_at = created_at + INTERVAL '1 hour'
+WHERE created_at < CURRENT_TIMESTAMP - INTERVAL '15 days';

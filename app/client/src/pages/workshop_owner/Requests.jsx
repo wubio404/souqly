@@ -3,20 +3,29 @@ import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
+import OfferSlotPicker from '../../components/OfferSlotPicker.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, iso, local, money, useLoad, when } from '../../util.js';
+import { act, money, useLoad, when } from '../../util.js';
 
 export default function Requests() {
   useTitle('Open requests');
   const [requests, load, error] = useLoad('/wo/requests');
   const [offers, loadOffers, offersError] = useLoad('/wo/offers');
   const [offering, setOffering] = useState(null);
+  const [offerEid, setOfferEid] = useState('');
+  const [offerRange, setOfferRange] = useState(null);
+  const [offerRate, setOfferRate] = useState('');
+  const [slotsLoading, setSlotsLoading] = useState(false);
+
   const [withdrawing, setWithdrawing] = useState(null);
   const [editingOffer, setEditingOffer] = useState(null);
+  const [editRange, setEditRange] = useState(null);
+  const [editRate, setEditRate] = useState('');
+  const [editSlotsLoading, setEditSlotsLoading] = useState(false);
 
   const reload = () => {
     load();
@@ -24,14 +33,31 @@ export default function Requests() {
   };
   useRefreshOnFocus(reload);
 
+  const openMakeOffer = (r) => {
+    const first = r.equipment?.[0];
+    setOffering(r);
+    setOfferEid(first ? String(first.eid) : '');
+    setOfferRange(null);
+    setOfferRate(r.max_budget_per_hour ?? first?.renting_price_per_hour ?? '');
+  };
+
+  const openEditOffer = (o) => {
+    setEditingOffer(o);
+    setEditRange(null);
+    setEditRate(o.proposed_price_per_hour ?? '');
+  };
+
   const submitOffer = async (v) => {
+    if (!offerRange?.start || !offerRange?.end) {
+      throw new Error('Select a contiguous free slot range for your offer.');
+    }
     const msg = v.message?.trim();
     await api.post('/wo/offers', {
       request_id: offering.request_id,
-      eid: Number(v.eid),
-      proposed_start: iso(v.proposed_start),
-      proposed_end: iso(v.proposed_end),
-      proposed_price_per_hour: Number(v.proposed_price_per_hour),
+      eid: Number(offerEid),
+      proposed_start: offerRange.start,
+      proposed_end: offerRange.end,
+      proposed_price_per_hour: Number(offerRate),
       ...(msg ? { message: msg } : {}),
     });
     toast.success('Offer sent');
@@ -40,11 +66,14 @@ export default function Requests() {
   };
 
   const saveOffer = async (v) => {
+    if (!editRange?.start || !editRange?.end) {
+      throw new Error('Select a contiguous free slot range for your offer.');
+    }
     const msg = v.message?.trim();
     await api.put(`/wo/offers/${editingOffer.offer_id}`, {
-      proposed_start: iso(v.proposed_start),
-      proposed_end: iso(v.proposed_end),
-      proposed_price_per_hour: Number(v.proposed_price_per_hour),
+      proposed_start: editRange.start,
+      proposed_end: editRange.end,
+      proposed_price_per_hour: Number(editRate),
       ...(msg ? { message: msg } : {}),
     });
     toast.success('Offer updated');
@@ -102,7 +131,7 @@ export default function Requests() {
                   ) : (
                     <>
                       <span className="muted caption">Budget cap</span>
-                      <button type="button" className="small" onClick={() => setOffering(r)}>
+                      <button type="button" className="small" onClick={() => openMakeOffer(r)}>
                         Make an offer
                       </button>
                     </>
@@ -153,7 +182,7 @@ export default function Requests() {
                   <td className="actions">
                     {o.status === 'pending' && (
                       <div className="row-actions">
-                        <button type="button" className="secondary small" onClick={() => setEditingOffer(o)}>
+                        <button type="button" className="secondary small" onClick={() => openEditOffer(o)}>
                           Edit
                         </button>
                         <button type="button" className="danger-outline small" onClick={() => setWithdrawing(o)}>
@@ -175,7 +204,11 @@ export default function Requests() {
 
       {offering && (
         <Modal title="Make an offer" onClose={() => setOffering(null)}>
-          <Form submitLabel="Send offer" submitDisabled={!offering.equipment?.length} onSubmit={submitOffer}>
+          <Form
+            submitLabel="Send offer"
+            submitDisabled={!offering.equipment?.length || slotsLoading || !offerRange}
+            onSubmit={submitOffer}
+          >
             {!offering.equipment?.length && (
               <p className="field-error" style={{ margin: 0 }}>
                 You have no listed, working machines matching this request.
@@ -185,17 +218,38 @@ export default function Requests() {
               label="Machine"
               name="eid"
               required
+              value={offerEid}
+              onChange={(ev) => {
+                setOfferEid(ev.target.value);
+                setOfferRange(null);
+              }}
               options={
                 offering.equipment?.length
                   ? offering.equipment.map((e) => [e.eid, e.model])
                   : [['', 'No eligible machines available']]
               }
             />
-            <div className="row">
-              <Field label="From" name="proposed_start" type="datetime-local" required defaultValue={local(offering.desired_start)} />
-              <Field label="Until" name="proposed_end" type="datetime-local" required defaultValue={local(offering.desired_end)} />
-            </div>
-            <Field label="Price per hour (EGP)" name="proposed_price_per_hour" type="number" min="0.01" step="0.01" required defaultValue={offering.max_budget_per_hour ?? ''} />
+            {offerEid && (
+              <OfferSlotPicker
+                eid={offerEid}
+                desiredStart={offering.desired_start}
+                desiredEnd={offering.desired_end}
+                hourlyPrice={offerRate}
+                onChange={setOfferRange}
+                onLoadingChange={setSlotsLoading}
+              />
+            )}
+            <Field
+              label="Price per hour (EGP)"
+              name="proposed_price_per_hour"
+              type="number"
+              min="0.01"
+              max={offering.max_budget_per_hour ?? undefined}
+              step="0.01"
+              required
+              value={offerRate}
+              onChange={(ev) => setOfferRate(ev.target.value)}
+            />
             <Field label="Message (optional)" name="message" textarea />
           </Form>
         </Modal>
@@ -203,12 +257,32 @@ export default function Requests() {
 
       {editingOffer && (
         <Modal title={`Edit offer · ${editingOffer.model}`} onClose={() => setEditingOffer(null)}>
-          <Form submitLabel="Save changes" onSubmit={saveOffer}>
-            <div className="row">
-              <Field label="From" name="proposed_start" type="datetime-local" required defaultValue={local(editingOffer.proposed_start)} />
-              <Field label="Until" name="proposed_end" type="datetime-local" required defaultValue={local(editingOffer.proposed_end)} />
-            </div>
-            <Field label="Price per hour (EGP)" name="proposed_price_per_hour" type="number" min="0.01" step="0.01" required defaultValue={editingOffer.proposed_price_per_hour} />
+          <Form
+            submitLabel="Save changes"
+            submitDisabled={editSlotsLoading || !editRange}
+            onSubmit={saveOffer}
+          >
+            <OfferSlotPicker
+              eid={editingOffer.eid}
+              desiredStart={editingOffer.desired_start}
+              desiredEnd={editingOffer.desired_end}
+              initialStart={editingOffer.proposed_start}
+              initialEnd={editingOffer.proposed_end}
+              hourlyPrice={editRate}
+              onChange={setEditRange}
+              onLoadingChange={setEditSlotsLoading}
+            />
+            <Field
+              label="Price per hour (EGP)"
+              name="proposed_price_per_hour"
+              type="number"
+              min="0.01"
+              max={editingOffer.max_budget_per_hour ?? undefined}
+              step="0.01"
+              required
+              value={editRate}
+              onChange={(ev) => setEditRate(ev.target.value)}
+            />
             <Field label="Message (optional)" name="message" textarea defaultValue={editingOffer.message ?? ''} />
           </Form>
         </Modal>

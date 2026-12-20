@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { Field, Form } from '../../components/Form.jsx';
@@ -7,15 +8,16 @@ import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
-import { act, day, iso, local, useLoad } from '../../util.js';
+import { act, day, hm, iso, local, useLoad } from '../../util.js';
 
 const timeShort = (d) =>
   new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function Availability() {
   useTitle('Availability');
+  const [searchParams] = useSearchParams();
   const [list] = useLoad('/wo/equipment');
-  const [eid, setEid] = useState('');
+  const [eid, setEid] = useState(() => searchParams.get('eid') || '');
   const [slots, load, error] = useLoad(eid && `/wo/equipment/${eid}/slots`);
   useRefreshOnFocus(load);
   const [msg, setMsg] = useState('');
@@ -32,6 +34,11 @@ export default function Availability() {
     load();
   };
 
+  const selectedMachine = useMemo(
+    () => list?.find((e) => String(e.eid) === String(eid)) || null,
+    [list, eid],
+  );
+
   const publish = async (v) => {
     const r = await api.post(`/wo/equipment/${eid}/slots`, {
       from_date: v.from_date,
@@ -39,7 +46,10 @@ export default function Availability() {
       start_time: v.start_time.slice(0, 5),
       end_time: v.end_time.slice(0, 5),
     });
-    const text = `${r.created} time slots published.`;
+    const skippedNote = r.skipped_non_working_days > 0
+      ? ` (${r.skipped_non_working_days} off-day${r.skipped_non_working_days === 1 ? '' : 's'} skipped)`
+      : '';
+    const text = `${r.created} time slot${r.created === 1 ? '' : 's'} published${skippedNote}.`;
     setMsg(text);
     toast.success(text);
     load();
@@ -64,7 +74,9 @@ export default function Availability() {
       <div className="toolbar">
         <select value={eid} onChange={(e) => { setEid(e.target.value); setMsg(''); }} aria-label="Choose a machine">
           <option value="">Choose a machine</option>
-          {list?.map((e) => <option key={e.eid} value={e.eid}>{e.model} · {e.wname}</option>)}
+          {list?.filter((e) => e.status === 'listed').map((e) => (
+            <option key={e.eid} value={e.eid}>{e.model} · {e.wname}</option>
+          ))}
         </select>
       </div>
 
@@ -148,6 +160,11 @@ export default function Availability() {
 
           <div className="card">
             <h3>Publish free time</h3>
+            {selectedMachine && (
+              <p className="muted caption" style={{ margin: '0.45rem 0 0' }}>
+                {selectedMachine.wname}: <strong className="mono">{hm(selectedMachine.open_time)}–{hm(selectedMachine.close_time)}</strong> ({selectedMachine.working_days}) · Min slot <strong className="mono">{selectedMachine.minimum_time_slot} min</strong>
+              </p>
+            )}
             {msg && (
               <div className="alert-success" role="status" style={{ marginTop: '0.75rem' }}>
                 <CheckIcon size={16} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -155,14 +172,14 @@ export default function Availability() {
               </div>
             )}
             <div style={{ marginTop: '0.85rem' }}>
-              <Form submitLabel="Publish" onSubmit={publish}>
+              <Form key={eid} submitLabel="Publish" onSubmit={publish}>
                 <div className="row">
                   <Field label="From date" name="from_date" type="date" required />
                   <Field label="To date" name="to_date" type="date" required />
                 </div>
                 <div className="row">
-                  <Field label="Daily from" name="start_time" type="time" required defaultValue="09:00" />
-                  <Field label="Daily until" name="end_time" type="time" required defaultValue="17:00" />
+                  <Field label="Daily from" name="start_time" type="time" required defaultValue={hm(selectedMachine?.open_time) || '09:00'} />
+                  <Field label="Daily until" name="end_time" type="time" required defaultValue={hm(selectedMachine?.close_time) || '17:00'} />
                 </div>
               </Form>
             </div>

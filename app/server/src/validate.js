@@ -166,7 +166,26 @@ function readPassword(b, k = 'password') {
   return b[k];
 }
 
-function readAccount(b) {
+const PHONE_RE = /^\+?[\d\s\-()]{7,20}$/;
+
+function reqPhone(b, k = 'phone_number') {
+  const trimmed = reqText(b, k, 20);
+  if (!PHONE_RE.test(trimmed) || trimmed.replace(/\D/g, '').length < 7) {
+    fail('Please enter a valid phone number');
+  }
+  return trimmed;
+}
+
+function optPhone(b, k = 'phone_number') {
+  const trimmed = optText(b, k, 20);
+  if (trimmed === undefined || trimmed === '') return trimmed;
+  if (!PHONE_RE.test(trimmed) || trimmed.replace(/\D/g, '').length < 7) {
+    fail('Please enter a valid phone number');
+  }
+  return trimmed;
+}
+
+function readAccount(b, requirePhone = false) {
   const rawEmail = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!rawEmail) fail('Email is required');
   if (rawEmail.length > 120) fail('Email must be at most 120 characters');
@@ -177,8 +196,12 @@ function readAccount(b) {
     fname: reqText(b, 'fname', 50),
     lname: reqText(b, 'lname', 50),
   };
-  const phone = optText(b, 'phone_number', 20);
-  if (phone !== undefined) out.phone_number = phone;
+  if (requirePhone) {
+    out.phone_number = reqPhone(b);
+  } else {
+    const phone = optPhone(b);
+    if (phone !== undefined) out.phone_number = phone;
+  }
   return out;
 }
 
@@ -190,19 +213,23 @@ const readAddress = (b) => ({
 
 // Auth & users ----------------------------------------------------------------
 
-export const validateAccount = (raw) => readAccount(obj(raw));
+export const validateAccount = (raw) => readAccount(obj(raw), false);
 
-export function validateUserProfile(raw) {
+export function validateUserProfile(raw, userType) {
   const b = obj(raw);
   const out = { fname: reqText(b, 'fname', 50), lname: reqText(b, 'lname', 50) };
-  const phone = optText(b, 'phone_number', 20);
-  if (phone !== undefined) out.phone_number = phone;
+  if (userType && userType !== 'admin') {
+    out.phone_number = reqPhone(b);
+  } else {
+    const phone = optPhone(b);
+    if (phone !== undefined) out.phone_number = phone;
+  }
   return out;
 }
 
 export function validateSignup(raw) {
   const b = obj(raw);
-  const out = readAccount(b);
+  const out = readAccount(b, true);
   out.user_type = reqEnum(b, 'user_type', ['buyer', 'business_owner', 'workshop_owner']);
   if (out.user_type === 'buyer') {
     Object.assign(out, readAddress(b));
@@ -418,14 +445,12 @@ export function validateOfferEdit(raw) {
 
 export function validateBuyerProfile(raw) {
   const b = obj(raw);
-  const out = {
+  return {
     fname: reqText(b, 'fname', 50),
     lname: reqText(b, 'lname', 50),
+    phone_number: reqPhone(b),
     ...readAddress(b),
   };
-  const phone = optText(b, 'phone_number', 20);
-  if (phone !== undefined) out.phone_number = phone;
-  return out;
 }
 
 export function validateBuyerOrder(raw) {

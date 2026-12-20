@@ -46,6 +46,35 @@ router.put('/profile', async (req, res) => {
 
 router.post('/orders', async (req, res) => {
   const b = validateBuyerOrder(req.body);
+  const pids = [...new Set(b.items.map((i) => i.pid))];
+  const { rows: catalogRows } = await query(
+    `SELECT p.pid, p.pname, p.is_listed, (u.account_status = 'active') AS seller_active
+     FROM products p
+     JOIN storefronts s ON s.store_id = p.store_id
+     JOIN users u       ON u.user_id = s.owner_id
+     WHERE p.pid = ANY($1)`,
+    [pids],
+  );
+  const byPid = new Map(catalogRows.map((r) => [r.pid, r]));
+  const unavailableNames = [];
+  for (const item of b.items) {
+    const p = byPid.get(item.pid);
+    if (!p) {
+      unavailableNames.push('a removed item');
+    } else if (!p.is_listed || !p.seller_active) {
+      unavailableNames.push(`“${p.pname}”`);
+    }
+  }
+  if (unavailableNames.length) {
+    const unique = [...new Set(unavailableNames)];
+    const verb = unique.length === 1 ? 'is' : 'are';
+    const pronoun = unique.length === 1 ? 'it' : 'them';
+    throw new HttpError(
+      409,
+      `Cannot place order because ${unique.join(', ')} ${verb} no longer available. Please remove ${pronoun} from your cart.`,
+    );
+  }
+
   const { rows } = await query('SELECT sp_place_order($1, $2::jsonb, $3) AS order_id',
     [req.user.user_id, JSON.stringify(b.items), b.method]);
   res.status(201).json(rows[0]);
@@ -70,7 +99,11 @@ router.get('/orders', async (req, res) => {
                                 EXISTS (
                                           SELECT 1 FROM reviews r
                                           WHERE r.order_id = o.order_id AND r.kind = 'product'
-                                        ) AS rated
+                                        ) AS rated,
+                                NOT EXISTS (
+                                          SELECT 1 FROM order_items oi
+                                          WHERE oi.order_id = o.order_id AND oi.item_status IN ('shipped', 'delivered')
+                                        ) AS can_cancel
 
                                 FROM v_orders o
                                 WHERE o.buyer_id = $1
@@ -92,7 +125,7 @@ router.get('/orders/:id', async (req, res) => {
   if (!rows[0]) throw new HttpError(404, 'Order not found');
   const [items, rev] = await Promise.all([
     query(
-          `SELECT p.pname, s.brand_name, oi.qty, oi.unit_price, p.image_url
+          `SELECT p.pname, s.brand_name, oi.qty, oi.unit_price, oi.item_status, oi.delivered_at AS item_delivered_at, p.image_url
           FROM order_items oi
           JOIN products p    ON p.pid = oi.pid
           JOIN storefronts s ON s.store_id = p.store_id
@@ -113,9 +146,13 @@ else{
   review_temp=rev.rows[0];
 }
 
-  res.json({ ...rows[0], 
-            items: items.rows, 
-            review: review_temp 
+  const can_cancel = ['pending', 'paid'].includes(rows[0].status)
+    && !items.rows.some((i) => ['shipped', 'delivered'].includes(i.item_status));
+
+  res.json({ ...rows[0],
+            can_cancel,
+            items: items.rows,
+            review: review_temp
           });
 });
 

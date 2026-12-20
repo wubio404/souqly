@@ -16,11 +16,10 @@ export default function Profile() {
 
   const submit = async (v) => {
     setDone(false);
-    const phone = v.phone_number?.trim();
     await api.put('/buyer/profile', {
       fname: v.fname.trim(),
       lname: v.lname.trim(),
-      ...(phone ? { phone_number: phone } : { phone_number: '' }),
+      phone_number: v.phone_number.trim(),
       street: v.street.trim(),
       city: v.city.trim(),
       governorate: v.governorate.trim(),
@@ -68,7 +67,7 @@ export default function Profile() {
                 <Field label="First name" name="fname" required defaultValue={p.fname} />
                 <Field label="Last name" name="lname" required defaultValue={p.lname} />
               </div>
-              <Field label="Phone number (optional)" name="phone_number" type="tel" defaultValue={p.phone_number ?? ''} />
+              <Field label="Phone number" name="phone_number" type="tel" required defaultValue={p.phone_number ?? ''} />
               <Field label="Street" name="street" required defaultValue={p.street} />
               <div className="row">
                 <Field label="City" name="city" required defaultValue={p.city} />

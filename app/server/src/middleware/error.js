@@ -24,20 +24,25 @@ const UNIQUE_MESSAGES = {
 const CHECK_MESSAGES = {
   users_user_type_check: 'Account type must be buyer, business owner, workshop owner, or admin',
   users_account_status_check: 'Account status must be active, suspended, or banned',
+  chk_users_phone_required: 'Phone number is required for buyer, business owner, and workshop owner accounts',
   chk_users_suspended_until: 'Suspension end date is required when suspending a user and must be empty otherwise',
   products_weight_check: 'Weight must be greater than 0',
   products_price_check: 'Price must be greater than 0',
   products_stock_qty_check: 'Stock quantity cannot be negative',
+  chk_products_admin_unlisted: 'An admin-unlisted product cannot be marked listed without clearing the admin lock',
   product_orders_status_check: 'Order status must be pending, paid, shipped, delivered, or cancelled',
   chk_orders_delivered_at: 'Delivery timestamp is required for delivered orders and must be empty otherwise',
   order_items_qty_check: 'Quantity must be at least 1',
   order_items_unit_price_check: 'Unit price must be greater than 0',
+  order_items_item_status_check: 'Order item status must be pending, paid, shipped, delivered, or cancelled',
+  chk_order_items_delivered_at: 'Item delivery timestamp is required for delivered items and must be empty otherwise',
   workshops_check: 'Closing time must be after opening time',
   equipment_condition_check: 'Condition must be new, good, or fair',
   equipment_renting_price_per_hour_check: 'Hourly rate must be greater than 0',
   equipment_minimum_time_slot_check: 'Minimum booking slot must be at least 1 minute',
   equipment_operational_status_check: 'Operational status must be operational, maintenance, or out of service',
   equipment_status_check: 'Listing status must be listed or removed',
+  chk_equipment_admin_unlisted: 'An admin-unlisted machine cannot be marked listed without clearing the admin lock',
   equipment_capabilities_units_per_hour_check: 'Units per hour must be greater than 0',
   requests_request_purpose_check: 'Request purpose must be equipment or production',
   requests_quantity_check: 'Quantity must be greater than 0',
@@ -109,6 +114,7 @@ const COLUMN_LABELS = {
   password_hash: 'Password',
   fname: 'First name',
   lname: 'Last name',
+  phone_number: 'Phone number',
   user_type: 'Account type',
   account_status: 'Account status',
   street: 'Street address',
@@ -156,11 +162,14 @@ const COLUMN_LABELS = {
 
 const CONFLICT_P0001_PREFIXES = [
   'This order can no longer be cancelled',
+  'This order can no longer be cancelled because some items have already shipped',
   'This booking was already answered',
   'This request is no longer open',
   'This offer is no longer pending',
   'Selected time is not fully available',
   'A product in your cart is no longer available',
+  'A product in your cart no longer exists',
+  '“',
   'Not enough stock for ',
 ];
 
@@ -213,6 +222,9 @@ function formatPgError(err) {
 }
 
 export function errorHandler(err, req, res, next) {
+  if (res.headersSent) {
+    return next(err);
+  }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON in request body' });
   }

@@ -124,7 +124,7 @@ router.get('/storefronts/:id/products', async (req, res) => {
   if (!store.rows[0]) throw new HttpError(404, 'Brand not found');
   const [products, reviews, orderItems] = await Promise.all([
     query(
-      `SELECT pid, pname, type, weight, description, price, stock_qty, is_listed, image_url
+      `SELECT pid, pname, type, weight, description, price, stock_qty, is_listed, admin_unlisted, image_url
        FROM products WHERE store_id = $1 ORDER BY pname`,
       [id],
     ),
@@ -174,13 +174,24 @@ router.put('/products', async (req, res) => {
 });
 
 router.patch('/products/:id', async (req, res) => {
+  const pid = Number(req.params.id);
   const { is_listed } = validateProductListed(req.body);
-  const { rowCount } = await query(
-    `UPDATE products p SET is_listed = $1 FROM storefronts s
-     WHERE p.pid = $2 AND s.store_id = p.store_id AND s.owner_id = $3`,
-    [is_listed, Number(req.params.id), req.user.user_id],
-  );
-  if (!rowCount) throw new HttpError(404, 'Product not found');
+  await tx(async (c) => {
+    const { rows } = await c.query(
+      `SELECT p.admin_unlisted
+       FROM products p JOIN storefronts s ON s.store_id = p.store_id
+       WHERE p.pid = $1 AND s.owner_id = $2`,
+      [pid, req.user.user_id],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Product not found');
+    if (is_listed && rows[0].admin_unlisted) {
+      throw new HttpError(403, 'This product was unlisted by an administrator and can only be re-listed by an admin.');
+    }
+    await c.query(
+      'UPDATE products SET is_listed = $1, admin_unlisted = false WHERE pid = $2',
+      [is_listed, pid],
+    );
+  });
   res.status(204).end();
 });
 
@@ -189,23 +200,36 @@ router.patch('/products/:id', async (req, res) => {
 router.get('/orders', async (req, res) => {
   const { status } = validateBoOrdersQuery(req.query);
   const { rows } = await query(
-    `SELECT o.order_id, o.order_date, o.status,
-            u.fname || ' ' || u.lname AS buyer_name, u.phone_number AS buyer_phone,
-            b.street, b.city, b.governorate,
-            string_agg(oi.qty::text || ' × ' || p.pname || ' (' || s.brand_name || ')', ', '
-                       ORDER BY s.brand_name, p.pname) AS items,
-            SUM(oi.qty * oi.unit_price) AS my_total,
-            r.rating AS buyer_rating, r.comment AS buyer_comment
-     FROM product_orders o
-     JOIN order_items oi ON oi.order_id = o.order_id
-     JOIN products p     ON p.pid = oi.pid
-     JOIN storefronts s  ON s.store_id = p.store_id AND s.owner_id = $1
-     JOIN buyers b       ON b.user_id = o.buyer_id
-     JOIN users u        ON u.user_id = o.buyer_id
-     LEFT JOIN reviews r ON r.order_id = o.order_id AND r.kind = 'product'
-     WHERE ($2::text IS NULL OR o.status = $2)
-     GROUP BY o.order_id, u.user_id, b.user_id, r.review_id
-     ORDER BY o.order_date DESC, o.order_id DESC`,
+    `SELECT * FROM (
+       SELECT o.order_id, o.order_date, o.status AS overall_status,
+              CASE
+                WHEN BOOL_AND(oi.item_status = 'cancelled') THEN 'cancelled'
+                WHEN BOOL_AND(oi.item_status = 'delivered') THEN 'delivered'
+                WHEN BOOL_AND(oi.item_status IN ('shipped', 'delivered')) THEN 'shipped'
+                WHEN BOOL_AND(oi.item_status = 'paid') THEN 'paid'
+                ELSE 'pending'
+              END AS status,
+              (SELECT COUNT(DISTINCT p2.store_id)
+               FROM order_items oi2 JOIN products p2 ON p2.pid = oi2.pid
+               WHERE oi2.order_id = o.order_id) AS total_brands,
+              u.fname || ' ' || u.lname AS buyer_name, u.phone_number AS buyer_phone,
+              b.street, b.city, b.governorate,
+              string_agg(oi.qty::text || ' × ' || p.pname || ' (' || s.brand_name || ')', ', '
+                         ORDER BY s.brand_name, p.pname) AS items,
+              SUM(oi.qty * oi.unit_price) AS my_total,
+              r.review_id AS buyer_review_id, r.rating AS buyer_rating, r.comment AS buyer_comment,
+              r.viewed_at AS buyer_review_viewed_at
+       FROM product_orders o
+       JOIN order_items oi ON oi.order_id = o.order_id
+       JOIN products p     ON p.pid = oi.pid
+       JOIN storefronts s  ON s.store_id = p.store_id AND s.owner_id = $1
+       JOIN buyers b       ON b.user_id = o.buyer_id
+       JOIN users u        ON u.user_id = o.buyer_id
+       LEFT JOIN reviews r ON r.order_id = o.order_id AND r.kind = 'product'
+       GROUP BY o.order_id, u.user_id, b.user_id, r.review_id
+     ) sub
+     WHERE ($2::text IS NULL OR sub.status = $2)
+     ORDER BY sub.order_date DESC, sub.order_id DESC`,
     [req.user.user_id, status || null],
   );
   res.json(rows);
@@ -214,20 +238,50 @@ router.get('/orders', async (req, res) => {
 router.patch('/orders/:id/status', async (req, res) => {
   const { status } = validateBoOrderStatus(req.body);
   const id = Number(req.params.id);
-  const mine = `EXISTS (SELECT 1 FROM order_items oi
-                        JOIN products p    ON p.pid = oi.pid
-                        JOIN storefronts s ON s.store_id = p.store_id
-                        WHERE oi.order_id = o.order_id AND s.owner_id = $2)`;
-  const { rowCount } = await query(
-    `UPDATE product_orders o
-     SET status = $1::text, delivered_at = CASE WHEN $1::text = 'delivered' THEN now() END
-     WHERE o.order_id = $3 AND o.status = ANY($4) AND ${mine}`,
-    [status, req.user.user_id, id, movableFrom[status]],
-  );
-  if (!rowCount) {
-    const found = await query(`SELECT 1 FROM product_orders o WHERE o.order_id = $1 AND ${mine}`, [id, req.user.user_id]);
-    throw found.rowCount ? new HttpError(400, `This order cannot be marked ${status} right now`) : new HttpError(404, 'Order not found');
-  }
+  await tx(async (c) => {
+    const upd = await c.query(
+      `UPDATE order_items oi
+       SET item_status = $1::text,
+           delivered_at = CASE WHEN $1::text = 'delivered' THEN now() ELSE NULL END
+       FROM products p, storefronts s
+       WHERE oi.order_id = $3
+         AND p.pid = oi.pid
+         AND s.store_id = p.store_id
+         AND s.owner_id = $2
+         AND oi.item_status = ANY($4)`,
+      [status, req.user.user_id, id, movableFrom[status]],
+    );
+    if (!upd.rowCount) {
+      const found = await c.query(
+        `SELECT 1 FROM order_items oi
+         JOIN products p ON p.pid = oi.pid
+         JOIN storefronts s ON s.store_id = p.store_id
+         WHERE oi.order_id = $1 AND s.owner_id = $2`,
+        [id, req.user.user_id],
+      );
+      throw found.rowCount
+        ? new HttpError(400, `Your items in this order cannot be marked ${status} right now`)
+        : new HttpError(404, 'Order not found');
+    }
+
+    const { rows: allItems } = await c.query(
+      'SELECT item_status FROM order_items WHERE order_id = $1',
+      [id],
+    );
+    const allDelivered = allItems.every((i) => i.item_status === 'delivered');
+    const allShippedOrDelivered = allItems.every((i) => ['shipped', 'delivered'].includes(i.item_status));
+    if (allDelivered) {
+      await c.query(
+        `UPDATE product_orders SET status = 'delivered', delivered_at = now() WHERE order_id = $1`,
+        [id],
+      );
+    } else if (allShippedOrDelivered) {
+      await c.query(
+        `UPDATE product_orders SET status = 'shipped', delivered_at = NULL WHERE order_id = $1`,
+        [id],
+      );
+    }
+  });
   res.status(204).end();
 });
 
@@ -248,7 +302,8 @@ router.get('/bookings', async (req, res) => {
             EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS reviewed,
             (SELECT r.rating FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS my_rating,
             (SELECT r.comment FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS my_comment,
-            rr.rating AS received_rating, rr.comment AS received_comment
+            rr.review_id AS received_review_id, rr.rating AS received_rating, rr.comment AS received_comment,
+            rr.viewed_at AS received_review_viewed_at
      FROM v_bookings b
      JOIN equipment e       ON e.eid = b.eid
      JOIN equipment_types t ON t.type_id = e.type_id
@@ -387,7 +442,9 @@ router.get('/requests/:id/offers', async (req, res) => {
      JOIN workshops w       ON w.workshop_id = e.workshop_id
      JOIN users wu          ON wu.user_id = w.owner_id
      LEFT JOIN v_workshop_owner_rating wr ON wr.workshop_owner_id = w.owner_id
-     WHERE o.request_id = $1 AND r.business_owner_id = $2
+     WHERE o.request_id = $1
+       AND r.business_owner_id = $2
+       AND NOT (o.status = 'pending' AND wu.account_status <> 'active')
      ORDER BY (o.status = 'pending') DESC, o.created_at DESC, o.offer_id DESC`,
     [Number(req.params.id), req.user.user_id],
   );

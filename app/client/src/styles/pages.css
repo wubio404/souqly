@@ -1680,3 +1680,48 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums lining-nums;
 }
+
+.review-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.review-author-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+}
+
+.offer-slot-picker {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.offer-window-ref {
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.offer-slot-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent);
+  background: var(--accent-tint);
+  flex-wrap: wrap;
+}
+
+.slot-btn.dimmed {
+  opacity: 0.55;
+}

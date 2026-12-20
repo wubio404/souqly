@@ -6,7 +6,7 @@ import { AlertIcon, ClockIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import RateForm from '../../components/RateForm.jsx';
-import ReviewBadge, { extractReceivedReview } from '../../components/ReviewBadge.jsx';
+import { ReviewStatusPill, ReviewViewer, extractReceivedReview } from '../../components/ReviewBadge.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -58,6 +58,11 @@ export default function Bookings() {
   const [complaining, setComplaining] = useState(null);
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [seenIds, setSeenIds] = useState(() => new Set());
+
+  const markSeen = (reviewId) => {
+    setSeenIds((prev) => new Set(prev).add(reviewId));
+  };
 
   const ordered = bookings ? sortWoBookings(bookings) : null;
   const inTab = (key) => {
@@ -146,9 +151,13 @@ export default function Bookings() {
                 </div>
                 <div className="muted caption">{b.wname}</div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                 <PriceTag value={b.total_price} />
                 <span className={`badge ${b.status}`}>{b.status}</span>
+                <ReviewStatusPill
+                  review={review}
+                  locallyViewed={Boolean(review?.reviewId && seenIds.has(review.reviewId))}
+                />
               </div>
             </div>
 
@@ -168,7 +177,13 @@ export default function Bookings() {
                 </div>
               </div>
 
-              {review && <ReviewBadge review={review} />}
+              {review && (
+                <ReviewViewer
+                  review={review}
+                  authorLabel="From Business Owner"
+                  onSeen={markSeen}
+                />
+              )}
 
               {b.complained && b.complaint_type && (
                 <div className="review-panel">
@@ -228,7 +243,12 @@ export default function Bookings() {
                       </button>
                     )}
                     {b.status === 'completed' && b.reviewed && (
-                      <RateForm path={`/wo/bookings/${b.booking_id}/review`} existing={{ rating: b.my_rating, comment: b.my_comment }} onDone={load} />
+                      <RateForm
+                        path={`/wo/bookings/${b.booking_id}/review`}
+                        label="Edit your rating"
+                        existing={{ rating: b.my_rating, comment: b.my_comment }}
+                        onDone={load}
+                      />
                     )}
                     {b.complained && <span className="badge pending">Complaint filed</span>}
                   </div>

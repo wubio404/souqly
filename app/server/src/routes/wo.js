@@ -2,12 +2,22 @@ import { Router } from 'express';
 import { query, tx } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
+import {
+  TIMEZONE,
+  dateWeekday,
+  fitsWorkshopSchedule,
+  formatWorkingDays,
+  hhmm,
+  parseWorkingDays,
+  toMinutes,
+} from '../schedule.js';
 import { ownReviewRoutes } from './reviews.js';
 import {
   validateBookingDecision,
   validateCapabilityRate,
   validateComplaint,
   validateEquipment,
+  validateEquipmentListing,
   validateOffer,
   validateOfferEdit,
   validateRating,
@@ -29,25 +39,9 @@ const validId = (req, res, next, v) => {
 router.param('id', validId);
 router.param('capability_id', validId);
 
-const TIMEZONE = 'Africa/Cairo'; // slot times typed by the owner are local to the workshop
-
-// SQL fragments ---------------------------------------------------------------
-
-// Does machine `e` fit request `r`? (by machine type, or by a job the machine can do)
-const fits = `(
-  (r.request_purpose = 'equipment' AND e.type_id = r.type_id)
-  OR (r.request_purpose <> 'equipment' AND EXISTS (
-    SELECT 1 FROM equipment_capabilities ec WHERE ec.eid = e.eid AND ec.capability_id = r.capability_id
-  ))
-)`;
-
 // Helpers ---------------------------------------------------------------------
 
 const pad2 = (n) => String(n).padStart(2, '0');
-const toMinutes = (hhmm) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-};
 const formatHhmm = (mins) => `${pad2(Math.floor(mins / 60))}:${pad2(mins % 60)}`;
 
 function eachDate(fromDate, toDate) {
@@ -62,10 +56,21 @@ function eachDate(fromDate, toDate) {
 }
 
 const ownsMachine = (c, eid, uid) => c.query(
-  `SELECT e.minimum_time_slot FROM equipment e JOIN workshops w ON w.workshop_id = e.workshop_id
+  `SELECT e.minimum_time_slot, w.workshop_id, w.wname, w.open_time, w.close_time, w.working_days
+   FROM equipment e JOIN workshops w ON w.workshop_id = e.workshop_id
    WHERE e.eid = $1 AND w.owner_id = $2 AND e.status = 'listed'`,
   [eid, uid],
 );
+
+// SQL fragments ---------------------------------------------------------------
+
+// Does machine `e` fit request `r`? (by machine type, or by a job the machine can do)
+const fits = `(
+  (r.request_purpose = 'equipment' AND e.type_id = r.type_id)
+  OR (r.request_purpose <> 'equipment' AND EXISTS (
+    SELECT 1 FROM equipment_capabilities ec WHERE ec.eid = e.eid AND ec.capability_id = r.capability_id
+  ))
+)`;
 
 // Workshops -------------------------------------------------------------------
 
@@ -84,6 +89,8 @@ router.get('/workshops', async (req, res) => {
 
 router.post('/workshops', async (req, res) => {
   const b = validateWorkshop(req.body);
+  const workingDays = formatWorkingDays(b.working_days || 'Sun-Thu');
+  if (!workingDays) throw new HttpError(400, 'Select at least one valid working day.');
   const { rows } = await query(
     `INSERT INTO workshops (owner_id, wname, street, city, governorate, open_time, close_time, working_days, image_url)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -96,7 +103,7 @@ router.post('/workshops', async (req, res) => {
       b.governorate,
       b.open_time || '09:00',
       b.close_time || '17:00',
-      b.working_days || 'Sun-Thu',
+      workingDays,
       b.image_url ?? null,
     ],
   );
@@ -106,30 +113,107 @@ router.post('/workshops', async (req, res) => {
 router.put('/workshops/:id', async (req, res) => {
   const id = Number(req.params.id);
   const b = validateWorkshop(req.body);
-  const existing = await query(
-    'SELECT open_time, close_time, working_days FROM workshops WHERE workshop_id = $1 AND owner_id = $2',
-    [id, req.user.user_id],
-  );
-  if (!existing.rows[0]) throw new HttpError(404, 'Workshop not found');
-  const prev = existing.rows[0];
-  await query(
-    `UPDATE workshops
-     SET wname = $1, street = $2, city = $3, governorate = $4,
-         open_time = $5, close_time = $6, working_days = $7, image_url = $8
-     WHERE workshop_id = $9 AND owner_id = $10`,
-    [
-      b.wname,
-      b.street,
-      b.city,
-      b.governorate,
-      b.open_time ?? prev.open_time,
-      b.close_time ?? prev.close_time,
-      b.working_days ?? prev.working_days,
-      b.image_url ?? null,
-      id,
-      req.user.user_id,
-    ],
-  );
+  await tx(async (c) => {
+    const existing = await c.query(
+      'SELECT open_time, close_time, working_days FROM workshops WHERE workshop_id = $1 AND owner_id = $2',
+      [id, req.user.user_id],
+    );
+    if (!existing.rows[0]) throw new HttpError(404, 'Workshop not found');
+    const prev = existing.rows[0];
+    const nextOpen = hhmm(b.open_time ?? prev.open_time);
+    const nextClose = hhmm(b.close_time ?? prev.close_time);
+    const nextDays = b.working_days !== undefined ? formatWorkingDays(b.working_days) : formatWorkingDays(prev.working_days);
+    if (!nextDays) throw new HttpError(400, 'Select at least one valid working day.');
+    if (nextClose <= nextOpen) throw new HttpError(400, 'Closing time must be after opening time');
+
+    const prevOpen = hhmm(prev.open_time);
+    const prevClose = hhmm(prev.close_time);
+    const prevDays = formatWorkingDays(prev.working_days);
+    const scheduleChanged = nextOpen !== prevOpen || nextClose !== prevClose || nextDays !== prevDays;
+
+    if (scheduleChanged) {
+      const nextSchedule = { open_time: nextOpen, close_time: nextClose, working_days: nextDays };
+      const windowMins = toMinutes(nextClose) - toMinutes(nextOpen);
+
+      const maxSlotRes = await c.query(
+        `SELECT MAX(minimum_time_slot) AS max_slot FROM equipment WHERE workshop_id = $1 AND status = 'listed'`,
+        [id],
+      );
+      const maxSlot = Number(maxSlotRes.rows[0]?.max_slot || 0);
+      if (maxSlot > windowMins) {
+        throw new HttpError(
+          400,
+          `Daily open window (${windowMins} min) cannot be shorter than your machines' largest minimum booking slot (${maxSlot} min).`,
+        );
+      }
+
+      const [bookedRes, offersRes, bookingsRes, freeRes] = await Promise.all([
+        c.query(
+          `SELECT s.start_time, s.end_time FROM availability_slots s
+           JOIN equipment e ON e.eid = s.eid
+           WHERE e.workshop_id = $1 AND s.status = 'booked' AND s.end_time > now()`,
+          [id],
+        ),
+        c.query(
+          `SELECT o.proposed_start AS start_time, o.proposed_end AS end_time FROM offers o
+           JOIN equipment e ON e.eid = o.eid
+           WHERE e.workshop_id = $1 AND o.status = 'pending' AND o.proposed_end > now()`,
+          [id],
+        ),
+        c.query(
+          `SELECT bk.start_time, bk.end_time FROM bookings bk
+           JOIN equipment e ON e.eid = bk.eid
+           WHERE e.workshop_id = $1 AND bk.status IN ('pending', 'accepted') AND bk.end_time > now()`,
+          [id],
+        ),
+        c.query(
+          `SELECT s.start_time, s.end_time FROM availability_slots s
+           JOIN equipment e ON e.eid = s.eid
+           WHERE e.workshop_id = $1 AND s.status = 'available' AND s.end_time > now()`,
+          [id],
+        ),
+      ]);
+
+      const committedConflicts = [...bookedRes.rows, ...offersRes.rows, ...bookingsRes.rows].filter(
+        (r) => !fitsWorkshopSchedule(r.start_time, r.end_time, nextSchedule),
+      ).length;
+      if (committedConflicts > 0) {
+        throw new HttpError(
+          409,
+          `Cannot update schedule: ${committedConflicts} upcoming booking(s), booked slot(s), or pending offer(s) fall outside ${nextOpen}–${nextClose} (${nextDays}).`,
+        );
+      }
+
+      const freeConflicts = freeRes.rows.filter(
+        (r) => !fitsWorkshopSchedule(r.start_time, r.end_time, nextSchedule),
+      ).length;
+      if (freeConflicts > 0) {
+        throw new HttpError(
+          409,
+          `Cannot update schedule: ${freeConflicts} future free slot(s) fall outside ${nextOpen}–${nextClose} (${nextDays}). Remove or edit those slots first.`,
+        );
+      }
+    }
+
+    await c.query(
+      `UPDATE workshops
+       SET wname = $1, street = $2, city = $3, governorate = $4,
+           open_time = $5, close_time = $6, working_days = $7, image_url = $8
+       WHERE workshop_id = $9 AND owner_id = $10`,
+      [
+        b.wname,
+        b.street,
+        b.city,
+        b.governorate,
+        nextOpen,
+        nextClose,
+        nextDays,
+        b.image_url ?? null,
+        id,
+        req.user.user_id,
+      ],
+    );
+  });
   res.status(204).end();
 });
 
@@ -153,15 +237,16 @@ router.delete('/workshops/:id', async (req, res) => {
 
 router.get('/equipment', async (req, res) => {
   const { rows } = await query(
-    `SELECT e.eid, e.workshop_id, w.wname, e.type_id, t.type_name, e.model, e.description, e.condition,
-            e.renting_price_per_hour, e.minimum_time_slot, e.operational_status, er.avg_rating,
+    `SELECT e.eid, e.workshop_id, w.wname, w.open_time, w.close_time, w.working_days,
+            e.type_id, t.type_name, e.model, e.description, e.condition,
+            e.renting_price_per_hour, e.minimum_time_slot, e.operational_status, e.status, e.admin_unlisted, er.avg_rating,
             COALESCE(e.image_url, t.default_image_url) AS image_url, e.image_url AS custom_image_url, t.default_image_url
      FROM equipment e
      JOIN workshops w       ON w.workshop_id = e.workshop_id
      JOIN equipment_types t ON t.type_id = e.type_id
      LEFT JOIN v_equipment_rating er ON er.eid = e.eid
-     WHERE w.owner_id = $1 AND e.status = 'listed'
-     ORDER BY w.wname, e.model, e.eid`,
+     WHERE w.owner_id = $1
+     ORDER BY (e.status = 'listed') DESC, w.wname, e.model, e.eid`,
     [req.user.user_id],
   );
   if (!rows.length) return res.json([]);
@@ -191,8 +276,18 @@ router.get('/equipment', async (req, res) => {
 
 router.post('/equipment', async (req, res) => {
   const b = validateEquipment(req.body);
-  const ws = await query('SELECT workshop_id FROM workshops WHERE workshop_id = $1 AND owner_id = $2', [b.workshop_id, req.user.user_id]);
+  const ws = await query(
+    'SELECT workshop_id, wname, open_time, close_time FROM workshops WHERE workshop_id = $1 AND owner_id = $2',
+    [b.workshop_id, req.user.user_id],
+  );
   if (!ws.rows[0]) throw new HttpError(404, 'Workshop not found');
+  const windowMins = toMinutes(ws.rows[0].close_time) - toMinutes(ws.rows[0].open_time);
+  if (b.minimum_time_slot > windowMins) {
+    throw new HttpError(
+      400,
+      `Minimum booking slot (${b.minimum_time_slot} min) cannot exceed ${ws.rows[0].wname}'s daily open window (${windowMins} min).`,
+    );
+  }
   const { rows } = await query(
     `INSERT INTO equipment (workshop_id, type_id, model, description, condition, renting_price_per_hour,
                         minimum_time_slot, operational_status, image_url)
@@ -205,18 +300,130 @@ router.post('/equipment', async (req, res) => {
 });
 
 router.put('/equipment/:id', async (req, res) => {
+  const eid = Number(req.params.id);
   const b = validateEquipment(req.body);
-  const { rowCount } = await query(
+  await tx(async (c) => {
+    const [curRes, targetWsRes] = await Promise.all([
+      c.query(
+        `SELECT e.workshop_id, e.minimum_time_slot, e.operational_status
+         FROM equipment e JOIN workshops w ON w.workshop_id = e.workshop_id
+         WHERE e.eid = $1 AND w.owner_id = $2`,
+        [eid, req.user.user_id],
+      ),
+      c.query(
+        `SELECT workshop_id, wname, open_time, close_time, working_days
+         FROM workshops WHERE workshop_id = $1 AND owner_id = $2`,
+        [b.workshop_id, req.user.user_id],
+      ),
+    ]);
+    if (!curRes.rows[0] || !targetWsRes.rows[0]) {
+      throw new HttpError(404, 'Machine or workshop not found');
+    }
+
+    const cur = curRes.rows[0];
+    const targetWs = targetWsRes.rows[0];
+    const windowMins = toMinutes(targetWs.close_time) - toMinutes(targetWs.open_time);
+    if (b.minimum_time_slot > windowMins) {
+      throw new HttpError(
+        400,
+        `Minimum booking slot (${b.minimum_time_slot} min) cannot exceed ${targetWs.wname}'s daily open window (${windowMins} min).`,
+      );
+    }
+
+    if (b.operational_status !== 'operational') {
+      const openBookings = await c.query(
+        `SELECT COUNT(*)::int AS cnt FROM bookings
+         WHERE eid = $1 AND status IN ('pending', 'accepted') AND end_time > now()`,
+        [eid],
+      );
+      if (openBookings.rows[0].cnt > 0) {
+        throw new HttpError(
+          409,
+          `Cannot mark this machine as ${b.operational_status.replaceAll('_', ' ')} while it has ${openBookings.rows[0].cnt} pending or upcoming booking(s).`,
+        );
+      }
+      await c.query(`UPDATE offers SET status = 'withdrawn' WHERE eid = $1 AND status = 'pending'`, [eid]);
+    }
+
+    if (b.workshop_id !== cur.workshop_id) {
+      const [slotsRes, bookingsRes, offersRes] = await Promise.all([
+        c.query(
+          `SELECT start_time, end_time FROM availability_slots
+           WHERE eid = $1 AND status IN ('available', 'booked') AND end_time > now()`,
+          [eid],
+        ),
+        c.query(
+          `SELECT start_time, end_time FROM bookings
+           WHERE eid = $1 AND status IN ('pending', 'accepted') AND end_time > now()`,
+          [eid],
+        ),
+        c.query(
+          `SELECT proposed_start AS start_time, proposed_end AS end_time FROM offers
+           WHERE eid = $1 AND status = 'pending' AND proposed_end > now()`,
+          [eid],
+        ),
+      ]);
+      const conflicts = [...slotsRes.rows, ...bookingsRes.rows, ...offersRes.rows].filter(
+        (r) => !fitsWorkshopSchedule(r.start_time, r.end_time, targetWs),
+      ).length;
+      if (conflicts > 0) {
+        throw new HttpError(
+          409,
+          `Cannot move machine to ${targetWs.wname}: ${conflicts} upcoming slot(s), booking(s), or pending offer(s) fall outside its schedule (${hhmm(targetWs.open_time)}–${hhmm(targetWs.close_time)}, ${targetWs.working_days}).`,
+        );
+      }
+    }
+
+    if (b.minimum_time_slot > cur.minimum_time_slot) {
+      const shortRes = await c.query(
+        `SELECT COUNT(*)::int AS cnt FROM availability_slots
+         WHERE eid = $1 AND status = 'available' AND end_time > now()
+           AND EXTRACT(EPOCH FROM (end_time - start_time)) / 60 < $2`,
+        [eid, b.minimum_time_slot],
+      );
+      if (shortRes.rows[0].cnt > 0) {
+        throw new HttpError(
+          409,
+          `Cannot raise minimum booking slot to ${b.minimum_time_slot} min because ${shortRes.rows[0].cnt} future free slot(s) are shorter than ${b.minimum_time_slot} min.`,
+        );
+      }
+    }
+
+    await c.query(
       `UPDATE equipment
        SET workshop_id = $1, type_id = $2, model = $3, description = $4, condition = $5,
-        renting_price_per_hour = $6, minimum_time_slot = $7, operational_status = $8, image_url = $9
-       WHERE eid = $10 AND status = 'listed'
-             AND workshop_id IN (SELECT workshop_id FROM workshops WHERE owner_id = $11)
-             AND EXISTS (SELECT 1 FROM workshops WHERE workshop_id = $1 AND owner_id = $11)`,
+           renting_price_per_hour = $6, minimum_time_slot = $7, operational_status = $8, image_url = $9
+       WHERE eid = $10`,
       [b.workshop_id, b.type_id, b.model, b.description || null, b.condition, b.renting_price_per_hour,
-      b.minimum_time_slot, b.operational_status, b.image_url ?? null, Number(req.params.id), req.user.user_id],
-  );
-  if (!rowCount) throw new HttpError(404, 'Machine or workshop not found');
+        b.minimum_time_slot, b.operational_status, b.image_url ?? null, eid],
+    );
+  });
+  res.status(204).end();
+});
+
+router.patch('/equipment/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  const { status } = validateEquipmentListing(req.body);
+  await tx(async (c) => {
+    const { rows } = await c.query(
+      `SELECT e.status, e.admin_unlisted
+       FROM equipment e JOIN workshops w ON w.workshop_id = e.workshop_id
+       WHERE e.eid = $1 AND w.owner_id = $2`,
+      [id, req.user.user_id],
+    );
+    if (!rows[0]) throw new HttpError(404, 'Machine not found');
+    if (status === 'listed' && rows[0].admin_unlisted) {
+      throw new HttpError(403, 'This machine was unlisted by an administrator and can only be re-listed by an admin.');
+    }
+    if (status === 'removed') {
+      const open = await c.query(`SELECT booking_id FROM bookings WHERE eid = $1 AND status IN ('pending', 'accepted')`, [id]);
+      if (open.rowCount) {
+        throw new HttpError(409, 'This machine has pending or active bookings, so it cannot be unlisted until they are resolved.');
+      }
+      await c.query(`UPDATE offers SET status = 'withdrawn' WHERE eid = $1 AND status = 'pending'`, [id]);
+    }
+    await c.query(`UPDATE equipment SET status = $1, admin_unlisted = false WHERE eid = $2`, [status, id]);
+  });
   res.status(204).end();
 });
 
@@ -226,8 +433,8 @@ router.delete('/equipment/:id', async (req, res) => {
     const { rows } = await ownsMachine(c, id, req.user.user_id);
     if (!rows[0]) throw new HttpError(404, 'Machine not found');
     const open = await c.query(`SELECT booking_id FROM bookings WHERE eid = $1 AND status IN ('pending', 'accepted')`, [id]);
-    if (open.rowCount) throw new HttpError(400, 'This machine has pending or active bookings, so it cannot be removed yet');
-    await c.query(`UPDATE equipment SET status = 'removed' WHERE eid = $1`, [id]);
+    if (open.rowCount) throw new HttpError(409, 'This machine has pending or active bookings, so it cannot be removed yet');
+    await c.query(`UPDATE equipment SET status = 'removed', admin_unlisted = false WHERE eid = $1`, [id]);
     await c.query(`UPDATE offers SET status = 'withdrawn' WHERE eid = $1 AND status = 'pending'`, [id]);
   });
   res.status(204).end();
@@ -269,14 +476,34 @@ router.delete('/equipment/:id/capabilities/:capability_id', async (req, res) => 
 router.get('/equipment/:id/slots', async (req, res) => {
   const id = Number(req.params.id);
   if (!(await ownsMachine({ query }, id, req.user.user_id)).rowCount) throw new HttpError(404, 'Machine not found');
+
+  const params = [id];
+  const where = ['s.eid = $1', 's.start_time > now()'];
+
+  if (req.query.only_available === 'true') {
+    where.push(`s.status = 'available'`);
+  }
+  if (req.query.from) {
+    const fromDate = new Date(req.query.from);
+    if (Number.isNaN(fromDate.getTime())) throw new HttpError(400, 'Start filter must be a valid date');
+    params.push(fromDate);
+    where.push(`s.start_time >= $${params.length}`);
+  }
+  if (req.query.to) {
+    const toDate = new Date(req.query.to);
+    if (Number.isNaN(toDate.getTime())) throw new HttpError(400, 'End filter must be a valid date');
+    params.push(toDate);
+    where.push(`s.end_time <= $${params.length}`);
+  }
+
   const { rows } = await query(
     `SELECT s.slot_id, s.start_time, s.end_time, s.status, bu.fname || ' ' || bu.lname AS booked_by
      FROM availability_slots s
      LEFT JOIN bookings b ON b.booking_id = s.booking_id
      LEFT JOIN users bu   ON bu.user_id = b.business_owner_id
-     WHERE s.eid = $1 AND s.start_time > now()
+     WHERE ${where.join(' AND ')}
      ORDER BY s.start_time`,
-    [id],
+    params,
   );
   res.json(rows);
 });
@@ -287,14 +514,38 @@ router.post('/equipment/:id/slots', async (req, res) => {
   const machine = await ownsMachine({ query }, id, req.user.user_id);
   if (!machine.rows[0]) throw new HttpError(404, 'Machine not found');
 
-  const slotMins = machine.rows[0].minimum_time_slot;
+  const ws = machine.rows[0];
+  const slotMins = ws.minimum_time_slot;
   const startMins = toMinutes(b.start_time);
   const endMins = toMinutes(b.end_time);
+  const openMins = toMinutes(ws.open_time);
+  const closeMins = toMinutes(ws.close_time);
+
+  if (startMins < openMins || endMins > closeMins) {
+    throw new HttpError(
+      400,
+      `Slots must fall within ${ws.wname}'s working hours (${hhmm(ws.open_time)}–${hhmm(ws.close_time)}).`,
+    );
+  }
+  if (endMins - startMins < slotMins) {
+    throw new HttpError(400, `Selected window must be at least ${slotMins} minutes (machine minimum).`);
+  }
+
+  const allowedDays = new Set(parseWorkingDays(ws.working_days));
   const days = eachDate(b.from_date, b.to_date);
+  const workingDates = days.filter((d) => allowedDays.has(dateWeekday(d)));
+  const skippedNonWorkingDays = days.length - workingDates.length;
+
+  if (!workingDates.length) {
+    throw new HttpError(
+      400,
+      `None of the selected dates fall on ${ws.wname}'s working days (${ws.working_days}).`,
+    );
+  }
 
   const created = await tx(async (c) => {
     let count = 0;
-    for (const day of days) {
+    for (const day of workingDates) {
       for (let m = startMins; m + slotMins <= endMins; m += slotMins) {
         const blockStart = `${day} ${formatHhmm(m)}`;
         const blockEnd = `${day} ${formatHhmm(m + slotMins)}`;
@@ -316,7 +567,7 @@ router.post('/equipment/:id/slots', async (req, res) => {
     return count;
   });
 
-  res.status(201).json({ created });
+  res.status(201).json({ created, skipped_non_working_days: skippedNonWorkingDays });
 });
 
 router.put('/slots/:id', async (req, res) => {
@@ -324,7 +575,8 @@ router.put('/slots/:id', async (req, res) => {
   const b = validateSlotEdit(req.body);
   await tx(async (c) => {
     const { rows } = await c.query(
-      `SELECT s.slot_id, s.eid, s.status, e.minimum_time_slot
+      `SELECT s.slot_id, s.eid, s.status, e.minimum_time_slot,
+              w.wname, w.open_time, w.close_time, w.working_days
        FROM availability_slots s
        JOIN equipment e ON e.eid = s.eid
        JOIN workshops w ON w.workshop_id = e.workshop_id
@@ -337,6 +589,12 @@ router.put('/slots/:id', async (req, res) => {
     const mins = (b.end_time - b.start_time) / 60000;
     if (mins < slot.minimum_time_slot) {
       throw new HttpError(400, `Duration must be at least ${slot.minimum_time_slot} minutes (machine minimum).`);
+    }
+    if (!fitsWorkshopSchedule(b.start_time, b.end_time, slot)) {
+      throw new HttpError(
+        400,
+        `Slot must fall on a single working day within ${slot.wname}'s schedule (${hhmm(slot.open_time)}–${hhmm(slot.close_time)}, ${slot.working_days}).`,
+      );
     }
     const overlap = await c.query(
       `SELECT 1 FROM availability_slots
@@ -379,7 +637,8 @@ router.get('/bookings', async (req, res) => {
             (SELECT r.rating FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'business_owner') AS my_rating,
             (SELECT r.comment FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'business_owner') AS my_comment,
             c.complaint_id IS NOT NULL AS complained,
-            er.rating AS equipment_rating, er.comment AS equipment_comment,
+            er.review_id AS equipment_review_id, er.rating AS equipment_rating, er.comment AS equipment_comment,
+            er.viewed_at AS equipment_review_viewed_at,
             c.type AS complaint_type, c.status AS complaint_status, c.description AS complaint_description,
             c.action_taken AS complaint_action_taken, c.resolution_note AS complaint_resolution_note
      FROM v_bookings b
@@ -508,7 +767,7 @@ router.get('/requests', async (req, res) => {
 
   const [machinesRes, capsRes, offersRes] = await Promise.all([
     query(
-      `SELECT e.eid, e.model, e.type_id
+      `SELECT e.eid, e.model, e.type_id, e.renting_price_per_hour
        FROM equipment e JOIN workshops w ON w.workshop_id = e.workshop_id
        WHERE w.owner_id = $1 AND e.status = 'listed' AND e.operational_status = 'operational'
        ORDER BY e.model, e.eid`,
@@ -553,7 +812,7 @@ router.get('/requests', async (req, res) => {
     my_offer_status: offerStatusByReq.get(r.request_id) || null,
     equipment: machinesRes.rows
       .filter((m) => (r.request_purpose === 'equipment' ? m.type_id === type_id : capsByEid.get(m.eid)?.has(capability_id)))
-      .map(({ eid, model }) => ({ eid, model })),
+      .map(({ eid, model, renting_price_per_hour }) => ({ eid, model, renting_price_per_hour })),
   }));
   res.json(out);
 });
@@ -573,22 +832,32 @@ async function checkOfferSlots(eid, start, end) {
 
 router.post('/offers', async (req, res) => {
   const b = validateOffer(req.body);
+  if (b.proposed_start <= new Date()) throw new HttpError(400, 'Proposed start time must be in the future');
   const { rows } = await query(
-    `SELECT r.status AS request_status,
+    `SELECT r.status AS request_status, r.desired_start, r.desired_end, r.max_budget_per_hour,
+            bu.account_status AS buyer_status,
             EXISTS (SELECT 1 FROM equipment e JOIN workshops w ON w.workshop_id = e.workshop_id
                     WHERE e.eid = $2 AND w.owner_id = $3 AND e.status = 'listed'
                       AND e.operational_status = 'operational' AND ${fits}) AS machine_ok,
             EXISTS (SELECT 1 FROM offers o JOIN equipment oe ON oe.eid = o.eid
                       JOIN workshops ow ON ow.workshop_id = oe.workshop_id
                     WHERE o.request_id = r.request_id AND ow.owner_id = $3 AND o.status IN ('pending', 'accepted')) AS has_offer
-     FROM requests r WHERE r.request_id = $1`,
+     FROM requests r
+     JOIN users bu ON bu.user_id = r.business_owner_id
+     WHERE r.request_id = $1`,
     [b.request_id, b.eid, req.user.user_id],
   );
   const r = rows[0];
   if (!r) throw new HttpError(404, 'Request not found');
-  if (r.request_status !== 'open') throw new HttpError(400, 'This request is no longer open');
+  if (r.request_status !== 'open' || r.buyer_status !== 'active') throw new HttpError(400, 'This request is no longer open');
   if (!r.machine_ok) throw new HttpError(400, 'Choose one of your working machines that matches this request');
   if (r.has_offer) throw new HttpError(409, 'You already made an offer on this request');
+  if (b.proposed_start < r.desired_start || b.proposed_end > r.desired_end) {
+    throw new HttpError(400, 'Offer times must fall within the business owner’s requested time window.');
+  }
+  if (r.max_budget_per_hour != null && b.proposed_price_per_hour > Number(r.max_budget_per_hour)) {
+    throw new HttpError(400, `Proposed hourly price cannot exceed the request budget cap (EGP ${Number(r.max_budget_per_hour).toFixed(2)}/hr).`);
+  }
 
   await checkOfferSlots(b.eid, b.proposed_start, b.proposed_end);
 
@@ -602,7 +871,8 @@ router.post('/offers', async (req, res) => {
 
 router.get('/offers', async (req, res) => {
   const { rows } = await query(
-    `SELECT o.offer_id, r.request_purpose, r.quantity, r.unit, c.operation, c.material,
+    `SELECT o.offer_id, o.eid, r.request_purpose, r.quantity, r.unit, c.operation, c.material,
+            r.desired_start, r.desired_end, r.max_budget_per_hour,
             t.type_name, r.equipment_name,
             bu.fname || ' ' || bu.lname AS business_owner_name, e.model,
             o.proposed_start, o.proposed_end, o.proposed_price_per_hour, o.message, o.status
@@ -618,9 +888,13 @@ router.get('/offers', async (req, res) => {
   );
   const out = rows.map((r) => ({
     offer_id: r.offer_id,
+    eid: r.eid,
     request_title: r.request_purpose === 'production'
       ? `${r.quantity}${r.unit ? ' ' + r.unit : ''} · ${r.operation} · ${r.material}`
       : `${r.type_name}${r.equipment_name ? ' · ' + r.equipment_name : ''}`,
+    desired_start: r.desired_start,
+    desired_end: r.desired_end,
+    max_budget_per_hour: r.max_budget_per_hour,
     business_owner_name: r.business_owner_name,
     model: r.model,
     proposed_start: r.proposed_start,
@@ -634,8 +908,11 @@ router.get('/offers', async (req, res) => {
 
 router.put('/offers/:id', async (req, res) => {
   const b = validateOfferEdit(req.body);
+  if (b.proposed_start <= new Date()) throw new HttpError(400, 'Proposed start time must be in the future');
   const { rows } = await query(
-    `SELECT o.eid, o.status AS offer_status, r.status AS request_status
+    `SELECT o.eid, o.status AS offer_status, r.status AS request_status,
+            r.desired_start, r.desired_end, r.max_budget_per_hour,
+            e.status AS machine_status, e.operational_status AS machine_op_status
      FROM offers o
      JOIN requests r  ON r.request_id = o.request_id
      JOIN equipment e ON e.eid = o.eid
@@ -646,6 +923,15 @@ router.put('/offers/:id', async (req, res) => {
   if (!rows[0]) throw new HttpError(404, 'Offer not found');
   if (rows[0].offer_status !== 'pending' || rows[0].request_status !== 'open') {
     throw new HttpError(409, 'Only pending offers on open requests can be edited.');
+  }
+  if (rows[0].machine_status !== 'listed' || rows[0].machine_op_status !== 'operational') {
+    throw new HttpError(400, 'This machine is no longer listed or operational, so the offer cannot be edited.');
+  }
+  if (b.proposed_start < rows[0].desired_start || b.proposed_end > rows[0].desired_end) {
+    throw new HttpError(400, 'Offer times must fall within the business owner’s requested time window.');
+  }
+  if (rows[0].max_budget_per_hour != null && b.proposed_price_per_hour > Number(rows[0].max_budget_per_hour)) {
+    throw new HttpError(400, `Proposed hourly price cannot exceed the request budget cap (EGP ${Number(rows[0].max_budget_per_hour).toFixed(2)}/hr).`);
   }
   await checkOfferSlots(rows[0].eid, b.proposed_start, b.proposed_end);
   await query(

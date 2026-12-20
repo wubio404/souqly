@@ -40,7 +40,7 @@ function toPayload(v) {
     password: v.password,
     fname: v.fname.trim(),
     lname: v.lname.trim(),
-    phone_number: v.phone_number?.trim() || undefined,
+    phone_number: v.phone_number.trim(),
   };
   const address = {
     street: v.street.trim(),
@@ -145,6 +145,7 @@ export default function Signup() {
     if (!values.fname.trim()) return setError('First name is required.');
     if (!values.lname.trim()) return setError('Last name is required.');
     if (!values.email.trim()) return setError('Email is required.');
+    if (!values.phone_number.trim()) return setError('Phone number is required.');
     if (!values.password.trim()) return setError('Password cannot be only spaces.');
     if (values.password.length < 8) {
       setError('Password must be at least 8 characters.');
@@ -266,7 +267,7 @@ export default function Signup() {
             </div>
             <div className="row">
               <Field label="Email" name="email" type="email" value={values.email} onChange={setField('email')} required />
-              <Field label="Phone number (optional)" name="phone_number" type="tel" value={values.phone_number} onChange={setField('phone_number')} />
+              <Field label="Phone number" name="phone_number" type="tel" required value={values.phone_number} onChange={setField('phone_number')} />
             </div>
             <div className="row">
               <Field

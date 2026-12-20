@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { cart } from '../util.js';
 import BackdropArtwork from './BackdropArtwork.jsx';
@@ -215,6 +216,41 @@ function MarketShell({ user, onLogout }) {
 }
 
 function WorkbenchShell({ user, onLogout }) {
+  const { pathname } = useLocation();
+  const [unseen, setUnseen] = useState({ orders: 0, bookings: 0 });
+
+  useEffect(() => {
+    let alive = true;
+    const loadUnseen = () => {
+      if (user.user_type !== 'business_owner' && user.user_type !== 'workshop_owner') return;
+      api.get('/reviews/unseen')
+        .then((res) => {
+          if (alive && res) setUnseen({ orders: res.orders || 0, bookings: res.bookings || 0 });
+        })
+        .catch(() => {});
+    };
+    loadUnseen();
+    const onFocus = () => loadUnseen();
+    window.addEventListener('reviews:change', loadUnseen);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      alive = false;
+      window.removeEventListener('reviews:change', loadUnseen);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [user.user_id, user.user_type, pathname]);
+
+  const hasDot = (to) => {
+    if (user.user_type === 'business_owner') {
+      if (to === '/bo/orders') return unseen.orders > 0;
+      if (to === '/bo/bookings') return unseen.bookings > 0;
+    }
+    if (user.user_type === 'workshop_owner' && to === '/wo/bookings') {
+      return unseen.bookings > 0;
+    }
+    return false;
+  };
+
   return (
     <div className={`workbench-shell ${user.user_type}`}>
       <BackdropArtwork />
@@ -232,7 +268,12 @@ function WorkbenchShell({ user, onLogout }) {
           <div className="workbench-subnav-inner">
             {nav[user.user_type].map(([to, label]) => (
               <NavLink key={to} to={to} end={to === '/reports'}>
-                {label}
+                <span className="subnav-link-inner">
+                  <span>{label}</span>
+                  {hasDot(to) && (
+                    <span className="notif-dot" aria-label="Unseen reviews" title="Unseen review" />
+                  )}
+                </span>
               </NavLink>
             ))}
           </div>

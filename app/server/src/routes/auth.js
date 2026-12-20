@@ -68,7 +68,7 @@ router.get('/me', requireAuth, async (req, res) => {
 });
 
 router.put('/profile', requireAuth, async (req, res) => {
-  const b = validateUserProfile(req.body);
+  const b = validateUserProfile(req.body, req.user.user_type);
   await query(
     'UPDATE users SET fname = $1, lname = $2, phone_number = $3 WHERE user_id = $4',
     [b.fname, b.lname, b.phone_number || null, req.user.user_id],

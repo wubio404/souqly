@@ -126,7 +126,7 @@ export default function Listings() {
                   </td>
                   <td>
                     <span className={`badge ${p.is_listed ? 'listed' : 'removed'}`}>
-                      {p.is_listed ? 'listed' : 'unlisted'}
+                      {p.is_listed ? 'listed' : p.admin_unlisted ? 'Unlisted by Admin' : 'Unlisted by owner'}
                     </span>
                   </td>
                   <td className="actions">
@@ -200,7 +200,11 @@ export default function Listings() {
                   <td>{e.wname}, {e.city}</td>
                   <td>{e.owner_name}</td>
                   <td><PriceTag value={e.renting_price_per_hour} unit="/ hr" size="sm" /></td>
-                  <td><span className={`badge ${e.status}`}>{e.status}</span></td>
+                  <td>
+                    <span className={`badge ${e.status}`}>
+                      {e.status === 'listed' ? 'listed' : e.admin_unlisted ? 'Unlisted by Admin' : 'Unlisted by owner'}
+                    </span>
+                  </td>
                   <td className="actions">
                     <div className="row-actions">
                       {e.status === 'listed' ? (

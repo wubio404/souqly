@@ -3,7 +3,7 @@ import { api } from '../../api.js';
 import { AlertIcon, TruckIcon } from '../../components/Icons.jsx';
 import { Empty, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
-import ReviewBadge, { extractReceivedReview } from '../../components/ReviewBadge.jsx';
+import { ReviewStatusPill, ReviewViewer, extractReceivedReview } from '../../components/ReviewBadge.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import useTitle from '../../useTitle.js';
 import { act, day, useLoad } from '../../util.js';
@@ -37,7 +37,12 @@ export default function Orders() {
   useTitle('Customer orders');
   const [status, setStatus] = useState('');
   const [orders, load, error] = useLoad('/bo/orders');
+  const [seenIds, setSeenIds] = useState(() => new Set());
   useRefreshOnFocus(load);
+
+  const markSeen = (reviewId) => {
+    setSeenIds((prev) => new Set(prev).add(reviewId));
+  };
 
   const ordered = useMemo(() => (orders ? sortBoOrders(orders) : null), [orders]);
 
@@ -88,9 +93,18 @@ export default function Orders() {
                   {day(o.order_date)} {o.buyer_phone ? `· ${o.buyer_phone}` : ''}
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                 <PriceTag value={o.my_total} />
+                {o.overall_status && o.overall_status !== o.status && (
+                  <span className="pill-subtle">
+                    Order overall: {o.overall_status} (waiting on other brands)
+                  </span>
+                )}
                 <span className={`badge ${o.status}`}>{o.status}</span>
+                <ReviewStatusPill
+                  review={review}
+                  locallyViewed={Boolean(review?.reviewId && seenIds.has(review.reviewId))}
+                />
               </div>
             </div>
             <div className="order-card-body">
@@ -100,10 +114,18 @@ export default function Orders() {
                   <strong>Deliver to:</strong> {o.street}, {o.city}, {o.governorate}
                 </div>
               </div>
-              {review && <ReviewBadge review={review} />}
+              {review && (
+                <ReviewViewer
+                  review={review}
+                  authorLabel="From Buyer"
+                  onSeen={markSeen}
+                />
+              )}
               {(['pending', 'processing', 'paid', 'shipped'].includes(o.status)) && (
                 <div className="order-card-foot">
-                  <span className="muted caption">Fulfilment action</span>
+                  <span className="muted caption">
+                    {Number(o.total_brands) > 1 ? 'Your brand fulfilment action' : 'Fulfilment action'}
+                  </span>
                   <div className="actions">
                     {['pending', 'processing', 'paid'].includes(o.status) && (
                       <button type="button" className="small" onClick={() => move(o, 'shipped')}>

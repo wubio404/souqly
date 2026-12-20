@@ -13,7 +13,6 @@ import {
   UserIcon,
 } from '../components/Icons.jsx';
 import { nav } from '../components/Layout.jsx';
-import { extractReceivedReview } from '../components/ReviewBadge.jsx';
 import useTitle from '../useTitle.js';
 
 const subtitleFor = {
@@ -42,31 +41,34 @@ export default function Home() {
 
   useEffect(() => {
     let alive = true;
-    setAlerts({});
+    const loadAlerts = () => {
+      if (user?.user_type === 'business_owner' || user?.user_type === 'workshop_owner') {
+        api.get('/reviews/unseen')
+          .then((res) => {
+            if (!alive || !res) return;
+            if (user.user_type === 'business_owner') {
+              setAlerts({
+                '/bo/orders': (res.orders || 0) > 0,
+                '/bo/bookings': (res.bookings || 0) > 0,
+              });
+            } else {
+              setAlerts({
+                '/wo/bookings': (res.bookings || 0) > 0,
+              });
+            }
+          })
+          .catch(() => {});
+      } else {
+        setAlerts({});
+      }
+    };
 
-    if (user?.user_type === 'business_owner') {
-      Promise.all([
-        api.get('/bo/orders').catch(() => []),
-        api.get('/bo/bookings').catch(() => []),
-      ]).then(([orders, bookings]) => {
-        if (!alive) return;
-        setAlerts({
-          '/bo/orders': Array.isArray(orders) && orders.some((o) => extractReceivedReview(o, 'bo_order')),
-          '/bo/bookings': Array.isArray(bookings) && bookings.some((b) => extractReceivedReview(b, 'bo_booking')),
-        });
-      });
-    } else if (user?.user_type === 'workshop_owner') {
-      api.get('/wo/bookings')
-        .then((bookings) => {
-          if (!alive) return;
-          setAlerts({
-            '/wo/bookings': Array.isArray(bookings) && bookings.some((b) => extractReceivedReview(b, 'wo_booking')),
-          });
-        })
-        .catch(() => {});
-    }
-
-    return () => { alive = false; };
+    loadAlerts();
+    window.addEventListener('reviews:change', loadAlerts);
+    return () => {
+      alive = false;
+      window.removeEventListener('reviews:change', loadAlerts);
+    };
   }, [user?.user_id, user?.user_type]);
 
   return (

@@ -83,10 +83,10 @@ export default function RateForm({ path, label = 'Rate', onDone, existing }) {
           setOpen(true);
         }}
       >
-        <StarIcon size={14} filled className="star-on" /> {existing ? 'Edit rating' : label}
+        <StarIcon size={14} filled className="star-on" /> {existing && label === 'Rate' ? 'Edit rating' : label}
       </button>
       {open && (
-        <Modal title={existing ? 'Edit rating' : label} className="rate-modal-box" onClose={close}>
+        <Modal title={existing && label === 'Rate' ? 'Edit rating' : label} className="rate-modal-box" onClose={close}>
           <form className="form" onSubmit={submit}>
             <div className="field">
               <span className="field-label">Rating</span>

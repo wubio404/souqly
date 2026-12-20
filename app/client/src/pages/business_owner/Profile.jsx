@@ -25,7 +25,7 @@ export default function Profile() {
     await api.put('/auth/profile', {
       fname: v.fname.trim(),
       lname: v.lname.trim(),
-      phone_number: v.phone_number?.trim() || '',
+      phone_number: v.phone_number.trim(),
     });
     setSaved(true);
     toast.success('Account details saved');
@@ -54,7 +54,7 @@ export default function Profile() {
               <Field label="First name" name="fname" required defaultValue={user.fname} />
               <Field label="Last name" name="lname" required defaultValue={user.lname} />
             </div>
-            <Field label="Phone number (optional)" name="phone_number" type="tel" defaultValue={user.phone_number ?? ''} />
+            <Field label="Phone number" name="phone_number" type="tel" required defaultValue={user.phone_number ?? ''} />
           </Form>
         </div>
 

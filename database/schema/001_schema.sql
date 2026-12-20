@@ -21,6 +21,9 @@ CREATE TABLE users (
     UNIQUE (email),
     CHECK (user_type IN ('buyer', 'business_owner', 'workshop_owner', 'admin')),
     CHECK (account_status IN ('active', 'suspended', 'banned')),
+    CONSTRAINT chk_users_phone_required CHECK (
+        user_type = 'admin' OR NULLIF(BTRIM(phone_number), '') IS NOT NULL
+    ),
     CONSTRAINT chk_users_suspended_until CHECK (
         (account_status = 'suspended' AND suspended_until IS NOT NULL)
         OR (account_status <> 'suspended' AND suspended_until IS NULL)
@@ -91,15 +94,17 @@ CREATE TABLE products (
     weight      DECIMAL(8,3),
     description TEXT,
     price       DECIMAL(10,2) NOT NULL,
-    stock_qty   INT           NOT NULL DEFAULT 0,
-    is_listed   BOOLEAN       NOT NULL DEFAULT true,
-    created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    stock_qty      INT           NOT NULL DEFAULT 0,
+    is_listed      BOOLEAN       NOT NULL DEFAULT true,
+    admin_unlisted BOOLEAN       NOT NULL DEFAULT false,
+    created_at     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (pid),
     UNIQUE (store_id, pname),
     CHECK (weight > 0),
     CHECK (price > 0),
     CHECK (stock_qty >= 0),
+    CONSTRAINT chk_products_admin_unlisted CHECK (NOT is_listed OR NOT admin_unlisted),
     FOREIGN KEY (store_id) REFERENCES storefronts(store_id)
         ON DELETE CASCADE
 );
@@ -121,14 +126,21 @@ CREATE TABLE product_orders (
 );
 
 CREATE TABLE order_items (
-    order_id   INT           NOT NULL,
-    pid        INT           NOT NULL,
-    qty        INT           NOT NULL,
-    unit_price DECIMAL(10,2) NOT NULL,
+    order_id     INT           NOT NULL,
+    pid          INT           NOT NULL,
+    qty          INT           NOT NULL,
+    unit_price   DECIMAL(10,2) NOT NULL,
+    item_status  VARCHAR(10)   NOT NULL DEFAULT 'pending',
+    delivered_at TIMESTAMP,
 
     PRIMARY KEY (order_id, pid),
     CHECK (qty > 0),
     CHECK (unit_price > 0),
+    CHECK (item_status IN ('pending', 'paid', 'shipped', 'delivered', 'cancelled')),
+    CONSTRAINT chk_order_items_delivered_at CHECK (
+        (item_status = 'delivered' AND delivered_at IS NOT NULL)
+        OR (item_status <> 'delivered' AND delivered_at IS NULL)
+    ),
     FOREIGN KEY (order_id) REFERENCES product_orders(order_id)
         ON DELETE CASCADE,
     FOREIGN KEY (pid) REFERENCES products(pid)
@@ -185,6 +197,7 @@ CREATE TABLE equipment (
     minimum_time_slot       INT           NOT NULL DEFAULT 60,
     operational_status      VARCHAR(15)   NOT NULL DEFAULT 'operational',
     status                  VARCHAR(10)   NOT NULL DEFAULT 'listed',
+    admin_unlisted          BOOLEAN       NOT NULL DEFAULT false,
     created_at              TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (eid),
@@ -193,6 +206,7 @@ CREATE TABLE equipment (
     CHECK (minimum_time_slot > 0),
     CHECK (operational_status IN ('operational', 'maintenance', 'out_of_service')),
     CHECK (status IN ('listed', 'removed')),
+    CONSTRAINT chk_equipment_admin_unlisted CHECK (status <> 'listed' OR NOT admin_unlisted),
     FOREIGN KEY (workshop_id) REFERENCES workshops(workshop_id)
         ON DELETE CASCADE,
     FOREIGN KEY (type_id) REFERENCES equipment_types(type_id)
@@ -382,6 +396,7 @@ CREATE TABLE reviews (
     rating      INT         NOT NULL,
     comment     TEXT,
     created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    viewed_at   TIMESTAMP,
 
     PRIMARY KEY (review_id),
     UNIQUE (kind, order_id),
