@@ -334,7 +334,7 @@ CREATE TABLE payments (
     UNIQUE (booking_id),
     CHECK (kind IN ('order', 'booking')),
     CHECK (amount >= 0),
-    CHECK (method IN ('card', 'cash', 'wallet')),
+    CHECK (method IN ('card', 'cash')),
     CHECK (status IN ('pending', 'paid', 'refunded')),
     CONSTRAINT chk_payments_payment_date CHECK (
         (status = 'pending' AND payment_date IS NULL)
