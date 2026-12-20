@@ -1,12 +1,12 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../../api.js';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
 import { AlertIcon, ClockIcon, EditIcon, MapPinIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import ImageUploadField from '../../components/ImageUploadField.jsx';
-import { Empty, Modal, PageHead } from '../../components/Page.jsx';
-import Stars from '../../components/Stars.jsx';
+import { Modal, PageHead } from '../../components/Page.jsx';
 import WorkingDaysPicker from '../../components/WorkingDaysPicker.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
@@ -77,9 +77,9 @@ export default function Workshops() {
       )}
 
       {!workshops && !error && (
-        <div className="grid wide">
-          <div className="skeleton" style={{ height: 220 }} />
-          <div className="skeleton" style={{ height: 220 }} />
+        <div className="market-grid">
+          <div className="skeleton" style={{ height: 320 }} />
+          <div className="skeleton" style={{ height: 320 }} />
         </div>
       )}
 
@@ -128,73 +128,60 @@ export default function Workshops() {
         />
       )}
 
-      {workshops?.length > 0 && (
-        <div className="grid wide">
-          {workshops.map((w) => {
-            const rating = w.avg_rating ?? w.rating;
-            return (
-              <article key={w.workshop_id} className="owner-card workshop">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: 1 }}>
-                    <EntityImage
-                      src={w.image_url}
-                      alt={w.wname}
-                      fallbackName={w.wname}
-                      variant="logo"
-                      aspectClass="aspect-square"
-                      className="workshop-card-logo"
-                    />
-                    <div className="min-w-0">
-                      <h3 style={{ margin: '0 0 0.3rem', fontSize: '1.12rem' }}>{w.wname}</h3>
-                      <p className="muted caption" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <MapPinIcon size={14} />
-                        <span>{w.street}, {w.city}, {w.governorate}</span>
-                      </p>
-                    </div>
-                  </div>
-                  {rating !== undefined && <Stars rating={rating} />}
-                </div>
-
-                <div className="muted caption" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+      {workshops && (
+        <div className="market-grid">
+          {workshops.map((w) => (
+            <article key={w.workshop_id} className="owner-card">
+              <EntityImage
+                src={w.image_url}
+                alt={w.wname}
+                fallbackName={w.wname}
+                variant="logo"
+                aspectClass="aspect-square"
+                fit="cover"
+                badge="Workshop"
+              />
+              <div>
+                <h3 style={{ margin: '0 0 0.25rem' }}>{w.wname}</h3>
+                <p className="muted caption" style={{ margin: '0 0 0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <MapPinIcon size={14} />
+                  <span>{w.street}, {w.city}, {w.governorate}</span>
+                </p>
+                <p className="muted caption" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <ClockIcon size={14} />
-                  <span>{w.working_days}</span>
-                  <span>·</span>
-                  <span className="mono">{hm(w.open_time)}–{hm(w.close_time)}</span>
-                </div>
-
-                <div className="stat-pills-row">
-                  <span className="stat-pill"><strong>{w.total_equipment}</strong> machines</span>
-                  <span className="stat-pill"><strong>{w.available_equipment}</strong> working</span>
-                  <span className="stat-pill"><strong>{w.rented_equipment}</strong> rented</span>
-                  <span className="stat-pill"><strong>{w.in_maintenance_equipment}</strong> maintenance</span>
-                  <span className="stat-pill"><strong>{w.completed_bookings}</strong> bookings</span>
-                  <span className="stat-pill"><strong>{w.pending_requests}</strong> waiting</span>
-                </div>
-
-                <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.7rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+                  <span>{w.working_days} · <span className="mono">{hm(w.open_time)}–{hm(w.close_time)}</span></span>
+                </p>
+              </div>
+              <div className="stat-pills-row">
+                <span className="stat-pill"><strong>{w.total_equipment}</strong> machines</span>
+                <span className="stat-pill"><strong>{w.available_equipment}</strong> working</span>
+                <span className="stat-pill"><strong>{w.rented_equipment}</strong> rented</span>
+                <span className="stat-pill"><strong>{w.in_maintenance_equipment}</strong> maintenance</span>
+                <span className="stat-pill"><strong>{w.completed_bookings}</strong> bookings</span>
+                <span className="stat-pill"><strong>{w.pending_requests}</strong> waiting</span>
+              </div>
+              <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+                <Link to={`/wo/workshops/${w.workshop_id}/machines`} className="button small">
+                  Open machines
+                </Link>
+                <div className="row-actions">
                   <button type="button" className="secondary small" onClick={() => openModal(w)}>
                     <EditIcon size={14} /> Edit
                   </button>
-                  <button
-                    type="button"
-                    className="danger-outline small"
-                    disabled={onlyOne}
-                    onClick={() => setConfirmDelete(w)}
-                  >
+                  <button type="button" className="danger-outline small" disabled={onlyOne} onClick={() => setConfirmDelete(w)}>
                     <TrashIcon size={14} /> Delete
                   </button>
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+              </div>
+            </article>
+          ))}
 
-      {workshops && !workshops.length && (
-        <Empty
-          title="No workshops yet"
-          action={<button type="button" onClick={() => openModal({})}><PlusIcon size={16} /> Add a workshop</button>}
-        />
+          <button type="button" className="add-dashed-card" onClick={() => openModal({})}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <PlusIcon size={18} /> Add a workshop
+            </span>
+          </button>
+        </div>
       )}
     </section>
   );

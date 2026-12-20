@@ -77,6 +77,7 @@ The client in `app/client` is built against this file. The server must match it 
 | POST | /workshops | wname, street, city, governorate, open_time, close_time, working_days | 201 `{workshop_id}` |
 | PUT | /workshops/:id | same | 204 |
 | DELETE | /workshops/:id | | 204. 400 if last workshop or it has bookings |
+| GET | /rental-history | | every machine of mine: `[{eid, model, status, type_name, workshop_id, wname, image_url, avg_rating, bookings: [{booking_id, business_owner_name, business_owner_phone, trust_score, start_time, end_time, duration, total_price, status, payment_status, rated_by_owner, reviewed, complained, complaint_status}]}]`, bookings newest first |
 | GET | /equipment | | `[{eid, workshop_id, wname, type_id, type_name, model, description, condition, renting_price_per_hour, minimum_time_slot, operational_status, avg_rating, capabilities: [{capability_id, operation, material, units_per_hour}]}]` listed only |
 | POST | /equipment | workshop_id, type_id, model, description?, condition, renting_price_per_hour, minimum_time_slot, operational_status | 201 `{eid}` |
 | PUT | /equipment/:id | same | 204 |

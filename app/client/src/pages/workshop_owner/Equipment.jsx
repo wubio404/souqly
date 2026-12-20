@@ -1,14 +1,14 @@
 import { useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { api } from '../../api.js';
 import CapabilitySelector from '../../components/CapabilitySelector.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import EntityImage from '../../components/EntityImage.jsx';
 import { Field, Form } from '../../components/Form.jsx';
-import { AlertIcon, EditIcon, GearIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
+import { AlertIcon, ArrowLeftIcon, EditIcon, GearIcon, PlusIcon, TrashIcon } from '../../components/Icons.jsx';
 import ImageUploadField from '../../components/ImageUploadField.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
-import Stars from '../../components/Stars.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -90,10 +90,13 @@ function Jobs({ e, caps, reload }) {
 }
 
 export default function Equipment() {
-  useTitle('My machines');
-  const [list, load, error] = useLoad('/wo/equipment');
+  const { id } = useParams();
+  const [all, load, error] = useLoad('/wo/equipment');
   useRefreshOnFocus(load);
   const [workshops] = useLoad('/wo/workshops');
+  const workshop = workshops?.find((w) => String(w.workshop_id) === id);
+  const list = all?.filter((e) => String(e.workshop_id) === id);
+  useTitle(workshop ? `${workshop.wname} machines` : 'Machines');
   const [types] = useLoad('/catalog/equipment-types');
   const [caps] = useLoad('/catalog/capabilities');
   const [editing, setEditing] = useState(null);
@@ -146,9 +149,23 @@ export default function Equipment() {
 
   const jobsMachine = list?.find((e) => e.eid === jobsFor);
 
+  if (workshops && !workshop) {
+    return (
+      <section>
+        <Link to="/wo/workshops" className="back">
+          <ArrowLeftIcon size={15} /> My workshops
+        </Link>
+        <Empty title="Workshop not found" />
+      </section>
+    );
+  }
+
   return (
     <section>
-      <PageHead title="My machines">
+      <Link to="/wo/workshops" className="back">
+        <ArrowLeftIcon size={15} /> My workshops
+      </Link>
+      <PageHead title={workshop ? workshop.wname : 'Machines'} sub="Machines in this workshop">
         <button type="button" onClick={() => openModal({})}>
           <PlusIcon size={16} /> Add a machine
         </button>
@@ -191,7 +208,7 @@ export default function Equipment() {
                 label="Workshop"
                 name="workshop_id"
                 required
-                defaultValue={editing.workshop_id ?? workshops?.[0]?.workshop_id ?? ''}
+                defaultValue={editing.workshop_id ?? workshop?.workshop_id ?? ''}
                 options={
                   workshops?.length
                     ? workshops.map((w) => [w.workshop_id, w.wname])
@@ -247,11 +264,8 @@ export default function Equipment() {
             <thead>
               <tr>
                 <th>Machine</th>
-                <th>Condition</th>
-                <th>Workshop</th>
                 <th>Rate</th>
                 <th>Status</th>
-                <th>Listing</th>
                 <th>Rating</th>
                 <th>Jobs</th>
                 <th />
@@ -272,28 +286,24 @@ export default function Equipment() {
                       <div className="table-entity-text">
                         <strong>{e.model}</strong>
                         <br />
-                        <small className="muted">{e.type_name}</small>
+                        <small className="muted">{e.type_name} · {e.condition}</small>
                       </div>
                     </div>
                   </td>
-                  <td className="machine-condition-cell">
-                    <span className="pill-neutral">{e.condition}</span>
-                  </td>
-                  <td>{e.wname}</td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <PriceTag value={e.renting_price_per_hour} unit="/ hr" size="sm" />
                     <br />
                     <small className="mono">min {e.minimum_time_slot} min</small>
                   </td>
                   <td>
-                    <span className={`badge ${opBadge[e.operational_status]}`}>{opLabel[e.operational_status]}</span>
+                    <div className="pill-group">
+                      <span className={`badge ${opBadge[e.operational_status]}`}>{opLabel[e.operational_status]}</span>
+                      <span className={`badge ${e.status === 'listed' ? 'listed' : 'removed'}`}>
+                        {e.status === 'listed' ? 'listed' : e.admin_unlisted ? 'Unlisted by Admin' : 'unlisted'}
+                      </span>
+                    </div>
                   </td>
-                  <td>
-                    <span className={`badge ${e.status === 'listed' ? 'listed' : 'removed'}`}>
-                      {e.status === 'listed' ? 'listed' : e.admin_unlisted ? 'Unlisted by Admin' : 'unlisted'}
-                    </span>
-                  </td>
-                  <td><Stars rating={e.avg_rating} /></td>
+                  <td className="num-cell">{e.avg_rating != null ? Number(e.avg_rating).toFixed(1) : '—'}</td>
                   <td>
                     {e.capabilities.length > 0 ? (
                       <div className="pill-group">
@@ -308,9 +318,12 @@ export default function Equipment() {
                     )}
                   </td>
                   <td className="actions">
-                    <div className="row-actions">
+                    <div className="row-actions" style={{ flexWrap: 'wrap' }}>
                       {e.status === 'listed' && (
-                        <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
+                        <>
+                          <button type="button" className="link" onClick={() => setJobsFor(e.eid)}>Jobs</button>
+                          <Link to={`/wo/availability?eid=${e.eid}`} className="button link">Availability</Link>
+                        </>
                       )}
                       <button type="button" className="link" onClick={() => openModal(e)}>
                         <EditIcon size={13} /> Edit
@@ -338,7 +351,7 @@ export default function Equipment() {
       {list && !list.length && (
         <Empty
           icon={<GearIcon size={22} />}
-          title="No machines yet"
+          title="No machines in this workshop yet"
           action={<button type="button" onClick={() => openModal({})}><PlusIcon size={16} /> Add a machine</button>}
         />
       )}

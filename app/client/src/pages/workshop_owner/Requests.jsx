@@ -6,6 +6,7 @@ import { AlertIcon, GearIcon } from '../../components/Icons.jsx';
 import OfferSlotPicker from '../../components/OfferSlotPicker.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
+import TrustScore from '../../components/TrustScore.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
 import useTitle from '../../useTitle.js';
@@ -93,7 +94,7 @@ export default function Requests() {
       )}
 
       {!requests && !error && (
-        <div className="grid">
+        <div className="grid wide">
           <div className="skeleton" style={{ height: 190 }} />
           <div className="skeleton" style={{ height: 190 }} />
         </div>
@@ -106,15 +107,13 @@ export default function Requests() {
               ? `${r.quantity} ${r.unit ?? ''} · ${r.capability}`
               : `${r.type_name}${r.equipment_name ? ` · ${r.equipment_name}` : ''}`;
             return (
-              <article key={r.request_id} className="owner-card workshop" style={{ marginBottom: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 0.25rem' }}>{title}</h3>
-                    <div className="muted caption">
-                      {r.business_owner_name} · <span className="pill-subtle">Trust score {r.trust_score}/100</span>
-                    </div>
+              <article key={r.request_id} className="owner-card">
+                <div>
+                  <h3 style={{ margin: '0 0 0.35rem' }}>{title}</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                    <span className="caption">{r.business_owner_name}</span>
+                    <TrustScore score={r.trust_score} />
                   </div>
-                  <PriceTag value={r.max_budget_per_hour} unit="/ hr" size="sm" />
                 </div>
 
                 <div className="muted caption mono">
@@ -123,18 +122,18 @@ export default function Requests() {
 
                 {r.description && <p className="caption" style={{ margin: 0 }}>{r.description}</p>}
 
-                <div style={{ marginTop: 'auto', paddingTop: '0.65rem', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <div className="actions" style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+                  {r.max_budget_per_hour != null
+                    ? <PriceTag value={r.max_budget_per_hour} unit="/ hr" size="sm" />
+                    : <span className="muted caption">No budget cap</span>}
                   {r.my_offer_status ? (
                     <span className="muted caption">
                       Your offer: <span className={`badge ${r.my_offer_status}`}>{r.my_offer_status}</span>
                     </span>
                   ) : (
-                    <>
-                      <span className="muted caption">Budget cap</span>
-                      <button type="button" className="small" onClick={() => openMakeOffer(r)}>
-                        Make an offer
-                      </button>
-                    </>
+                    <button type="button" className="small" onClick={() => openMakeOffer(r)}>
+                      Make an offer
+                    </button>
                   )}
                 </div>
               </article>
@@ -177,7 +176,7 @@ export default function Requests() {
                   <td>{o.business_owner_name}</td>
                   <td>{o.model}</td>
                   <td className="mono">{when(o.proposed_start)}<br /><small>to {when(o.proposed_end)}</small></td>
-                  <td className="mono"><PriceTag value={o.proposed_price_per_hour} unit="/ hr" size="sm" /></td>
+                  <td><PriceTag value={o.proposed_price_per_hour} unit="/ hr" size="sm" /></td>
                   <td><span className={`badge ${o.status}`}>{o.status}</span></td>
                   <td className="actions">
                     {o.status === 'pending' && (

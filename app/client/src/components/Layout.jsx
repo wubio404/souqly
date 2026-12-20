@@ -32,10 +32,10 @@ export const nav = {
   ],
   workshop_owner: [
     ['/wo/workshops', 'Workshops', 'Your workshops, hours and stats'],
-    ['/wo/equipment', 'Machines', 'Manage machines and jobs'],
     ['/wo/availability', 'Availability', 'Publish open machine slots'],
     ['/wo/bookings', 'Bookings', 'Accept, complete and rate bookings'],
     ['/wo/requests', 'Open requests', 'Send offers to business owners'],
+    ['/wo/rental-history', 'Rental history', 'Every booking of each machine'],
     ['/reports', 'Reports', 'Utilisation and machine revenue'],
   ],
   admin: [

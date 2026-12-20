@@ -6,6 +6,7 @@ import { AlertIcon, ClockIcon } from '../../components/Icons.jsx';
 import { Empty, Modal, PageHead } from '../../components/Page.jsx';
 import PriceTag from '../../components/PriceTag.jsx';
 import RateForm from '../../components/RateForm.jsx';
+import TrustScore from '../../components/TrustScore.jsx';
 import { ReviewStatusPill, ReviewViewer, extractReceivedReview } from '../../components/ReviewBadge.jsx';
 import useRefreshOnFocus from '../../hooks/useRefreshOnFocus.js';
 import { toast } from '../../toast.js';
@@ -163,15 +164,14 @@ export default function Bookings() {
 
             <div className="order-card-body">
               <div style={{ display: 'grid', gap: '0.35rem' }}>
-                <div>
-                  <strong>{b.business_owner_name}</strong>{' '}
-                  <span className="pill-subtle">Trust score {b.trust_score}/100</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                  <strong>{b.business_owner_name}</strong>
+                  <TrustScore score={b.trust_score} />
                 </div>
-                {activeTab === 'accepted' && (
-                  <div className="muted caption mono">
-                    {b.business_owner_phone} · {b.business_owner_email}
-                  </div>
-                )}
+                <div className="muted caption mono">
+                  {b.business_owner_phone || 'No phone number'}
+                  {activeTab === 'accepted' && b.business_owner_email ? ` · ${b.business_owner_email}` : ''}
+                </div>
                 <div className="muted caption mono">
                   {when(b.start_time)} · {b.duration} hours
                 </div>

@@ -654,6 +654,45 @@ router.get('/bookings', async (req, res) => {
   res.json(rows);
 });
 
+// Every machine of mine with its full booking history, newest first.
+router.get('/rental-history', async (req, res) => {
+  const [machines, bookings] = await Promise.all([
+    query(
+      `SELECT e.eid, e.model, e.status, t.type_name, w.workshop_id, w.wname,
+              COALESCE(e.image_url, t.default_image_url) AS image_url, er.avg_rating
+       FROM equipment e
+       JOIN workshops w       ON w.workshop_id = e.workshop_id AND w.owner_id = $1
+       JOIN equipment_types t ON t.type_id = e.type_id
+       LEFT JOIN v_equipment_rating er ON er.eid = e.eid
+       ORDER BY w.wname, e.model, e.eid`,
+      [req.user.user_id],
+    ),
+    query(
+      `SELECT b.eid, b.booking_id, bu.fname || ' ' || bu.lname AS business_owner_name,
+              bu.phone_number AS business_owner_phone, tr.trust_score,
+              b.start_time, b.end_time, b.duration, b.total_price, b.status, p.status AS payment_status,
+              EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'equipment') AS rated_by_owner,
+              EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.booking_id AND r.kind = 'business_owner') AS reviewed,
+              c.complaint_id IS NOT NULL AS complained, c.status AS complaint_status
+       FROM v_bookings b
+       JOIN equipment e ON e.eid = b.eid
+       JOIN workshops w ON w.workshop_id = e.workshop_id AND w.owner_id = $1
+       JOIN users bu    ON bu.user_id = b.business_owner_id
+       JOIN v_business_owner_trust tr ON tr.business_owner_id = b.business_owner_id
+       LEFT JOIN payments p   ON p.booking_id = b.booking_id
+       LEFT JOIN complaints c ON c.booking_id = b.booking_id
+       ORDER BY b.start_time DESC, b.booking_id DESC`,
+      [req.user.user_id],
+    ),
+  ]);
+  const byEid = new Map();
+  for (const b of bookings.rows) {
+    if (!byEid.has(b.eid)) byEid.set(b.eid, []);
+    byEid.get(b.eid).push(b);
+  }
+  res.json(machines.rows.map((m) => ({ ...m, bookings: byEid.get(m.eid) ?? [] })));
+});
+
 router.post('/bookings/:id/respond', async (req, res) => {
   const { decision } = validateBookingDecision(req.body);
   // let decision_bool=false;

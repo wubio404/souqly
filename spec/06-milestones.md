@@ -23,7 +23,7 @@ Work top to bottom. Tick each box only after it runs end to end.
 
 ## M3 · Booking flow
 - [x] O4 book equipment (`sp_book_equipment`), W6 accept/reject (`sp_respond_booking`, with trust score)
-- [x] O7 my bookings and cancel, W8 active bookings and complete, W9 history
+- [x] O7 my bookings and cancel, W8 active bookings and complete, W9 history (Rental history tab: per-machine booking history; machines open from each workshop)
 - [x] O8 and W10 reviews, W11 complaints
 
 ## M4 · Requests and offers

@@ -39,15 +39,15 @@ export default function Reports() {
     <section>
       <PageHead title="Reports" />
       {stats.length > 0 && (
-        <div className="grid wide">
+        <div className={stats.length > 1 ? 'grid wide' : undefined}>
           {stats.map(([name, title]) => (
-            <Report key={name} name={name} title={title} role={user.user_type} />
+            <Report key={name} name={name} title={title} />
           ))}
         </div>
       )}
       <h2>Detailed reports</h2>
       {detailed[user.user_type].map(([name, title]) => (
-        <Report key={name} name={name} title={title} detailed role={user.user_type} />
+        <Report key={name} name={name} title={title} detailed />
       ))}
     </section>
   );

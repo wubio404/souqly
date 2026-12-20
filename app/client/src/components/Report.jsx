@@ -56,13 +56,18 @@ function formatValue(key, v) {
   return String(v);
 }
 
-function Stats({ row, role }) {
+function Stats({ row }) {
   return (
     <div className="report-tiles">
       {Object.entries(row).map(([k, v]) => (
-        <div key={k} className={`stat-tile ${role || ''}`}>
+        <div key={k} className="stat-tile">
           <span className="stat-tile-label">{label(k)}</span>
           <div className="stat-tile-val">{formatValue(k, v)}</div>
+          {k.toLowerCase().endsWith('pct') && v != null && (
+            <span className="stat-bar" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, Math.max(0, Number(v) || 0))}%` }} />
+            </span>
+          )}
         </div>
       ))}
     </div>
@@ -145,7 +150,7 @@ function Table({ rows, filter }) {
   );
 }
 
-export default function Report({ name, title, detailed, role }) {
+export default function Report({ name, title, detailed }) {
   const [rows, load, error, errorStatus] = useLoad(`/reports/${name}`);
   useRefreshOnFocus(load);
 
@@ -160,7 +165,7 @@ export default function Report({ name, title, detailed, role }) {
       )}
       {!rows && !error && <div className="skeleton" style={{ height: 96 }} />}
       {rows && !rows.length && <p className="muted caption" style={{ margin: 0 }}>No data yet.</p>}
-      {rows?.length === 1 && !detailed && <Stats row={rows[0]} role={role} />}
+      {rows?.length === 1 && !detailed && <Stats row={rows[0]} />}
       {rows?.length > 0 && (detailed || rows.length > 1) && <Table rows={rows} filter={detailed} />}
     </div>
   );

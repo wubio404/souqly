@@ -27,6 +27,7 @@ import BoBookings from './pages/business_owner/Bookings.jsx';
 import BoProfile from './pages/business_owner/Profile.jsx';
 import Workshops from './pages/workshop_owner/Workshops.jsx';
 import WoEquipment from './pages/workshop_owner/Equipment.jsx';
+import RentalHistory from './pages/workshop_owner/RentalHistory.jsx';
 import Availability from './pages/workshop_owner/Availability.jsx';
 import WoBookings from './pages/workshop_owner/Bookings.jsx';
 import WoRequests from './pages/workshop_owner/Requests.jsx';
@@ -106,7 +107,9 @@ createRoot(document.getElementById('root')).render(
               <Route path="bo/profile" element={only(bo, <BoProfile />)} />
 
               <Route path="wo/workshops" element={only(wo, <Workshops />)} />
-              <Route path="wo/equipment" element={only(wo, <WoEquipment />)} />
+              <Route path="wo/workshops/:id/machines" element={only(wo, <WoEquipment />)} />
+              <Route path="wo/equipment" element={<Navigate to="/wo/workshops" replace />} />
+              <Route path="wo/rental-history" element={only(wo, <RentalHistory />)} />
               <Route path="wo/availability" element={only(wo, <Availability />)} />
               <Route path="wo/bookings" element={only(wo, <WoBookings />)} />
               <Route path="wo/requests" element={only(wo, <WoRequests />)} />
