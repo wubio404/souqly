@@ -197,7 +197,7 @@ function MarketShell({ user, onLogout }) {
         <div className="market-footer-inner">
           <div>
             <Wordmark />
-            <p className="market-footer-tag">Make it, rent it, sell it.</p>
+            <p className="market-footer-tag">Rent it, make it, sell it.</p>
           </div>
           <div className="market-footer-links">
             <Link to="/brands">Shop</Link>

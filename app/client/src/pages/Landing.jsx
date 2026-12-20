@@ -33,7 +33,7 @@ const ROLES = [
 ];
 
 export default function Landing() {
-  useTitle('Make it, rent it, sell it');
+  useTitle('Rent it, make it, sell it');
   const [brands, setBrands] = useState(undefined);
   const [equipment, setEquipment] = useState(undefined);
 
@@ -63,7 +63,7 @@ export default function Landing() {
     <div className="landing">
       <section className="landing-hero">
         <div className="hero-centered">
-          <h1 className="hero-title" tabIndex={-1}>Make it. Rent it. Sell it.</h1>
+          <h1 className="hero-title" tabIndex={-1}>Rent it. Make it. Sell it.</h1>
           <p className="hero-sub">
             Workshops, local brands, and buyers in one marketplace.
           </p>
